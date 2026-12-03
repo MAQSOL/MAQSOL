@@ -1,0 +1,235 @@
+-- ============================================================
+-- MAQSISTEM · Asistencia de operadores desde el QR del equipo
+-- Ejecutar UNA VEZ en Supabase → SQL Editor → pegar este archivo → Run.
+-- No borra nada: solo crea tablas nuevas y funciones (se puede correr de nuevo sin problema).
+--
+-- Cómo funciona:
+--  * Cada colaborador (Asistencias) puede tener un NIP de 4 dígitos. Se guarda cifrado
+--    en public.nip_operadores, que nadie puede leer directo (RLS sin políticas).
+--  * En la página del QR, "Soy operador" pide nombre + NIP y marca entrada o salida.
+--    La hora la pone el servidor (hora de Cancún), no el celular.
+--  * La marca se escribe en public.asistencias, en la misma semana y día que usa la
+--    pantalla de Asistencias (clave "2026-S49", día 0 = lunes), con estado "A".
+--  * 5 NIP equivocados seguidos de un colaborador = 15 minutos bloqueado.
+-- ============================================================
+
+create table if not exists public.nip_operadores (
+  colaborador_id text primary key,
+  nip_hash text not null,
+  actualizado timestamptz default now()
+);
+alter table public.nip_operadores enable row level security;   -- sin políticas: nadie la lee directo
+
+create table if not exists public.intentos_nip_operador (
+  colaborador_id text primary key,
+  fallos int not null default 0,
+  bloqueado_hasta timestamptz
+);
+alter table public.intentos_nip_operador enable row level security;
+
+-- ---------- Desde el sistema (usuario con sesión): poner, cambiar o quitar el NIP ----------
+create or replace function public.asignar_nip_operador(p_colaborador text, p_nip text)
+returns jsonb
+language plpgsql security definer set search_path = public, extensions
+as $$
+begin
+  if auth.uid() is null then
+    return jsonb_build_object('ok', false, 'error', 'Sin sesión');
+  end if;
+  if not exists (select 1 from public.colaboradores where id = p_colaborador) then
+    return jsonb_build_object('ok', false, 'error', 'No existe ese colaborador');
+  end if;
+  if p_nip is null or p_nip = '' then
+    delete from public.nip_operadores where colaborador_id = p_colaborador;
+    return jsonb_build_object('ok', true, 'quitado', true);
+  end if;
+  if p_nip !~ '^[0-9]{4}$' then
+    return jsonb_build_object('ok', false, 'error', 'El NIP debe ser de 4 números');
+  end if;
+  insert into public.nip_operadores (colaborador_id, nip_hash, actualizado)
+  values (p_colaborador, extensions.crypt(p_nip, extensions.gen_salt('bf')), now())
+  on conflict (colaborador_id) do update set nip_hash = excluded.nip_hash, actualizado = now();
+  delete from public.intentos_nip_operador where colaborador_id = p_colaborador;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+-- ids de los colaboradores que ya tienen NIP (para marcarlos en la pantalla de Asistencias)
+create or replace function public.colaboradores_con_nip()
+returns jsonb
+language sql security definer stable set search_path = public
+as $$
+  select case when auth.uid() is null then '[]'::jsonb
+    else coalesce((select jsonb_agg(colaborador_id) from public.nip_operadores), '[]'::jsonb) end;
+$$;
+
+-- ---------- Desde el QR (sin sesión) ----------
+-- Nombres de los operadores con NIP; solo si quien llama tiene el token del QR.
+create or replace function public.operadores_qr(p_token text)
+returns jsonb
+language sql security definer stable set search_path = public
+as $$
+  select case when not exists (
+      select 1 from public.equipos_internos e
+      where p_token is not null and length(p_token) >= 16 and e.data->>'qrToken' = p_token)
+    then null
+    else coalesce((
+      select jsonb_agg(jsonb_build_object('id', c.id, 'nombre', c.data->>'nombre') order by c.data->>'nombre')
+      from public.colaboradores c
+      join public.nip_operadores n on n.colaborador_id = c.id
+      where coalesce((c.data->>'baja')::boolean, false) = false
+    ), '[]'::jsonb)
+  end;
+$$;
+
+-- Revisa el NIP (con bloqueo tras 5 fallos). Devuelve null si está bien o el texto del error.
+-- Solo la usan las funciones de abajo; nadie la puede llamar directo.
+create or replace function public.revisar_nip_operador(p_colaborador text, p_nip text)
+returns text
+language plpgsql security definer set search_path = public, extensions
+as $$
+declare
+  v_hash text;
+  v_bloq timestamptz;
+begin
+  if not exists (select 1 from public.colaboradores
+                 where id = p_colaborador and coalesce((data->>'baja')::boolean, false) = false) then
+    return 'Operador no encontrado';
+  end if;
+  select bloqueado_hasta into v_bloq from public.intentos_nip_operador where colaborador_id = p_colaborador;
+  if v_bloq is not null and v_bloq > now() then
+    return 'Demasiados intentos. Espera 15 minutos.';
+  end if;
+  select nip_hash into v_hash from public.nip_operadores where colaborador_id = p_colaborador;
+  if v_hash is null or extensions.crypt(coalesce(p_nip, ''), v_hash) <> v_hash then
+    insert into public.intentos_nip_operador (colaborador_id, fallos, bloqueado_hasta) values (p_colaborador, 1, null)
+    on conflict (colaborador_id) do update set
+      fallos = public.intentos_nip_operador.fallos + 1,
+      bloqueado_hasta = case when public.intentos_nip_operador.fallos + 1 >= 5 then now() + interval '15 minutes' else null end;
+    return 'NIP incorrecto';
+  end if;
+  delete from public.intentos_nip_operador where colaborador_id = p_colaborador;
+  return null;
+end;
+$$;
+
+-- "Iniciar sesión" del operador en el QR: revisa nombre + NIP y dice cómo va su día de hoy.
+create or replace function public.entrar_operador_qr(p_token text, p_colaborador text, p_nip text)
+returns jsonb
+language plpgsql security definer set search_path = public
+as $$
+declare
+  v_err text;
+  v_fecha date := (now() at time zone 'America/Cancun')::date;
+  v_lunes date;
+  v_reg jsonb;
+begin
+  if not exists (select 1 from public.equipos_internos
+                 where p_token is not null and length(p_token) >= 16 and data->>'qrToken' = p_token) then
+    return jsonb_build_object('ok', false, 'error', 'Código QR no válido');
+  end if;
+  v_err := public.revisar_nip_operador(p_colaborador, p_nip);
+  if v_err is not null then
+    return jsonb_build_object('ok', false, 'error', v_err);
+  end if;
+  v_lunes := v_fecha - (extract(isodow from v_fecha)::int - 1);
+  select data #> array[p_colaborador, (extract(isodow from v_fecha)::int - 1)::text] into v_reg
+    from public.asistencias where id = extract(year from v_lunes)::int || '-S' || extract(week from v_lunes)::int;
+  return jsonb_build_object('ok', true,
+    'nombre', (select data->>'nombre' from public.colaboradores where id = p_colaborador),
+    'fecha', to_char(v_fecha, 'DD/MM/YYYY'),
+    'entrada', coalesce(v_reg->>'entradaQR', ''),
+    'salida', coalesce(v_reg->>'salidaQR', ''));
+end;
+$$;
+
+-- Marca entrada o salida. p_tipo: 'entrada' | 'salida'. p_horometro es opcional.
+create or replace function public.marcar_asistencia_qr(p_token text, p_colaborador text, p_nip text, p_tipo text, p_horometro text default null)
+returns jsonb
+language plpgsql security definer set search_path = public, extensions
+as $$
+declare
+  v_eq record;
+  v_col record;
+  v_err text;
+  v_ahora timestamp := (now() at time zone 'America/Cancun');
+  v_fecha date := v_ahora::date;
+  v_hora text := to_char(v_ahora, 'HH24:MI');
+  v_lunes date;
+  v_clave text;
+  v_dia text;
+  v_datos jsonb;
+  v_reg jsonb;
+  v_equipo text;
+  v_horo text := nullif(trim(coalesce(p_horometro, '')), '');
+begin
+  if p_tipo not in ('entrada', 'salida') then
+    return jsonb_build_object('ok', false, 'error', 'Tipo no válido');
+  end if;
+  select id, data into v_eq from public.equipos_internos
+   where p_token is not null and length(p_token) >= 16 and data->>'qrToken' = p_token limit 1;
+  if v_eq.id is null then
+    return jsonb_build_object('ok', false, 'error', 'Código QR no válido');
+  end if;
+  v_err := public.revisar_nip_operador(p_colaborador, p_nip);
+  if v_err is not null then
+    return jsonb_build_object('ok', false, 'error', v_err);
+  end if;
+  select id, data into v_col from public.colaboradores where id = p_colaborador;
+
+  -- misma clave que la pantalla de Asistencias: año del lunes + semana ISO; día 0 = lunes
+  v_lunes := v_fecha - (extract(isodow from v_fecha)::int - 1);
+  v_clave := extract(year from v_lunes)::int || '-S' || extract(week from v_lunes)::int;
+  v_dia := (extract(isodow from v_fecha)::int - 1)::text;
+  v_equipo := trim(concat_ws(' ', v_eq.data->>'tipo', v_eq.data->>'marca', v_eq.data->>'modelo'))
+              || case when coalesce(v_eq.data->>'serie', '') <> '' then ' · ' || (v_eq.data->>'serie') else '' end;
+
+  insert into public.asistencias (id, data, updated_at) values (v_clave, '{}'::jsonb, now()) on conflict (id) do nothing;
+  select data into v_datos from public.asistencias where id = v_clave for update;
+  v_reg := coalesce(v_datos #> array[p_colaborador, v_dia], '{"estado":"","entrada":"","salida":"","observaciones":""}'::jsonb);
+
+  if p_tipo = 'entrada' and coalesce(v_reg->>'entrada', '') <> '' and coalesce(v_reg->>'entradaQR', '') <> '' then
+    return jsonb_build_object('ok', false, 'error', 'Ya marcaste tu entrada hoy a las ' || (v_reg->>'entrada'), 'nombre', v_col.data->>'nombre');
+  end if;
+
+  v_reg := v_reg || jsonb_build_object('estado', 'A');
+  if p_tipo = 'entrada' then
+    v_reg := v_reg || jsonb_build_object('entrada', v_hora, 'entradaQR', v_hora);
+  else
+    v_reg := v_reg || jsonb_build_object('salida', v_hora, 'salidaQR', v_hora);
+  end if;
+  v_reg := jsonb_set(v_reg, '{marcasQR}', coalesce(v_reg->'marcasQR', '[]'::jsonb) ||
+    jsonb_build_array(jsonb_build_object('tipo', p_tipo, 'hora', v_hora, 'equipo', v_equipo, 'equipoId', v_eq.id, 'horometro', v_horo)));
+
+  if v_datos ? p_colaborador then
+    v_datos := jsonb_set(v_datos, array[p_colaborador, v_dia], v_reg);
+  else
+    v_datos := v_datos || jsonb_build_object(p_colaborador, jsonb_build_object(v_dia, v_reg));
+  end if;
+  update public.asistencias set data = v_datos, updated_at = now() where id = v_clave;
+
+  -- el equipo queda con este operador (ÚLTIMO OPERADOR) y, si lo escribió, con el horómetro nuevo
+  update public.equipos_internos set
+    data = data || jsonb_build_object('operador', v_col.data->>'nombre')
+                || case when v_horo is null then '{}'::jsonb
+                        else jsonb_build_object('horometro',
+                          case when coalesce(data->>'horometro', '') ~* 'hrs' and v_horo ~ '^[0-9]+([.,][0-9]+)?$' then v_horo || ' hrs' else v_horo end) end,
+    updated_at = now()
+  where id = v_eq.id;
+
+  return jsonb_build_object('ok', true, 'nombre', v_col.data->>'nombre', 'tipo', p_tipo, 'hora', v_hora,
+                            'fecha', to_char(v_fecha, 'DD/MM/YYYY'), 'equipo', v_equipo);
+end;
+$$;
+
+revoke all on function public.asignar_nip_operador(text, text) from public, anon;
+revoke all on function public.colaboradores_con_nip() from public, anon;
+grant execute on function public.asignar_nip_operador(text, text) to authenticated;
+grant execute on function public.colaboradores_con_nip() to authenticated;
+revoke all on function public.revisar_nip_operador(text, text) from public, anon, authenticated;
+revoke all on function public.entrar_operador_qr(text, text, text) from public;
+grant execute on function public.entrar_operador_qr(text, text, text) to anon, authenticated;
+revoke all on function public.operadores_qr(text) from public;
+revoke all on function public.marcar_asistencia_qr(text, text, text, text, text) from public;
+grant execute on function public.operadores_qr(text) to anon, authenticated;
+grant execute on function public.marcar_asistencia_qr(text, text, text, text, text) to anon, authenticated;

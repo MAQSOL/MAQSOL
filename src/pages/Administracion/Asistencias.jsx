@@ -134,6 +134,35 @@ function Asistencias() {
     guardarColaboradores(colaboradores.filter((c) => c.id !== id));
   };
 
+  // NIP para marcar asistencia desde el QR del equipo (se guarda cifrado en Supabase)
+  const [conNip, setConNip] = useState(new Set());
+  useEffect(() => {
+    supabase.rpc("colaboradores_con_nip").then(({ data, error }) => {
+      if (!error && Array.isArray(data)) setConNip(new Set(data));
+    });
+  }, []);
+  const asignarNip = async (c) => {
+    const tiene = conNip.has(c.id);
+    const nip = window.prompt(
+      (tiene ? "Cambiar el NIP de " : "NIP para ") + c.nombre + "\n\nEscribe 4 números. Con este NIP marca su entrada y salida escaneando el QR del equipo." + (tiene ? "\nDeja vacío para quitarle el NIP." : ""),
+      ""
+    );
+    if (nip === null) return;
+    const limpio = nip.trim();
+    if (limpio && !/^\d{4}$/.test(limpio)) return alert("El NIP debe ser de 4 números.");
+    if (!limpio && !tiene) return;
+    const { data, error } = await supabase.rpc("asignar_nip_operador", { p_colaborador: String(c.id), p_nip: limpio });
+    if (error) return alert("No se pudo guardar el NIP. Falta activar la asistencia por QR en Supabase (archivo supabase/asistencia_qr.sql).");
+    if (!data?.ok) return alert(data?.error || "No se pudo guardar el NIP.");
+    setConNip((prev) => {
+      const n = new Set(prev);
+      if (limpio) n.add(c.id);
+      else n.delete(c.id);
+      return n;
+    });
+    alert(limpio ? "NIP guardado. " + c.nombre + " ya puede marcar su asistencia desde el QR." : "Se quitó el NIP de " + c.nombre + ".");
+  };
+
   // editar nombre / puesto (el id no cambia: sus asistencias de todas las semanas siguen ligadas)
   const [editando, setEditando] = useState(null);
   const guardarEdicion = () => {
@@ -194,29 +223,56 @@ function Asistencias() {
   // ==========================
 
   const [registros, setRegistros] = useState({});
+  const guardando = useRef(0); // guardados en camino: mientras haya, no se recarga encima
 
   useEffect(() => {
-    supabase
-      .from("asistencias")
-      .select("*")
-      .then(({ data }) => {
-        const todo = {};
-        (data || []).forEach((r) => {
-          todo[r.id] = r.data || {};
+    const cargar = () => {
+      if (guardando.current) return;
+      supabase
+        .from("asistencias")
+        .select("*")
+        .then(({ data }) => {
+          if (!data || guardando.current) return;
+          const todo = {};
+          data.forEach((r) => {
+            todo[r.id] = r.data || {};
+          });
+          setRegistros(todo);
         });
-        setRegistros(todo);
-      });
+    };
+    cargar();
+    // al volver a esta pestaña se ven las entradas/salidas que los operadores marcaron desde el QR
+    window.addEventListener("focus", cargar);
+    return () => window.removeEventListener("focus", cargar);
   }, []);
 
-  const guardarRegistros = async (nuevos) => {
-    setRegistros(nuevos);
-    const { error } = await supabase.from("asistencias").upsert({
-      id: claveSemana,
-      data: nuevos[claveSemana] || {},
-      updated_at: new Date().toISOString()
+  // Cambia la semana partiendo de lo más nuevo en la base (no de lo que había en pantalla),
+  // para no borrar una entrada que un operador acaba de marcar desde el QR.
+  const escribirSemana = async (mutar) => {
+    const clave = claveSemana;
+    setRegistros((prev) => {
+      const copia = JSON.parse(JSON.stringify(prev));
+      copia[clave] = mutar(copia[clave] || {});
+      return copia;
     });
-    if (error) alert("No se pudo guardar la asistencia: " + error.message);
-    else registrarActividad("asistencias", "agregar", { semana: numeroDeSemana(lunes) }, claveSemana);
+    guardando.current++;
+    try {
+      const { data: fila, error: e1 } = await supabase.from("asistencias").select("data").eq("id", clave).maybeSingle();
+      if (e1) throw e1;
+      const semana = mutar(JSON.parse(JSON.stringify(fila?.data || {})));
+      const { error } = await supabase.from("asistencias").upsert({
+        id: clave,
+        data: semana,
+        updated_at: new Date().toISOString()
+      });
+      if (error) throw error;
+      registrarActividad("asistencias", "agregar", { semana: numeroDeSemana(lunes) }, clave);
+      if (guardando.current === 1) setRegistros((prev) => ({ ...prev, [clave]: semana }));
+    } catch (err) {
+      alert("No se pudo guardar la asistencia: " + (err.message || err));
+    } finally {
+      guardando.current--;
+    }
   };
 
   const obtenerDia = (id, i) =>
@@ -227,13 +283,13 @@ function Asistencias() {
       observaciones: ""
     };
 
-  const actualizarDia = (id, i, cambios) => {
-    const copia = JSON.parse(JSON.stringify(registros));
-    if (!copia[claveSemana]) copia[claveSemana] = {};
-    if (!copia[claveSemana][id]) copia[claveSemana][id] = {};
-    copia[claveSemana][id][i] = { ...obtenerDia(id, i), ...cambios };
-    guardarRegistros(copia);
-  };
+  const DIA_VACIO = { estado: "", entrada: "", salida: "", observaciones: "" };
+  const actualizarDia = (id, i, cambios) =>
+    escribirSemana((semana) => {
+      if (!semana[id]) semana[id] = {};
+      semana[id][i] = { ...DIA_VACIO, ...(semana[id][i] || {}), ...cambios };
+      return semana;
+    });
 
   const ciclarEstado = (id, i) => {
     const actual = obtenerDia(id, i);
@@ -291,13 +347,12 @@ function Asistencias() {
 
   const obsSemana = (id) => registros?.[claveSemana]?.[id]?.obs || "";
 
-  const guardarObsSemana = (id, texto) => {
-    const copia = JSON.parse(JSON.stringify(registros));
-    if (!copia[claveSemana]) copia[claveSemana] = {};
-    if (!copia[claveSemana][id]) copia[claveSemana][id] = {};
-    copia[claveSemana][id].obs = texto.trim();
-    guardarRegistros(copia);
-  };
+  const guardarObsSemana = (id, texto) =>
+    escribirSemana((semana) => {
+      if (!semana[id]) semana[id] = {};
+      semana[id].obs = texto.trim();
+      return semana;
+    });
 
   const abrirObs = (c) => {
     const t = obsSemana(c.id);
@@ -1065,6 +1120,24 @@ function Asistencias() {
                                 >
                                   📝 Observaciones{tieneObs(c.id) ? " ●" : ""}
                                 </button>
+                                <br />
+                                <button
+                                  onClick={() => asignarNip(c)}
+                                  title="NIP para marcar entrada y salida desde el QR del equipo"
+                                  style={{
+                                    marginTop: "6px",
+                                    background: conNip.has(c.id) ? "#e8f5e9" : "#f1f1f1",
+                                    border: "1px solid " + (conNip.has(c.id) ? "#9fd3ad" : "#e0e0e0"),
+                                    color: conNip.has(c.id) ? VERDE : "#555",
+                                    fontSize: "12px",
+                                    fontWeight: "700",
+                                    cursor: "pointer",
+                                    borderRadius: 0,
+                                    padding: "5px 11px"
+                                  }}
+                                >
+                                  {conNip.has(c.id) ? "✓ NIP del QR" : "+ NIP para QR"}
+                                </button>
                               </td>
 
                               {DIAS.map((_, i) => {
@@ -1119,6 +1192,15 @@ function Asistencias() {
                                         detalle
                                       </button>
                                     </div>
+
+                                    {(dia.marcasQR || []).length > 0 && (
+                                      <div
+                                        title={dia.marcasQR.map((m) => (m.tipo === "entrada" ? "Entrada " : "Salida ") + m.hora + " · " + m.equipo).join("\n")}
+                                        style={{ fontSize: "10px", fontWeight: 800, color: "#1565c0", marginTop: "2px", letterSpacing: 0.3 }}
+                                      >
+                                        QR {dia.entradaQR || "—"}–{dia.salidaQR || "—"}
+                                      </div>
+                                    )}
 
                                     {extras > 0 && (
                                       <div
@@ -1473,6 +1555,17 @@ function Asistencias() {
                       />
                     </div>
                   </div>
+
+                  {(dia.marcasQR || []).length > 0 && (
+                    <div style={{ background: "#e8f1fb", borderLeft: "4px solid #1565c0", padding: "10px 14px", marginBottom: "16px", fontSize: "13px", textAlign: "left" }}>
+                      <div style={{ fontWeight: 800, color: "#1565c0", marginBottom: "4px" }}>Marcado desde el QR</div>
+                      {dia.marcasQR.map((m, k) => (
+                        <div key={k} style={{ color: "#333" }}>
+                          <b>{m.tipo === "entrada" ? "Entrada" : "Salida"} {m.hora}</b> · {m.equipo}{m.horometro ? " · horómetro " + m.horometro : ""}
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   <div
                     style={{

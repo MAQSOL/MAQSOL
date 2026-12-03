@@ -276,10 +276,136 @@ function PanelMecanico({ token }) {
   );
 }
 
+// ---------- Operador: inicia sesión con nombre + NIP y marca su entrada / salida ----------
+// Todo lo revisa el servidor (supabase/asistencia_qr.sql); la hora la pone el servidor y queda en Asistencias.
+const leerOperador = () => { try { return localStorage.getItem("qr_operador") || ""; } catch { return ""; } };
+
+function PanelOperador({ token, horometroActual }) {
+  const [lista, setLista] = useState(undefined); // undefined = cargando, null = función no activada
+  const [colab, setColab] = useState(leerOperador);
+  const [nip, setNip] = useState("");
+  const [sesion, setSesion] = useState(null); // { id, nip, nombre, fecha, entrada, salida }
+  const [horo, setHoro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [res, setRes] = useState(null);
+
+  useEffect(() => {
+    let vivo = true;
+    supabase.rpc("operadores_qr", { p_token: token }).then(({ data, error }) => {
+      if (vivo) setLista(error ? null : data || []);
+    });
+    return () => { vivo = false; };
+  }, [token]);
+
+  async function entrar(e) {
+    e.preventDefault();
+    setRes(null);
+    if (!colab) return setRes({ ok: false, error: "Elige tu nombre." });
+    if (!/^\d{4}$/.test(nip)) return setRes({ ok: false, error: "Escribe tu NIP de 4 números." });
+    setEnviando(true);
+    const { data, error } = await supabase.rpc("entrar_operador_qr", { p_token: token, p_colaborador: colab, p_nip: nip });
+    setEnviando(false);
+    if (error || !data) return setRes({ ok: false, error: "No se pudo entrar. Revisa tu señal e intenta de nuevo." });
+    if (!data.ok) {
+      setNip(""); // NIP equivocado: el campo queda vacío para volver a escribirlo
+      return setRes(data);
+    }
+    try { localStorage.setItem("qr_operador", colab); } catch { /* sin almacenamiento */ }
+    setSesion({ id: colab, nip, nombre: data.nombre, fecha: data.fecha, entrada: data.entrada, salida: data.salida });
+    setNip("");
+  }
+
+  function salir() {
+    setSesion(null);
+    setRes(null);
+    setHoro("");
+  }
+
+  async function marcar(tipo) {
+    setRes(null);
+    setEnviando(true);
+    const { data, error } = await supabase.rpc("marcar_asistencia_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip, p_tipo: tipo, p_horometro: horo.trim() || null });
+    setEnviando(false);
+    if (error || !data) return setRes({ ok: false, error: "No se pudo registrar. Revisa tu señal e intenta de nuevo." });
+    setRes(data);
+    if (data.ok) {
+      setHoro("");
+      setSesion((s) => ({ ...s, [tipo]: data.hora, fecha: data.fecha }));
+    } else if (/NIP|intentos|no encontrado/i.test(data.error || "")) {
+      setSesion(null); // el NIP cambió o lo dieron de baja: que vuelva a iniciar sesión
+    }
+  }
+
+  const aviso = res && (res.ok ? (
+    <div style={{ marginTop: 16, padding: "16px 18px", background: "#eaf7ef", borderLeft: "5px solid #1f8b4c" }}>
+      <div style={{ fontSize: 20, fontWeight: 800, color: "#1b6e3d" }}>✓ {res.tipo === "entrada" ? "Entrada" : "Salida"} registrada · {res.hora}</div>
+      <div style={{ fontSize: 14, color: "#333", marginTop: 4 }}>{res.nombre} · {res.fecha}</div>
+    </div>
+  ) : (
+    <div style={{ marginTop: 16, padding: "14px 18px", background: "#fdecec", borderLeft: "5px solid #c62828", color: "#a32020", fontWeight: 700 }}>{res.error}</div>
+  ));
+
+  if (lista === undefined) return <div style={tarjeta}>Cargando operadores…</div>;
+  if (lista === null) return <div style={tarjeta}><h3 style={{ marginTop: 0 }}>Asistencia no disponible</h3><p style={{ color: "#666", margin: 0 }}>La asistencia por QR todavía no está activada. Avisa a la oficina de MAQSOL.</p></div>;
+  if (!lista.length) return <div style={tarjeta}><h3 style={{ marginTop: 0 }}>Sin operadores con NIP</h3><p style={{ color: "#666", margin: 0 }}>Pide en la oficina que te asignen tu NIP en Asistencias.</p></div>;
+
+  // 1) iniciar sesión: nombre + NIP
+  if (!sesion) {
+    return (
+      <form onSubmit={entrar} style={tarjeta}>
+        <h3 style={{ margin: "0 0 4px" }}>Inicia sesión</h3>
+        <p style={{ color: "#777", fontSize: 14, margin: "0 0 16px" }}>Elige tu nombre y escribe tu NIP de 4 números.</p>
+        <label style={etiqueta}>TU NOMBRE</label>
+        <select style={{ ...campo, marginBottom: 12 }} value={colab} onChange={(e) => { setColab(e.target.value); setRes(null); }}>
+          <option value="">Selecciona tu nombre…</option>
+          {lista.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
+        </select>
+        <label style={etiqueta}>NIP</label>
+        <input style={{ ...campo, letterSpacing: 10, fontSize: 22, textAlign: "center", marginBottom: 16 }} type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={nip} onChange={(e) => setNip(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="••••" />
+        <button type="submit" disabled={enviando} style={{ ...botonGrande, background: "#1f8b4c", color: "#fff", opacity: enviando ? 0.6 : 1 }}>
+          {enviando ? "Entrando…" : "Iniciar sesión"}
+        </button>
+        {aviso}
+      </form>
+    );
+  }
+
+  // 2) sesión abierta: marcar entrada / salida
+  return (
+    <>
+      <div style={{ ...tarjeta, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 20px" }}>
+        <span style={{ fontSize: 14 }}>Sesión: <strong>{sesion.nombre}</strong></span>
+        <button onClick={salir} style={{ border: "none", background: "#eee", borderRadius: 0, padding: "8px 14px", cursor: "pointer", fontWeight: 700 }}>
+          Cerrar sesión
+        </button>
+      </div>
+      <div style={tarjeta}>
+        <h3 style={{ margin: "0 0 12px" }}>Registrar asistencia</h3>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
+          {[["entrada", "ENTRADA DE HOY"], ["salida", "SALIDA DE HOY"]].map(([k, t]) => (
+            <div key={k} style={{ padding: "12px 14px", background: sesion[k] ? "#eaf7ef" : "#f6f6f6", borderLeft: "4px solid " + (sesion[k] ? "#1f8b4c" : "#ccc") }}>
+              <span style={etiqueta}>{t}</span>
+              <div style={{ fontSize: 22, fontWeight: 800, color: sesion[k] ? "#1b6e3d" : "#aaa" }}>{sesion[k] || "—"}</div>
+            </div>
+          ))}
+        </div>
+        <label style={etiqueta}>HORÓMETRO (opcional)</label>
+        <input style={{ ...campo, marginBottom: 16 }} inputMode="decimal" value={horo} onChange={(e) => setHoro(e.target.value)} placeholder={horometroActual || ""} />
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <button disabled={enviando || !!sesion.entrada} onClick={() => marcar("entrada")} style={{ ...botonGrande, background: "#1f8b4c", color: "#fff", opacity: enviando || sesion.entrada ? 0.45 : 1 }}>Marcar entrada</button>
+          <button disabled={enviando} onClick={() => marcar("salida")} style={{ ...botonGrande, background: "#222", color: "#fff", opacity: enviando ? 0.6 : 1 }}>Marcar salida</button>
+        </div>
+        <p style={{ color: "#888", fontSize: 12.5, margin: "12px 0 0" }}>La hora se toma sola del servidor ({sesion.fecha}).</p>
+        {aviso}
+      </div>
+    </>
+  );
+}
+
 export default function EquipoQR() {
   const { token } = useParams();
   const [publico, setPublico] = useState(undefined); // undefined = cargando, null = no existe
-  const [fase, setFase] = useState("elegir"); // elegir | cliente | mecanico
+  const [fase, setFase] = useState("elegir"); // elegir (¿eres operador?) | otro | cliente | operador | mecanico
 
   useEffect(() => {
     let vivo = true;
@@ -321,14 +447,31 @@ export default function EquipoQR() {
 
       {fase === "elegir" && (
         <div style={tarjeta}>
-          <h3 style={{ margin: "0 0 14px", textAlign: "center" }}>¿Eres mecánico o cliente?</h3>
-          <button style={{ ...botonGrande, background: "var(--acento)", color: "#fff", marginBottom: 12 }} onClick={() => setFase("cliente")}>
-            Soy cliente
+          <h3 style={{ margin: "0 0 14px", textAlign: "center" }}>¿Eres operador?</h3>
+          <button style={{ ...botonGrande, background: "#1f8b4c", color: "#fff", marginBottom: 12 }} onClick={() => setFase("operador")}>
+            Sí, soy operador
           </button>
-          <button style={{ ...botonGrande, background: "#eef2f6", color: "#222" }} onClick={() => setFase("mecanico")}>
-            Soy mecánico
+          <button style={{ ...botonGrande, background: "#eef2f6", color: "#222" }} onClick={() => setFase("otro")}>
+            No
           </button>
         </div>
+      )}
+
+      {fase === "otro" && (
+        <>
+          <div style={tarjeta}>
+            <h3 style={{ margin: "0 0 14px", textAlign: "center" }}>¿Eres cliente o mecánico?</h3>
+            <button style={{ ...botonGrande, background: "var(--acento)", color: "#fff", marginBottom: 12 }} onClick={() => setFase("cliente")}>
+              Soy cliente
+            </button>
+            <button style={{ ...botonGrande, background: "#eef2f6", color: "#222" }} onClick={() => setFase("mecanico")}>
+              Soy mecánico
+            </button>
+          </div>
+          <div style={{ maxWidth: 640, margin: "0 auto" }}>
+            <button style={{ border: "none", background: "transparent", color: "#666", cursor: "pointer", fontSize: 15 }} onClick={() => setFase("elegir")}>← Volver</button>
+          </div>
+        </>
       )}
 
       {fase === "cliente" && (
@@ -343,6 +486,15 @@ export default function EquipoQR() {
             <h3 style={{ margin: "0 0 10px" }}>Historial de mantenimientos</h3>
             <Historial lista={publico.mantenimientos} />
           </div>
+          <div style={{ maxWidth: 640, margin: "0 auto" }}>
+            <button style={{ border: "none", background: "transparent", color: "#666", cursor: "pointer", fontSize: 15 }} onClick={() => setFase("elegir")}>← Volver</button>
+          </div>
+        </>
+      )}
+
+      {fase === "operador" && (
+        <>
+          <PanelOperador token={token} horometroActual={publico.horometro} />
           <div style={{ maxWidth: 640, margin: "0 auto" }}>
             <button style={{ border: "none", background: "transparent", color: "#666", cursor: "pointer", fontSize: 15 }} onClick={() => setFase("elegir")}>← Volver</button>
           </div>
