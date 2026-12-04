@@ -13,6 +13,8 @@ import { IconoMas } from "../../components/Icons";
 import CampoFecha from "../../components/CampoFecha";
 import CartaResponsivaModal from "../../components/CartaResponsivaModal";
 import EnviarFichaModal from "../../components/EnviarFichaModal";
+import CampoOperador from "../../components/CampoOperador";
+import { NIP_GENERAL_QR, errorUsuarioQR, mismoNombre, sugerirUsuario } from "../../utils/operadoresQR";
 
 const BUCKET = "personal";
 const MAX_MB = 15;
@@ -86,6 +88,30 @@ function Campo({ etiqueta, children }) {
 export default function PersonalNuevo() {
   const { isAdmin } = useAuth();
   const [personas, guardarPersonas] = useListaCompartida("personal");
+  // Bitácora de asistencias (pestaña Asistencias): mismo listado de colaboradores
+  const [colaboradores, guardarColaboradores] = useListaCompartida("colaboradores");
+  const [aAsistencias, setAAsistencias] = useState(null); // { persona, esOperador, usuarioQR }
+  const enAsistencias = (p) => colaboradores.find((c) => c.personalId === p.id || mismoNombre(c.nombre, p.nombre));
+  const abrirAAsistencias = (p) => {
+    const op = /operador/i.test(p.puesto || "");
+    setAAsistencias({ persona: p, esOperador: op ? true : null, usuarioQR: op ? sugerirUsuario(p.nombre) : "" });
+  };
+  const agregarAAsistencias = () => {
+    const { persona: p, esOperador } = aAsistencias;
+    if (esOperador === null) return alert("Indica si es operador (Sí / No).");
+    if (enAsistencias(p)) { setAAsistencias(null); return alert(p.nombre + " ya está en la bitácora de asistencias."); }
+    const usuarioQR = esOperador ? (aAsistencias.usuarioQR || "").trim().toLowerCase() : "";
+    if (esOperador) {
+      const err = errorUsuarioQR(usuarioQR, null, colaboradores);
+      if (err) return alert(err);
+    }
+    guardarColaboradores([
+      ...colaboradores,
+      { id: String(Date.now()), nombre: p.nombre.trim(), puesto: (p.puesto || "").trim(), baja: false, esOperador, usuarioQR, personalId: p.id }
+    ]);
+    setAAsistencias(null);
+    alert(p.nombre + " ya está en la bitácora de asistencias." + (esOperador ? `\n\nEntra al QR del equipo con:\nUsuario: ${usuarioQR}\nNIP: ${NIP_GENERAL_QR}` : ""));
+  };
   const [modal, setModal] = useState(false);
   const [carta, setCarta] = useState(null); // null = cerrada; { persona } = abierta
   const [enviarFicha, setEnviarFicha] = useState(null); // null = cerrado; persona = abierto
@@ -303,6 +329,11 @@ export default function PersonalNuevo() {
                       {(() => { const hoy = new Date(); const vence = p.licenciaVence ? new Date(p.licenciaVence + "T12:00:00") : null; const dias = vence ? Math.ceil((vence - hoy) / 86400000) : null; return vence ? (<span style={{ display: "inline-flex", alignItems: "center", gap: 4, background: dias < 0 ? "#fde8e8" : dias <= 60 ? "#fff9c4" : "#e8f5e9", color: dias < 0 ? "#c62828" : dias <= 60 ? "#856a00" : "#1f8b4c", border: `1px solid ${dias < 0 ? "#ef9a9a" : dias <= 60 ? "#ffe082" : "#a5d6a7"}`, borderRadius: 0, padding: "3px 8px", fontSize: 12, fontWeight: 700, marginRight: 6 }}>{dias < 0 ? "⚠ Licencia vencida" : dias <= 60 ? `⚠ Licencia vence en ${dias}d` : `✓ Lic. vence ${fFecha(p.licenciaVence)}`}</span>) : null; })()}
                       <button className="btn-sys" style={{ ...S.btnGris, padding: "6px 12px", fontSize: 13 }} onClick={() => setCarta({ persona: p })}>Responsiva</button>{" "}
                       <button className="btn-sys btn-azul-claro" style={{ ...S.btnGris, padding: "6px 12px", fontSize: 13 }} onClick={() => setEnviarFicha(p)}>Enviar ficha</button>{" "}
+                      {enAsistencias(p) ? (
+                        <Link to="/asistencias" title="Ya está en la bitácora de asistencias" style={{ display: "inline-block", background: "#e8f5e9", border: "1px solid #a5d6a7", color: "#1f8b4c", fontSize: 12, fontWeight: 700, padding: "5px 9px", marginRight: 6, textDecoration: "none", verticalAlign: "middle" }}>✓ En asistencias</Link>
+                      ) : (
+                        <><button className="btn-sys btn-excel" style={{ ...S.btnGris, padding: "6px 12px", fontSize: 13 }} onClick={() => abrirAAsistencias(p)}>Agregar a bitácora de asistencias</button>{" "}</>
+                      )}
                       <span style={{ display: "inline-block" }}>
                         <DeleteButton size="sm" title="Eliminar empleado y sus documentos" onConfirm={() => eliminar(p)} />
                       </span>
@@ -314,6 +345,31 @@ export default function PersonalNuevo() {
           </table>
         </div>
       </div>
+
+      {aAsistencias && (
+        <div style={S.modalBg} onClick={() => setAAsistencias(null)}>
+          <div style={{ ...S.modal, maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: "0 0 4px" }}>Agregar trabajador a bitácora de asistencias</h3>
+            <p style={{ color: "#666", margin: "0 0 18px", fontSize: 14 }}>
+              <strong style={{ color: "#111" }}>{aAsistencias.persona.nombre}</strong>{aAsistencias.persona.puesto ? " · " + aAsistencias.persona.puesto : ""}
+              <br />Aparecerá en Asistencias para pasarle lista cada semana.
+            </p>
+            <CampoOperador
+              esOperador={aAsistencias.esOperador}
+              usuario={aAsistencias.usuarioQR}
+              nombre={aAsistencias.persona.nombre}
+              onCambio={(v) => setAAsistencias((a) => ({ ...a, ...v }))}
+            />
+            {aAsistencias.esOperador === true && (
+              <p style={{ color: "#888", fontSize: 12.5, margin: "10px 0 0", textAlign: "center" }}>Con ese usuario y el NIP marca su entrada y salida escaneando el QR del equipo.</p>
+            )}
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 22 }}>
+              <button className="btn-sys" style={S.btnGris} onClick={() => setAAsistencias(null)}>Cancelar</button>
+              <button className="btn-sys btn-excel" style={S.btn} onClick={agregarAAsistencias}><IconoMas />Agregar</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {modal && (
         <div style={S.modalBg} onClick={() => !guardando && cerrar()}>

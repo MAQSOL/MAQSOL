@@ -1,0 +1,24 @@
+// Operadores que marcan asistencia desde el QR del equipo: entran con su usuario + el NIP general.
+// (El NIP real se guarda cifrado en Supabase: supabase/asistencia_qr.sql.)
+export const NIP_GENERAL_QR = "2018";
+
+const sinAcentos = (t) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+// "José Ángel Pool" → "jose"
+export const sugerirUsuario = (nombre) =>
+  sinAcentos((nombre || "").trim().split(/\s+/)[0]).toLowerCase().replace(/[^a-z0-9._-]/g, "");
+
+// null si el usuario sirve; si no, el texto del problema
+export const errorUsuarioQR = (usuario, id, lista) => {
+  const u = (usuario || "").trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,20}$/.test(u)) return "El usuario del QR debe tener de 3 a 20 letras o números, sin espacios ni acentos (ej. darwin).";
+  const otro = lista.find((c) => c.id !== id && !c.baja && c.esOperador && (c.usuarioQR || "").trim().toLowerCase() === u);
+  if (otro) return `El usuario "${u}" ya lo tiene ${otro.nombre}. Elige otro.`;
+  return null;
+};
+
+// para saber si un empleado (Documentos de personal) ya está en Asistencias
+export const mismoNombre = (a, b) => {
+  const n = (t) => sinAcentos(t).toLowerCase().replace(/\s+/g, " ").trim();
+  return !!n(a) && n(a) === n(b);
+};
