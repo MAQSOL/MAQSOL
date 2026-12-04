@@ -6,6 +6,7 @@ import logo from "../assets/logo.png";
 import { descargarFichaEquipoPDF } from "../utils/fichaEquipo";
 import { conHoras, esHorometroNumerico } from "../utils/horometro";
 import CampoFecha from "../components/CampoFecha";
+import ContactoSoporte from "../components/ContactoSoporte";
 
 const fFecha = (f) => {
   if (!f) return "";
@@ -495,6 +496,10 @@ export default function EquipoQR() {
           </div>
         </>
       )}
+
+      <div style={{ ...tarjeta, marginTop: 24 }}>
+        <ContactoSoporte equipo={[titulo, subtitulo].filter(Boolean).join(" · ")} />
+      </div>
     </div>
   );
 }
