@@ -8,10 +8,20 @@
 --    en public.nip_operadores, que nadie puede leer directo (RLS sin políticas).
 --  * En la página del QR, "Soy operador" pide nombre + NIP y marca entrada o salida.
 --    La hora la pone el servidor (hora de Cancún), no el celular.
---  * La marca se escribe en public.asistencias, en la misma semana y día que usa la
---    pantalla de Asistencias (clave "2026-S49", día 0 = lunes), con estado "A".
+--  * La marca se guarda APARTE de la asistencia manual, en public.asistencias_qr, con la
+--    misma clave de semana que la pantalla de Asistencias ("2026-S49", día 0 = lunes):
+--    { "<colaborador>": { "<día>": { entrada, salida, marcas: [...] } } }.
+--    En Asistencias se ve en la pestaña "Por QR" y, si se quiere, se pasa a la manual.
 --  * 5 NIP equivocados seguidos de un colaborador = 15 minutos bloqueado.
 -- ============================================================
+
+create table if not exists public.asistencias_qr (id text primary key, data jsonb not null default '{}'::jsonb, updated_at timestamptz default now());
+alter table public.asistencias_qr enable row level security;
+-- la oficina (usuarios con sesión) la ve y la corrige; el operador solo escribe por la función del QR
+drop policy if exists "asistencias_qr_select_auth" on public.asistencias_qr;
+create policy "asistencias_qr_select_auth" on public.asistencias_qr for select using (auth.uid() is not null);
+drop policy if exists "asistencias_qr_write_auth" on public.asistencias_qr;
+create policy "asistencias_qr_write_auth" on public.asistencias_qr for all using (auth.uid() is not null) with check (auth.uid() is not null);
 
 create table if not exists public.nip_operadores (
   colaborador_id text primary key,
@@ -134,12 +144,12 @@ begin
   end if;
   v_lunes := v_fecha - (extract(isodow from v_fecha)::int - 1);
   select data #> array[p_colaborador, (extract(isodow from v_fecha)::int - 1)::text] into v_reg
-    from public.asistencias where id = extract(year from v_lunes)::int || '-S' || extract(week from v_lunes)::int;
+    from public.asistencias_qr where id = extract(year from v_lunes)::int || '-S' || extract(week from v_lunes)::int;
   return jsonb_build_object('ok', true,
     'nombre', (select data->>'nombre' from public.colaboradores where id = p_colaborador),
     'fecha', to_char(v_fecha, 'DD/MM/YYYY'),
-    'entrada', coalesce(v_reg->>'entradaQR', ''),
-    'salida', coalesce(v_reg->>'salidaQR', ''));
+    'entrada', coalesce(v_reg->>'entrada', ''),
+    'salida', coalesce(v_reg->>'salida', ''));
 end;
 $$;
 
@@ -184,21 +194,17 @@ begin
   v_equipo := trim(concat_ws(' ', v_eq.data->>'tipo', v_eq.data->>'marca', v_eq.data->>'modelo'))
               || case when coalesce(v_eq.data->>'serie', '') <> '' then ' · ' || (v_eq.data->>'serie') else '' end;
 
-  insert into public.asistencias (id, data, updated_at) values (v_clave, '{}'::jsonb, now()) on conflict (id) do nothing;
-  select data into v_datos from public.asistencias where id = v_clave for update;
-  v_reg := coalesce(v_datos #> array[p_colaborador, v_dia], '{"estado":"","entrada":"","salida":"","observaciones":""}'::jsonb);
+  insert into public.asistencias_qr (id, data, updated_at) values (v_clave, '{}'::jsonb, now()) on conflict (id) do nothing;
+  select data into v_datos from public.asistencias_qr where id = v_clave for update;
+  v_reg := coalesce(v_datos #> array[p_colaborador, v_dia], '{"entrada":"","salida":""}'::jsonb);
 
-  if p_tipo = 'entrada' and coalesce(v_reg->>'entrada', '') <> '' and coalesce(v_reg->>'entradaQR', '') <> '' then
+  if p_tipo = 'entrada' and coalesce(v_reg->>'entrada', '') <> '' then
     return jsonb_build_object('ok', false, 'error', 'Ya marcaste tu entrada hoy a las ' || (v_reg->>'entrada'), 'nombre', v_col.data->>'nombre');
   end if;
 
-  v_reg := v_reg || jsonb_build_object('estado', 'A');
-  if p_tipo = 'entrada' then
-    v_reg := v_reg || jsonb_build_object('entrada', v_hora, 'entradaQR', v_hora);
-  else
-    v_reg := v_reg || jsonb_build_object('salida', v_hora, 'salidaQR', v_hora);
-  end if;
-  v_reg := jsonb_set(v_reg, '{marcasQR}', coalesce(v_reg->'marcasQR', '[]'::jsonb) ||
+  -- entrada = la primera del día; salida = la última que marque
+  v_reg := v_reg || jsonb_build_object(p_tipo, v_hora);
+  v_reg := jsonb_set(v_reg, '{marcas}', coalesce(v_reg->'marcas', '[]'::jsonb) ||
     jsonb_build_array(jsonb_build_object('tipo', p_tipo, 'hora', v_hora, 'equipo', v_equipo, 'equipoId', v_eq.id, 'horometro', v_horo)));
 
   if v_datos ? p_colaborador then
@@ -206,7 +212,7 @@ begin
   else
     v_datos := v_datos || jsonb_build_object(p_colaborador, jsonb_build_object(v_dia, v_reg));
   end if;
-  update public.asistencias set data = v_datos, updated_at = now() where id = v_clave;
+  update public.asistencias_qr set data = v_datos, updated_at = now() where id = v_clave;
 
   -- el equipo queda con este operador (ÚLTIMO OPERADOR) y, si lo escribió, con el horómetro nuevo
   update public.equipos_internos set

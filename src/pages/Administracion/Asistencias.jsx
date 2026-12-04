@@ -12,6 +12,7 @@ import { supabase } from "../../supabaseClient";
 import { registrarActividad } from "../../utils/actividad";
 import { DIAS, DIA_DESCANSO, lunesDeLaSemana, numeroDeSemana, formatoCorto, minutosATexto, extrasDelDia } from "../../utils/semanas";
 import HistorialAsistencias from "./HistorialAsistencias";
+import AsistenciaQR from "./AsistenciaQR";
 import { IconoLapiz } from "../../components/Icons";
 import { useListaCompartida } from "../../hooks/useSharedTable";
 import EnviarCorreoModal from "../../components/EnviarCorreoModal";
@@ -223,9 +224,17 @@ function Asistencias() {
   // ==========================
 
   const [registros, setRegistros] = useState({});
+  const [registrosQR, setRegistrosQR] = useState({}); // lo que marcan los operadores desde el QR (tabla aparte)
   const guardando = useRef(0); // guardados en camino: mientras haya, no se recarga encima
 
   useEffect(() => {
+    const porSemana = (data) => {
+      const todo = {};
+      data.forEach((r) => {
+        todo[r.id] = r.data || {};
+      });
+      return todo;
+    };
     const cargar = () => {
       if (guardando.current) return;
       supabase
@@ -233,11 +242,13 @@ function Asistencias() {
         .select("*")
         .then(({ data }) => {
           if (!data || guardando.current) return;
-          const todo = {};
-          data.forEach((r) => {
-            todo[r.id] = r.data || {};
-          });
-          setRegistros(todo);
+          setRegistros(porSemana(data));
+        });
+      supabase
+        .from("asistencias_qr")
+        .select("*")
+        .then(({ data, error }) => {
+          if (!error && data) setRegistrosQR(porSemana(data));
         });
     };
     cargar();
@@ -282,6 +293,31 @@ function Asistencias() {
       salida: "",
       observaciones: ""
     };
+
+  // Corregir / borrar lo del QR (tabla asistencias_qr), también sobre lo más nuevo
+  const escribirQR = async (mutar) => {
+    const clave = claveSemana;
+    setRegistrosQR((prev) => ({ ...prev, [clave]: mutar(JSON.parse(JSON.stringify(prev[clave] || {}))) }));
+    const { data: fila, error: e1 } = await supabase.from("asistencias_qr").select("data").eq("id", clave).maybeSingle();
+    if (e1) return alert("No se pudo guardar: " + e1.message);
+    const semana = mutar(JSON.parse(JSON.stringify(fila?.data || {})));
+    const { error } = await supabase.from("asistencias_qr").upsert({ id: clave, data: semana, updated_at: new Date().toISOString() });
+    if (error) alert("No se pudo guardar: " + error.message);
+    else setRegistrosQR((prev) => ({ ...prev, [clave]: semana }));
+  };
+
+  // Pasa días del QR a la asistencia manual: "Asistió" con su entrada y salida (las observaciones se quedan)
+  const pasarAManual = (lista) => {
+    escribirSemana((semana) => {
+      lista.forEach(({ id, i, r }) => {
+        if (!semana[id]) semana[id] = {};
+        const prev = semana[id][i] || {};
+        semana[id][i] = { ...DIA_VACIO, ...prev, estado: "A", entrada: r.entrada || prev.entrada || "", salida: r.salida || prev.salida || "" };
+      });
+      return semana;
+    });
+    alert(lista.length === 1 ? "Listo: el día quedó en la asistencia manual." : "Listo: " + lista.length + " días quedaron en la asistencia manual.");
+  };
 
   const DIA_VACIO = { estado: "", entrada: "", salida: "", observaciones: "" };
   const actualizarDia = (id, i, cambios) =>
@@ -690,6 +726,9 @@ function Asistencias() {
               <button style={tab(pestana === "semanal")} onClick={() => setPestana("semanal")}>
                 Semanal
               </button>
+              <button style={tab(pestana === "qr")} onClick={() => setPestana("qr")}>
+                Por QR
+              </button>
               <button style={tab(pestana === "quincenal")} onClick={() => setPestana("quincenal")}>
                 Quincenal
               </button>
@@ -723,6 +762,22 @@ function Asistencias() {
           )}
 
           {pestana === "externo" && <AsistenciaExterna />}
+
+          {pestana === "qr" && (
+            <AsistenciaQR
+              colaboradores={colaboradores}
+              semanaQR={registrosQR[claveSemana] || {}}
+              lunes={lunes}
+              fechasSemana={fechasSemana}
+              cambiarSemana={cambiarSemana}
+              irAHoy={() => setLunes(lunesDeLaSemana(new Date()))}
+              conNip={conNip}
+              onAsignarNip={asignarNip}
+              onGuardarQR={escribirQR}
+              onPasarAManual={pasarAManual}
+              diaManual={obtenerDia}
+            />
+          )}
 
           {pestana === "historial" && (
             <HistorialAsistencias
@@ -1120,28 +1175,11 @@ function Asistencias() {
                                 >
                                   📝 Observaciones{tieneObs(c.id) ? " ●" : ""}
                                 </button>
-                                <br />
-                                <button
-                                  onClick={() => asignarNip(c)}
-                                  title="NIP para marcar entrada y salida desde el QR del equipo"
-                                  style={{
-                                    marginTop: "6px",
-                                    background: conNip.has(c.id) ? "#e8f5e9" : "#f1f1f1",
-                                    border: "1px solid " + (conNip.has(c.id) ? "#9fd3ad" : "#e0e0e0"),
-                                    color: conNip.has(c.id) ? VERDE : "#555",
-                                    fontSize: "12px",
-                                    fontWeight: "700",
-                                    cursor: "pointer",
-                                    borderRadius: 0,
-                                    padding: "5px 11px"
-                                  }}
-                                >
-                                  {conNip.has(c.id) ? "✓ NIP del QR" : "+ NIP para QR"}
-                                </button>
                               </td>
 
                               {DIAS.map((_, i) => {
                                 const dia = obtenerDia(c.id, i);
+                                const qr = registrosQR?.[claveSemana]?.[c.id]?.[i];
                                 const extras = extrasDelDia(dia, i);
                                 const descanso = i === DIA_DESCANSO;
                                 const esHoy = esMismoDia(fechasSemana[i], hoy);
@@ -1193,13 +1231,14 @@ function Asistencias() {
                                       </button>
                                     </div>
 
-                                    {(dia.marcasQR || []).length > 0 && (
-                                      <div
-                                        title={dia.marcasQR.map((m) => (m.tipo === "entrada" ? "Entrada " : "Salida ") + m.hora + " · " + m.equipo).join("\n")}
-                                        style={{ fontSize: "10px", fontWeight: 800, color: "#1565c0", marginTop: "2px", letterSpacing: 0.3 }}
+                                    {qr && (qr.entrada || qr.salida) && (
+                                      <button
+                                        onClick={() => setPestana("qr")}
+                                        title="Marcó por QR · ver en la pestaña Por QR"
+                                        style={{ border: "none", background: "transparent", cursor: "pointer", fontSize: "10px", fontWeight: 800, color: "#1565c0", marginTop: "2px", letterSpacing: 0.3, padding: 0 }}
                                       >
-                                        QR {dia.entradaQR || "—"}–{dia.salidaQR || "—"}
-                                      </div>
+                                        QR {qr.entrada || "—"}–{qr.salida || "—"}
+                                      </button>
                                     )}
 
                                     {extras > 0 && (
@@ -1556,10 +1595,10 @@ function Asistencias() {
                     </div>
                   </div>
 
-                  {(dia.marcasQR || []).length > 0 && (
+                  {(registrosQR?.[claveSemana]?.[detalle.colaborador.id]?.[detalle.indiceDia]?.marcas || []).length > 0 && (
                     <div style={{ background: "#e8f1fb", borderLeft: "4px solid #1565c0", padding: "10px 14px", marginBottom: "16px", fontSize: "13px", textAlign: "left" }}>
-                      <div style={{ fontWeight: 800, color: "#1565c0", marginBottom: "4px" }}>Marcado desde el QR</div>
-                      {dia.marcasQR.map((m, k) => (
+                      <div style={{ fontWeight: 800, color: "#1565c0", marginBottom: "4px" }}>Lo que marcó por QR (pestaña Por QR)</div>
+                      {registrosQR[claveSemana][detalle.colaborador.id][detalle.indiceDia].marcas.map((m, k) => (
                         <div key={k} style={{ color: "#333" }}>
                           <b>{m.tipo === "entrada" ? "Entrada" : "Salida"} {m.hora}</b> · {m.equipo}{m.horometro ? " · horómetro " + m.horometro : ""}
                         </div>
