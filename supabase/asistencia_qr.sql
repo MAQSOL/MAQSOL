@@ -4,9 +4,12 @@
 -- No borra nada: solo crea tablas nuevas y funciones (se puede correr de nuevo sin problema).
 --
 -- Cómo funciona:
---  * Cada colaborador (Asistencias) puede tener un NIP de 4 dígitos. Se guarda cifrado
---    en public.nip_operadores, que nadie puede leer directo (RLS sin políticas).
---  * En la página del QR, "Soy operador" pide nombre + NIP y marca entrada o salida.
+--  * En Asistencias, al dar de alta (o editar) a un trabajador se marca si es OPERADOR y se le
+--    pone un USUARIO (data.esOperador = true, data.usuarioQR = "darwin").
+--  * El NIP es uno general para todos los operadores (de inicio 2018). Se guarda cifrado en
+--    public.nip_general_operadores, que nadie puede leer directo (RLS sin políticas).
+--    (Si algún día un operador tiene NIP propio en public.nip_operadores, se usa ese.)
+--  * En la página del QR, "Soy operador" pide usuario + NIP y marca entrada o salida.
 --    La hora la pone el servidor (hora de Cancún), no el celular.
 --  * La marca se guarda APARTE de la asistencia manual, en public.asistencias_qr, con la
 --    misma clave de semana que la pantalla de Asistencias ("2026-S49", día 0 = lunes):
@@ -36,6 +39,17 @@ create table if not exists public.intentos_nip_operador (
   bloqueado_hasta timestamptz
 );
 alter table public.intentos_nip_operador enable row level security;
+
+-- NIP general de los operadores (una sola fila). De inicio: 2018.
+create table if not exists public.nip_general_operadores (
+  id int primary key default 1 check (id = 1),
+  nip_hash text not null,
+  actualizado timestamptz default now()
+);
+alter table public.nip_general_operadores enable row level security;   -- sin políticas: nadie la lee directo
+insert into public.nip_general_operadores (id, nip_hash)
+values (1, extensions.crypt('2018', extensions.gen_salt('bf')))
+on conflict (id) do nothing;
 
 -- ---------- Desde el sistema (usuario con sesión): poner, cambiar o quitar el NIP ----------
 create or replace function public.asignar_nip_operador(p_colaborador text, p_nip text)
@@ -74,22 +88,28 @@ as $$
 $$;
 
 -- ---------- Desde el QR (sin sesión) ----------
--- Nombres de los operadores con NIP; solo si quien llama tiene el token del QR.
+-- Solo dice si el QR es válido ({"ok":true}) o no (null). Ya no expone nombres: el operador escribe su usuario.
 create or replace function public.operadores_qr(p_token text)
 returns jsonb
 language sql security definer stable set search_path = public
 as $$
-  select case when not exists (
+  select case when exists (
       select 1 from public.equipos_internos e
       where p_token is not null and length(p_token) >= 16 and e.data->>'qrToken' = p_token)
-    then null
-    else coalesce((
-      select jsonb_agg(jsonb_build_object('id', c.id, 'nombre', c.data->>'nombre') order by c.data->>'nombre')
-      from public.colaboradores c
-      join public.nip_operadores n on n.colaborador_id = c.id
-      where coalesce((c.data->>'baja')::boolean, false) = false
-    ), '[]'::jsonb)
-  end;
+    then '{"ok":true}'::jsonb else null end;
+$$;
+
+-- Usuario → id del colaborador (activo y marcado como operador). null = no existe; '!repetido' = dos con el mismo usuario.
+create or replace function public.operador_por_usuario(p_usuario text)
+returns text
+language sql security definer stable set search_path = public
+as $$
+  select case count(*) when 0 then null when 1 then min(id) else '!repetido' end
+  from public.colaboradores
+  where coalesce((data->>'baja')::boolean, false) = false
+    and data->>'esOperador' = 'true'
+    and lower(trim(data->>'usuarioQR')) = lower(trim(coalesce(p_usuario, '')))
+    and trim(coalesce(p_usuario, '')) <> '';
 $$;
 
 -- Revisa el NIP (con bloqueo tras 5 fallos). Devuelve null si está bien o el texto del error.
@@ -103,33 +123,41 @@ declare
   v_bloq timestamptz;
 begin
   if not exists (select 1 from public.colaboradores
-                 where id = p_colaborador and coalesce((data->>'baja')::boolean, false) = false) then
+                 where id = p_colaborador and coalesce((data->>'baja')::boolean, false) = false
+                   and data->>'esOperador' = 'true') then
     return 'Operador no encontrado';
   end if;
   select bloqueado_hasta into v_bloq from public.intentos_nip_operador where colaborador_id = p_colaborador;
   if v_bloq is not null and v_bloq > now() then
     return 'Demasiados intentos. Espera 15 minutos.';
   end if;
+  -- NIP propio si lo tiene; si no, el general
   select nip_hash into v_hash from public.nip_operadores where colaborador_id = p_colaborador;
+  if v_hash is null then
+    select nip_hash into v_hash from public.nip_general_operadores where id = 1;
+  end if;
   if v_hash is null or extensions.crypt(coalesce(p_nip, ''), v_hash) <> v_hash then
     insert into public.intentos_nip_operador (colaborador_id, fallos, bloqueado_hasta) values (p_colaborador, 1, null)
     on conflict (colaborador_id) do update set
       fallos = public.intentos_nip_operador.fallos + 1,
       bloqueado_hasta = case when public.intentos_nip_operador.fallos + 1 >= 5 then now() + interval '15 minutes' else null end;
-    return 'NIP incorrecto';
+    return 'Usuario o NIP incorrecto';
   end if;
   delete from public.intentos_nip_operador where colaborador_id = p_colaborador;
   return null;
 end;
 $$;
 
--- "Iniciar sesión" del operador en el QR: revisa nombre + NIP y dice cómo va su día de hoy.
-create or replace function public.entrar_operador_qr(p_token text, p_colaborador text, p_nip text)
+-- "Iniciar sesión" del operador en el QR: revisa usuario + NIP y dice cómo va su día de hoy.
+-- (antes recibía el id del colaborador; ahora el usuario: se borra la versión vieja)
+drop function if exists public.entrar_operador_qr(text, text, text);
+create function public.entrar_operador_qr(p_token text, p_usuario text, p_nip text)
 returns jsonb
 language plpgsql security definer set search_path = public
 as $$
 declare
   v_err text;
+  v_colaborador text;
   v_fecha date := (now() at time zone 'America/Cancun')::date;
   v_lunes date;
   v_reg jsonb;
@@ -138,15 +166,23 @@ begin
                  where p_token is not null and length(p_token) >= 16 and data->>'qrToken' = p_token) then
     return jsonb_build_object('ok', false, 'error', 'Código QR no válido');
   end if;
-  v_err := public.revisar_nip_operador(p_colaborador, p_nip);
+  v_colaborador := public.operador_por_usuario(p_usuario);
+  if v_colaborador is null then
+    return jsonb_build_object('ok', false, 'error', 'Usuario o NIP incorrecto');
+  end if;
+  if v_colaborador = '!repetido' then
+    return jsonb_build_object('ok', false, 'error', 'Ese usuario está repetido. Avisa a la oficina de MAQSOL.');
+  end if;
+  v_err := public.revisar_nip_operador(v_colaborador, p_nip);
   if v_err is not null then
     return jsonb_build_object('ok', false, 'error', v_err);
   end if;
   v_lunes := v_fecha - (extract(isodow from v_fecha)::int - 1);
-  select data #> array[p_colaborador, (extract(isodow from v_fecha)::int - 1)::text] into v_reg
+  select data #> array[v_colaborador, (extract(isodow from v_fecha)::int - 1)::text] into v_reg
     from public.asistencias_qr where id = extract(year from v_lunes)::int || '-S' || extract(week from v_lunes)::int;
   return jsonb_build_object('ok', true,
-    'nombre', (select data->>'nombre' from public.colaboradores where id = p_colaborador),
+    'id', v_colaborador,
+    'nombre', (select data->>'nombre' from public.colaboradores where id = v_colaborador),
     'fecha', to_char(v_fecha, 'DD/MM/YYYY'),
     'entrada', coalesce(v_reg->>'entrada', ''),
     'salida', coalesce(v_reg->>'salida', ''));
@@ -233,6 +269,7 @@ revoke all on function public.colaboradores_con_nip() from public, anon;
 grant execute on function public.asignar_nip_operador(text, text) to authenticated;
 grant execute on function public.colaboradores_con_nip() to authenticated;
 revoke all on function public.revisar_nip_operador(text, text) from public, anon, authenticated;
+revoke all on function public.operador_por_usuario(text) from public, anon, authenticated;
 revoke all on function public.entrar_operador_qr(text, text, text) from public;
 grant execute on function public.entrar_operador_qr(text, text, text) to anon, authenticated;
 revoke all on function public.operadores_qr(text) from public;

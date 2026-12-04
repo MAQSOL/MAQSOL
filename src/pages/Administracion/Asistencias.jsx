@@ -55,6 +55,44 @@ const PUESTOS_BASE = [
   "Administrativo"
 ];
 
+// ---- Operadores del QR: usuario con el que entran (el NIP es el general, 2018) ----
+const NIP_GENERAL_QR = "2018";
+const sugerirUsuario = (nombre) =>
+  (nombre || "").trim().split(/\s+/)[0].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9._-]/g, "");
+const errorUsuarioQR = (usuario, id, lista) => {
+  const u = (usuario || "").trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,20}$/.test(u)) return "El usuario del QR debe tener de 3 a 20 letras o números, sin espacios ni acentos (ej. darwin).";
+  const otro = lista.find((c) => c.id !== id && !c.baja && c.esOperador && (c.usuarioQR || "").trim().toLowerCase() === u);
+  if (otro) return `El usuario "${u}" ya lo tiene ${otro.nombre}. Elige otro.`;
+  return null;
+};
+
+function CampoOperador({ esOperador, usuario, nombre, onCambio }) {
+  const opcion = (activo) => ({
+    padding: "9px 22px", border: "2px solid #111", borderRadius: 0, cursor: "pointer", fontWeight: 800, fontSize: "13px",
+    fontFamily: "'Montserrat',sans-serif", background: activo ? "#111" : "#fff", color: activo ? "#fff" : "#111"
+  });
+  return (
+    <div style={{ width: "100%", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", justifyContent: "center", marginTop: "4px" }}>
+      <span style={{ fontWeight: 800, fontSize: "13px", color: "#333" }}>¿Es operador?</span>
+      <button type="button" style={opcion(esOperador === true)} onClick={() => onCambio({ esOperador: true, usuarioQR: usuario || sugerirUsuario(nombre) })}>Sí</button>
+      <button type="button" style={opcion(esOperador === false)} onClick={() => onCambio({ esOperador: false, usuarioQR: usuario })}>No</button>
+      {esOperador === true && (
+        <>
+          <input
+            placeholder="Usuario para el QR (ej. darwin)"
+            value={usuario || ""}
+            autoCapitalize="none"
+            onChange={(e) => onCambio({ esOperador: true, usuarioQR: e.target.value.toLowerCase().replace(/\s/g, "") })}
+            style={{ padding: "10px 12px", border: "2px solid #222", borderRadius: 0, fontSize: "14px", minWidth: "210px", fontFamily: "inherit" }}
+          />
+          <span style={{ fontSize: "12.5px", color: "#666" }}>NIP: <b>{NIP_GENERAL_QR}</b> (el general)</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 // Botones para elegir el puesto con un clic (se sigue pudiendo escribir a mano)
 function PuestosRapidos({ valor, existentes = [], onElegir }) {
   const lista = [...PUESTOS_BASE];
@@ -104,11 +142,21 @@ function Asistencias() {
   const [colaboradores, guardarColaboradores] = useListaCompartida("colaboradores");
   const [nuevoNombre, setNuevoNombre] = useState("");
   const [nuevoPuesto, setNuevoPuesto] = useState("");
+  const [nuevoOperador, setNuevoOperador] = useState({ esOperador: null, usuarioQR: "" });
 
   const agregarColaborador = () => {
     if (!nuevoNombre.trim()) {
       alert("Escribe el nombre del colaborador");
       return;
+    }
+    if (nuevoOperador.esOperador === null) {
+      alert("Indica si es operador (Sí / No).");
+      return;
+    }
+    const usuarioQR = nuevoOperador.esOperador ? nuevoOperador.usuarioQR.trim().toLowerCase() : "";
+    if (nuevoOperador.esOperador) {
+      const err = errorUsuarioQR(usuarioQR, null, colaboradores);
+      if (err) return alert(err);
     }
     guardarColaboradores([
       ...colaboradores,
@@ -116,11 +164,15 @@ function Asistencias() {
         id: String(Date.now()),
         nombre: nuevoNombre.trim(),
         puesto: nuevoPuesto.trim(),
-        baja: false
+        baja: false,
+        esOperador: nuevoOperador.esOperador,
+        usuarioQR
       }
     ]);
+    if (nuevoOperador.esOperador) alert(`Listo. ${nuevoNombre.trim()} entra al QR del equipo con:\n\nUsuario: ${usuarioQR}\nNIP: ${NIP_GENERAL_QR}`);
     setNuevoNombre("");
     setNuevoPuesto("");
+    setNuevoOperador({ esOperador: null, usuarioQR: "" });
   };
 
   const toggleBaja = (id) => {
@@ -135,35 +187,6 @@ function Asistencias() {
     guardarColaboradores(colaboradores.filter((c) => c.id !== id));
   };
 
-  // NIP para marcar asistencia desde el QR del equipo (se guarda cifrado en Supabase)
-  const [conNip, setConNip] = useState(new Set());
-  useEffect(() => {
-    supabase.rpc("colaboradores_con_nip").then(({ data, error }) => {
-      if (!error && Array.isArray(data)) setConNip(new Set(data));
-    });
-  }, []);
-  const asignarNip = async (c) => {
-    const tiene = conNip.has(c.id);
-    const nip = window.prompt(
-      (tiene ? "Cambiar el NIP de " : "NIP para ") + c.nombre + "\n\nEscribe 4 números. Con este NIP marca su entrada y salida escaneando el QR del equipo." + (tiene ? "\nDeja vacío para quitarle el NIP." : ""),
-      ""
-    );
-    if (nip === null) return;
-    const limpio = nip.trim();
-    if (limpio && !/^\d{4}$/.test(limpio)) return alert("El NIP debe ser de 4 números.");
-    if (!limpio && !tiene) return;
-    const { data, error } = await supabase.rpc("asignar_nip_operador", { p_colaborador: String(c.id), p_nip: limpio });
-    if (error) return alert("No se pudo guardar el NIP. Falta activar la asistencia por QR en Supabase (archivo supabase/asistencia_qr.sql).");
-    if (!data?.ok) return alert(data?.error || "No se pudo guardar el NIP.");
-    setConNip((prev) => {
-      const n = new Set(prev);
-      if (limpio) n.add(c.id);
-      else n.delete(c.id);
-      return n;
-    });
-    alert(limpio ? "NIP guardado. " + c.nombre + " ya puede marcar su asistencia desde el QR." : "Se quitó el NIP de " + c.nombre + ".");
-  };
-
   // editar nombre / puesto (el id no cambia: sus asistencias de todas las semanas siguen ligadas)
   const [editando, setEditando] = useState(null);
   const guardarEdicion = () => {
@@ -172,9 +195,15 @@ function Asistencias() {
       alert("El nombre no puede quedar vacío");
       return;
     }
+    const esOperador = editando.esOperador === true;
+    const usuarioQR = esOperador ? (editando.usuarioQR || "").trim().toLowerCase() : (editando.usuarioQR || "");
+    if (esOperador) {
+      const err = errorUsuarioQR(usuarioQR, editando.id, colaboradores);
+      if (err) return alert(err);
+    }
     guardarColaboradores(
       colaboradores.map((c) =>
-        c.id === editando.id ? { ...c, nombre, puesto: (editando.puesto || "").trim() } : c
+        c.id === editando.id ? { ...c, nombre, puesto: (editando.puesto || "").trim(), esOperador, usuarioQR } : c
       )
     );
     setEditando(null);
@@ -771,8 +800,8 @@ function Asistencias() {
               fechasSemana={fechasSemana}
               cambiarSemana={cambiarSemana}
               irAHoy={() => setLunes(lunesDeLaSemana(new Date()))}
-              conNip={conNip}
-              onAsignarNip={asignarNip}
+              nipGeneral={NIP_GENERAL_QR}
+              onEditarColaborador={(c) => setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: true, usuarioQR: c.usuarioQR || sugerirUsuario(c.nombre) })}
               onGuardarQR={escribirQR}
               onPasarAManual={pasarAManual}
               diaManual={obtenerDia}
@@ -847,6 +876,13 @@ function Asistencias() {
                     valor={nuevoPuesto}
                     existentes={colaboradores.map((c) => c.puesto)}
                     onElegir={setNuevoPuesto}
+                  />
+
+                  <CampoOperador
+                    esOperador={nuevoOperador.esOperador}
+                    usuario={nuevoOperador.usuarioQR}
+                    nombre={nuevoNombre}
+                    onCambio={setNuevoOperador}
                   />
                 </div>
               </div>
@@ -1108,7 +1144,7 @@ function Asistencias() {
                                   {c.nombre}
                                 </strong>
                                 <button
-                                  onClick={() => setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "" })}
+                                  onClick={() => setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: c.esOperador === true, usuarioQR: c.usuarioQR || "" })}
                                   title="Editar nombre y puesto"
                                   aria-label={"Editar " + c.nombre}
                                   style={{
@@ -1353,6 +1389,14 @@ function Asistencias() {
               existentes={colaboradores.map((c) => c.puesto)}
               onElegir={(p) => setEditando({ ...editando, puesto: p })}
             />
+            <div style={{ borderTop: "1px solid #eee", marginTop: "14px", paddingTop: "12px" }}>
+              <CampoOperador
+                esOperador={editando.esOperador}
+                usuario={editando.usuarioQR}
+                nombre={editando.nombre}
+                onCambio={(v) => setEditando({ ...editando, ...v })}
+              />
+            </div>
             <p style={{ color: "#999", fontSize: "12.5px", marginTop: "10px" }}>
               Su historial de asistencias se conserva; solo cambia cómo aparece.
             </p>

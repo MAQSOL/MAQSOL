@@ -7,7 +7,7 @@ import { DIAS, DIA_DESCANSO, numeroDeSemana, formatoCorto, aMinutos, minutosATex
  *  - ve la semana de cada operador (entrada, salida, desde qué equipo, horómetro),
  *  - corrige o borra un día,
  *  - pasa un día o la semana completa a la asistencia manual (pestaña Semanal),
- *  - asigna el NIP con el que cada operador entra en el QR.
+ *  - ve el usuario con el que cada operador entra en el QR (el NIP es el general).
  */
 
 const VINO = "var(--acento)";
@@ -21,15 +21,17 @@ const minutosDia = (r) => {
 
 export default function AsistenciaQR({
   colaboradores, semanaQR, lunes, fechasSemana, cambiarSemana, irAHoy,
-  conNip, onAsignarNip, onGuardarQR, onPasarAManual, diaManual
+  nipGeneral, onEditarColaborador, onGuardarQR, onPasarAManual, diaManual
 }) {
   const [detalle, setDetalle] = useState(null); // { c, i }
   const [edicion, setEdicion] = useState({ entrada: "", salida: "" });
 
   const activos = colaboradores.filter((c) => !c.baja);
   const conMarcas = (id) => DIAS.some((_, i) => semanaQR?.[id]?.[i]);
-  const filas = activos.filter((c) => conNip.has(c.id) || conMarcas(c.id));
-  const sinNip = activos.filter((c) => !conNip.has(c.id) && !conMarcas(c.id));
+  const puedeEntrar = (c) => c.esOperador === true && !!(c.usuarioQR || "").trim();
+  const filas = activos.filter((c) => puedeEntrar(c) || conMarcas(c.id));
+  // operadores (por puesto o marcados) que todavía no tienen usuario para el QR
+  const sinUsuario = activos.filter((c) => !puedeEntrar(c) && !conMarcas(c.id) && (c.esOperador === true || /operador/i.test(c.puesto || "")));
   const reg = (id, i) => semanaQR?.[id]?.[i] || null;
 
   // todos los días de la semana con entrada o salida del QR
@@ -87,7 +89,7 @@ export default function AsistenciaQR({
     <>
       <div className="panel">
         <div style={{ background: "#e8f1fb", borderLeft: `5px solid ${AZUL}`, padding: "12px 16px", marginBottom: 18, fontSize: 13.5, color: "#1d3a5c", textAlign: "left" }}>
-          <b>Asistencia por QR:</b> aquí cae lo que los operadores marcan escaneando el QR del equipo con su nombre y NIP. Va
+          <b>Asistencia por QR:</b> aquí cae lo que los operadores marcan escaneando el QR del equipo con su <b>usuario</b> y el NIP general <b>{nipGeneral}</b>. Va
           <b> aparte</b> de la asistencia manual (pestaña Semanal); cuando la revises, pásala a la manual con un clic.
         </div>
 
@@ -125,7 +127,7 @@ export default function AsistenciaQR({
             <tbody>
               {filas.length === 0 ? (
                 <tr><td colSpan={9} style={{ ...td, color: "#999", padding: 34 }}>
-                  Nadie tiene NIP todavía. Asígnalo abajo a cada operador para que pueda marcar desde el QR.
+                  Ningún operador tiene usuario todavía. Dale de alta como operador (o edítalo) para que pueda marcar desde el QR.
                 </td></tr>
               ) : filas.map((c) => {
                 const dias = DIAS.map((_, i) => reg(c.id, i)).filter((r) => r && (r.entrada || r.salida));
@@ -135,8 +137,8 @@ export default function AsistenciaQR({
                     <td style={{ ...td, textAlign: "left", paddingLeft: 18 }}>
                       <strong style={{ fontSize: 14 }}>{c.nombre}</strong><br />
                       <small style={{ color: "#999" }}>{c.puesto}</small><br />
-                      <button onClick={() => onAsignarNip(c)} style={{ marginTop: 6, background: conNip.has(c.id) ? "#e8f5e9" : "#f1f1f1", border: "1px solid " + (conNip.has(c.id) ? "#9fd3ad" : "#e0e0e0"), color: conNip.has(c.id) ? VERDE : "#555", fontSize: 12, fontWeight: 700, cursor: "pointer", borderRadius: 0, padding: "4px 10px" }}>
-                        {conNip.has(c.id) ? "✓ Tiene NIP · cambiar" : "+ Asignar NIP"}
+                      <button onClick={() => onEditarColaborador(c)} title="Cambiar usuario del QR" style={{ marginTop: 6, background: puedeEntrar(c) ? "#e8f5e9" : "#f1f1f1", border: "1px solid " + (puedeEntrar(c) ? "#9fd3ad" : "#e0e0e0"), color: puedeEntrar(c) ? VERDE : "#555", fontSize: 12, fontWeight: 700, cursor: "pointer", borderRadius: 0, padding: "4px 10px" }}>
+                        {puedeEntrar(c) ? "Usuario: " + c.usuarioQR.trim().toLowerCase() : "+ Darle usuario"}
                       </button>
                     </td>
                     {DIAS.map((_, i) => {
@@ -165,13 +167,13 @@ export default function AsistenciaQR({
           </table>
         </div>
 
-        {sinNip.length > 0 && (
+        {sinUsuario.length > 0 && (
           <div style={{ marginTop: 18, textAlign: "left" }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: "#888", letterSpacing: 0.5, marginBottom: 8 }}>SIN NIP (NO PUEDEN MARCAR DESDE EL QR)</div>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#888", letterSpacing: 0.5, marginBottom: 8 }}>OPERADORES SIN USUARIO (NO PUEDEN MARCAR DESDE EL QR)</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {sinNip.map((c) => (
-                <button key={c.id} onClick={() => onAsignarNip(c)} style={{ background: "#f1f1f1", border: "1px solid #e0e0e0", color: "#444", fontSize: 12.5, fontWeight: 700, cursor: "pointer", borderRadius: 0, padding: "6px 12px" }}>
-                  + NIP · {c.nombre}
+              {sinUsuario.map((c) => (
+                <button key={c.id} onClick={() => onEditarColaborador(c)} style={{ background: "#f1f1f1", border: "1px solid #e0e0e0", color: "#444", fontSize: 12.5, fontWeight: 700, cursor: "pointer", borderRadius: 0, padding: "6px 12px" }}>
+                  + Usuario · {c.nombre}
                 </button>
               ))}
             </div>
