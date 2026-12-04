@@ -405,7 +405,7 @@ function PanelOperador({ token, horometroActual }) {
 export default function EquipoQR() {
   const { token } = useParams();
   const [publico, setPublico] = useState(undefined); // undefined = cargando, null = no existe
-  const [fase, setFase] = useState("elegir"); // elegir (¿eres operador?) | otro | cliente | operador | mecanico
+  const [fase, setFase] = useState("elegir"); // elegir (¿quién eres?) | cliente | operador | mecanico
 
   useEffect(() => {
     let vivo = true;
@@ -447,31 +447,17 @@ export default function EquipoQR() {
 
       {fase === "elegir" && (
         <div style={tarjeta}>
-          <h3 style={{ margin: "0 0 14px", textAlign: "center" }}>¿Eres operador?</h3>
+          <h3 style={{ margin: "0 0 14px", textAlign: "center" }}>¿Quién eres?</h3>
           <button style={{ ...botonGrande, background: "#1f8b4c", color: "#fff", marginBottom: 12 }} onClick={() => setFase("operador")}>
-            Sí, soy operador
+            Soy operador
           </button>
-          <button style={{ ...botonGrande, background: "#eef2f6", color: "#222" }} onClick={() => setFase("otro")}>
-            No
+          <button style={{ ...botonGrande, background: "#eef2f6", color: "#222", marginBottom: 12 }} onClick={() => setFase("mecanico")}>
+            Soy mecánico
+          </button>
+          <button style={{ ...botonGrande, background: "var(--acento)", color: "#fff" }} onClick={() => setFase("cliente")}>
+            Soy cliente
           </button>
         </div>
-      )}
-
-      {fase === "otro" && (
-        <>
-          <div style={tarjeta}>
-            <h3 style={{ margin: "0 0 14px", textAlign: "center" }}>¿Eres cliente o mecánico?</h3>
-            <button style={{ ...botonGrande, background: "var(--acento)", color: "#fff", marginBottom: 12 }} onClick={() => setFase("cliente")}>
-              Soy cliente
-            </button>
-            <button style={{ ...botonGrande, background: "#eef2f6", color: "#222" }} onClick={() => setFase("mecanico")}>
-              Soy mecánico
-            </button>
-          </div>
-          <div style={{ maxWidth: 640, margin: "0 auto" }}>
-            <button style={{ border: "none", background: "transparent", color: "#666", cursor: "pointer", fontSize: 15 }} onClick={() => setFase("elegir")}>← Volver</button>
-          </div>
-        </>
       )}
 
       {fase === "cliente" && (
