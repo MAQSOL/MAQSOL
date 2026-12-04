@@ -22,11 +22,11 @@ const botonGrande = { width: "100%", padding: "18px 16px", border: "none", borde
 
 function Encabezado() {
   return (
-    <div style={{ maxWidth: 640, margin: "0 auto 14px", display: "flex", alignItems: "center", gap: 12 }}>
-      <img src={logo} alt="MAQSOL" style={{ height: 46 }} />
+    <div style={{ maxWidth: 640, margin: "0 auto 18px", display: "flex", alignItems: "center", gap: 16 }}>
+      <img src={logo} alt="MAQSOL" style={{ height: 84 }} />
       <div>
-        <div style={{ fontWeight: 800, letterSpacing: 2, fontSize: 15 }}>MAQSOL</div>
-        <div style={{ fontSize: 12, color: "#777" }}>Maquinaria Soporte y Logística</div>
+        <div style={{ fontWeight: 800, letterSpacing: 3, fontSize: 24 }}>MAQSOL</div>
+        <div style={{ fontSize: 14, color: "#777" }}>Maquinaria Soporte y Logística</div>
       </div>
     </div>
   );
@@ -448,10 +448,10 @@ export default function EquipoQR() {
       {fase === "elegir" && (
         <div style={tarjeta}>
           <h3 style={{ margin: "0 0 14px", textAlign: "center" }}>¿Quién eres?</h3>
-          <button style={{ ...botonGrande, background: "#1f8b4c", color: "#fff", marginBottom: 12 }} onClick={() => setFase("operador")}>
+          <button className="btn-sys btn-excel" style={{ ...botonGrande, marginBottom: 16 }} onClick={() => setFase("operador")}>
             Soy operador
           </button>
-          <button style={{ ...botonGrande, background: "#eef2f6", color: "#222", marginBottom: 12 }} onClick={() => setFase("mecanico")}>
+          <button className="btn-sys" style={{ ...botonGrande, marginBottom: 16 }} onClick={() => setFase("mecanico")}>
             Soy mecánico
           </button>
           <button style={{ ...botonGrande, background: "var(--acento)", color: "#fff" }} onClick={() => setFase("cliente")}>
