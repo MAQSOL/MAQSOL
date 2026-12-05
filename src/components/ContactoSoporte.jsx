@@ -56,7 +56,6 @@ export default function ContactoSoporte({ equipo = "" }) {
       <p style={{ margin: "0 0 16px", color: "#666", fontSize: 14 }}>Contáctanos o habla a soporte</p>
 
       <div className="dock-contacto">
-        <div className="dock-contacto__fondo" />
         <div className="dock-contacto__fila">
           {opciones.map(({ tipo, etiqueta, titulo, href, Icono }) => (
             <a key={tipo} className="dock-contacto__item" href={href} target={tipo === "correo" ? undefined : "_blank"} rel="noopener noreferrer" title={titulo} aria-label={etiqueta + ": " + titulo}>
