@@ -38,7 +38,12 @@ function Historial({ lista, max }) {
   const visibles = max ? ordenada.slice(0, max) : ordenada;
   if (!visibles.length) return <p style={{ color: "#999", margin: 0 }}>Aún no hay mantenimientos registrados.</p>;
   return visibles.map((m, i) => (
-    <div key={m.mid || i} style={{ borderTop: i ? "1px solid #eee" : "none", padding: "10px 0" }}>
+    <div key={m.mid || i} style={{ borderTop: i ? "1px solid #eee" : "none", padding: "10px 0", textTransform: "uppercase" }}>
+      {m.horometro && (
+        <div style={{ display: "inline-block", background: "#e65100", color: "#fff", fontWeight: 800, fontSize: 14, padding: "3px 10px", marginBottom: 6, letterSpacing: 0.3, textTransform: "none" }}>
+          ⏱ {conHoras(m.horometro, "h")}
+        </div>
+      )}
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
         <strong>{fFecha(m.fecha) || "Sin fecha"}</strong>
         <span
@@ -47,19 +52,15 @@ function Historial({ lista, max }) {
             fontWeight: 700,
             padding: "2px 10px",
             borderRadius: 0,
-            background: m.tipoMantto === "Preventivo" ? "#e8f5e9" : "#fce4ec",
-            color: m.tipoMantto === "Preventivo" ? "#2e7d32" : "#c62828"
+            background: m.tipoMantto === "Preventivo" ? "#e8f5e9" : "#fff3c4",
+            color: m.tipoMantto === "Preventivo" ? "#2e7d32" : "#8a6400"
           }}
         >
           {m.tipoMantto}
         </span>
       </div>
       <div style={{ fontSize: 14.5, margin: "4px 0", whiteSpace: "pre-wrap" }}>{m.descripcion || "Sin descripción"}</div>
-      <div style={{ fontSize: 12.5, color: "#888" }}>
-        {conHoras(m.horometro, "h")}
-        {m.horometro && m.realizadoPor ? " · " : ""}
-        {m.realizadoPor ? `Realizó: ${m.realizadoPor}` : ""}
-      </div>
+      {m.realizadoPor && <div style={{ fontSize: 12.5, color: "#888" }}>Realizó: {m.realizadoPor}</div>}
     </div>
   ));
 }
@@ -115,11 +116,68 @@ function LoginMecanico() {
   );
 }
 
+// Lista de renglones con botón "+ Agregar" (filtros, insumos, refacciones)
+function ListaRenglones({ titulo, campos, filas, onCambio, textoAgregar, nuevo }) {
+  const cambiar = (i, k, v) => onCambio(filas.map((f, j) => (j === i ? { ...f, [k]: v } : f)));
+  return (
+    <div style={{ marginBottom: 18 }}>
+      {titulo && <label style={etiqueta}>{titulo}</label>}
+      {filas.map((f, i) => (
+        <div key={i} style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+          {campos.map((c) => (
+            <input key={c.k} style={{ ...campo, flex: c.flex || 1, minWidth: c.min || 110, width: "auto" }} value={f[c.k] || ""} placeholder={c.ph} onChange={(e) => cambiar(i, c.k, e.target.value)} />
+          ))}
+          <button type="button" title="Quitar" onClick={() => onCambio(filas.filter((_, j) => j !== i))} style={{ border: "1px solid #d8d8d8", background: "#fff", color: "#c62828", fontWeight: 800, fontSize: 18, width: 48, cursor: "pointer", borderRadius: 0 }}>✕</button>
+        </div>
+      ))}
+      <button type="button" className="btn-sys" style={{ padding: "9px 16px", fontSize: 14, fontWeight: 800 }} onClick={() => onCambio([...filas, { ...nuevo }])}>
+        + {textoAgregar}
+      </button>
+    </div>
+  );
+}
+
+// Filtros: los que tiene registrados el equipo (se marcan) + otros escritos a mano
+function SeccionFiltros({ catalogo, usados, manuales, onUsados, onManuales }) {
+  return (
+    <div style={{ marginBottom: 6 }}>
+      {catalogo.length > 0 && (
+        <>
+          <div style={{ fontSize: 13, color: "#666", margin: "0 0 8px" }}>Marca los filtros del equipo que se cambiaron:</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+            {catalogo.map((f) => {
+              const si = usados.includes(f.id);
+              return (
+                <button key={f.id} type="button" onClick={() => onUsados(si ? usados.filter((x) => x !== f.id) : [...usados, f.id])}
+                  style={{ border: "2px solid " + (si ? "#1f8b4c" : "#d8d8d8"), background: si ? "#eaf7ef" : "#fff", color: si ? "#1b6e3d" : "#333", fontWeight: 700, fontSize: 14, padding: "9px 12px", cursor: "pointer", borderRadius: 0, textAlign: "left" }}>
+                  {si ? "✓ " : ""}{[f.tipo, f.marca, f.parte].filter(Boolean).join(" · ") || "Filtro"}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <ListaRenglones campos={CAMPOS_FILTRO} filas={manuales} onCambio={onManuales} nuevo={{ tipo: "", marca: "", parte: "" }}
+        textoAgregar={catalogo.length ? "Agregar otro filtro" : "Agregar filtro"} />
+    </div>
+  );
+}
+
+const CAMPOS_FILTRO = [{ k: "tipo", ph: "Tipo (ej. Aceite, Aire, Combustible)", flex: 2, min: 170 }, { k: "marca", ph: "Marca" }, { k: "parte", ph: "No. de parte" }];
+const CAMPOS_INSUMO = [{ k: "descripcion", ph: "Insumo (ej. Aceite 15W40, grasa, anticongelante)", flex: 3, min: 190 }, { k: "cantidad", ph: "Cantidad (ej. 20 L)" }];
+const CAMPOS_REFACCION = [{ k: "descripcion", ph: "Refacción o material (ej. Manguera hidráulica)", flex: 3, min: 190 }, { k: "parte", ph: "No. de parte" }, { k: "cantidad", ph: "Cantidad" }];
+const lleno = (o) => Object.values(o).some((v) => String(v || "").trim());
+const formMecanicoNuevo = (realizadoPor = "") => ({
+  tipoMantto: "Preventivo", fecha: hoyISO(), horometro: "", descripcion: "", proximoMantto: "", realizadoPor,
+  filtrosUsados: [], filtrosManuales: [], cambioFiltros: null, insumos: [], refacciones: []
+});
+const tituloSeccion = (t) => <div style={{ fontSize: 15, fontWeight: 800, margin: "18px 0 10px", paddingTop: 14, borderTop: "1px solid #eee" }}>{t}</div>;
+
 function PanelMecanico({ token }) {
   const { session, cargando } = useAuth();
   const [fila, setFila] = useState(null);
   const [estado, setEstado] = useState("cargando"); // cargando | listo | noexiste
-  const [form, setForm] = useState({ tipoMantto: "Preventivo", fecha: hoyISO(), horometro: "", descripcion: "", refacciones: "", proximoMantto: "", realizadoPor: "" });
+  const [form, setForm] = useState(() => formMecanicoNuevo());
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState("");
 
@@ -159,6 +217,11 @@ function PanelMecanico({ token }) {
       const { data: actual, error: e1 } = await supabase.from("equipos_internos").select("*").eq("data->>qrToken", token).maybeSingle();
       if (e1 || !actual) throw new Error("No se encontró el equipo.");
       const datos = actual.data || {};
+      // preventivo: filtros + insumos · correctivo: filtros (si se cambiaron) + refacciones + insumos
+      const conFiltros = form.tipoMantto === "Preventivo" || form.cambioFiltros === true;
+      const filtrosManuales = conFiltros ? form.filtrosManuales.filter(lleno).map((f, i) => ({ id: "FM-" + Date.now() + "-" + i, tipo: f.tipo.trim(), marca: (f.marca || "").trim(), parte: (f.parte || "").trim() })) : [];
+      const insumos = form.insumos.filter(lleno).map((x) => ({ descripcion: x.descripcion.trim(), cantidad: (x.cantidad || "").trim() }));
+      const refacciones = form.tipoMantto === "Correctivo" ? form.refacciones.filter(lleno).map((x) => ({ descripcion: x.descripcion.trim(), parte: (x.parte || "").trim(), cantidad: (x.cantidad || "").trim() })) : [];
       const entrada = {
         mid: "M-" + Date.now(),
         tipoMantto: form.tipoMantto,
@@ -166,7 +229,12 @@ function PanelMecanico({ token }) {
         horometro: form.horometro,
         proximoMantto: form.proximoMantto,
         descripcion: form.descripcion.trim(),
-        filtrosUsados: [],
+        filtrosUsados: conFiltros ? form.filtrosUsados : [],
+        filtrosManuales,
+        // mismo formato que Equipos internos (texto, un renglón por insumo)
+        insumos: insumos.map((x) => x.descripcion + (x.cantidad ? " · " + x.cantidad : "")).join("\n"),
+        insumosLista: insumos,
+        refacciones,
         aceiteDetalle: "",
         grasaDetalle: "",
         realizadoPor: form.realizadoPor.trim(),
@@ -174,7 +242,7 @@ function PanelMecanico({ token }) {
         lugarRealizado: datos.ubicacion || "",
         pdfUrl: "",
         costo: "",
-        extras: form.refacciones.trim() ? [{ nombre: "Refacciones / materiales", valor: form.refacciones.trim() }] : [],
+        extras: refacciones.map((x) => ({ nombre: "Refacción / material", valor: [x.descripcion, x.parte && "No. parte " + x.parte, x.cantidad && "Cant. " + x.cantidad].filter(Boolean).join(" · ") })),
         registradoPorQR: true
       };
       const nuevos = { ...datos, mantenimientos: [...(datos.mantenimientos || []), entrada] };
@@ -182,7 +250,7 @@ function PanelMecanico({ token }) {
       if (form.proximoMantto) nuevos.proximoMantto = form.proximoMantto;
       const { error: e2 } = await supabase.from("equipos_internos").upsert({ id: actual.id, data: nuevos, updated_at: new Date().toISOString() });
       if (e2) throw e2;
-      setForm((f) => ({ tipoMantto: "Preventivo", fecha: hoyISO(), horometro: "", descripcion: "", refacciones: "", proximoMantto: "", realizadoPor: f.realizadoPor }));
+      setForm((f) => formMecanicoNuevo(f.realizadoPor));
       setAviso("✓ Registro guardado en el historial del equipo.");
       await cargar();
     } catch (err) {
@@ -225,9 +293,10 @@ function PanelMecanico({ token }) {
                 fontSize: 16,
                 fontWeight: 700,
                 cursor: "pointer",
-                border: form.tipoMantto === t ? "2px solid var(--acento)" : "1px solid #d8d8d8",
-                background: form.tipoMantto === t ? "var(--acento)" : "#fff",
-                color: form.tipoMantto === t ? "#fff" : "#333"
+                // Correctivo en amarillo, Preventivo con el color de acento
+                border: form.tipoMantto === t ? "2px solid " + (t === "Correctivo" ? "#e0a800" : "var(--acento)") : "1px solid #d8d8d8",
+                background: form.tipoMantto === t ? (t === "Correctivo" ? "#ffc107" : "var(--acento)") : "#fff",
+                color: form.tipoMantto === t ? (t === "Correctivo" ? "#111" : "#fff") : "#333"
               }}
             >
               {t}
@@ -249,8 +318,36 @@ function PanelMecanico({ token }) {
         <label style={etiqueta}>¿QUÉ SE HIZO?</label>
         <textarea style={{ ...campo, minHeight: 190, marginBottom: 14, resize: "vertical" }} value={form.descripcion} onChange={(e) => set("descripcion", e.target.value)} placeholder="Ej. Cambio de aceite y filtros, revisión de mangueras…" required />
 
-        <label style={etiqueta}>REFACCIONES O MATERIALES USADOS (opcional)</label>
-        <input style={{ ...campo, marginBottom: 14 }} value={form.refacciones} onChange={(e) => set("refacciones", e.target.value)} />
+        {form.tipoMantto === "Preventivo" ? (
+          <>
+            {tituloSeccion("Filtros cambiados")}
+            <SeccionFiltros catalogo={eq.filtros || []} usados={form.filtrosUsados} manuales={form.filtrosManuales}
+              onUsados={(v) => set("filtrosUsados", v)} onManuales={(v) => set("filtrosManuales", v)} />
+            {tituloSeccion("Insumos")}
+            <ListaRenglones campos={CAMPOS_INSUMO} filas={form.insumos} onCambio={(v) => set("insumos", v)} nuevo={{ descripcion: "", cantidad: "" }} textoAgregar="Agregar insumo" />
+          </>
+        ) : (
+          <>
+            {tituloSeccion("¿Se cambiaron filtros? (opcional)")}
+            <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+              {[[true, "Sí"], [false, "No"]].map(([v, t]) => (
+                <button key={t} type="button" onClick={() => set("cambioFiltros", form.cambioFiltros === v ? null : v)}
+                  style={{ padding: "9px 22px", border: "2px solid #111", borderRadius: 0, cursor: "pointer", fontWeight: 800, fontSize: 14, background: form.cambioFiltros === v ? "#111" : "#fff", color: form.cambioFiltros === v ? "#fff" : "#111" }}>
+                  {t}
+                </button>
+              ))}
+            </div>
+            {form.cambioFiltros === true && (
+              <SeccionFiltros catalogo={eq.filtros || []} usados={form.filtrosUsados} manuales={form.filtrosManuales}
+                onUsados={(v) => set("filtrosUsados", v)} onManuales={(v) => set("filtrosManuales", v)} />
+            )}
+            {tituloSeccion("Refacciones o materiales")}
+            <ListaRenglones campos={CAMPOS_REFACCION} filas={form.refacciones} onCambio={(v) => set("refacciones", v)} nuevo={{ descripcion: "", parte: "", cantidad: "" }} textoAgregar="Agregar refacción o material" />
+            {tituloSeccion("Insumos")}
+            <ListaRenglones campos={CAMPOS_INSUMO} filas={form.insumos} onCambio={(v) => set("insumos", v)} nuevo={{ descripcion: "", cantidad: "" }} textoAgregar="Agregar insumo" />
+          </>
+        )}
+        <div style={{ borderTop: "1px solid #eee", marginBottom: 14 }} />
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
           <div>
