@@ -16,14 +16,14 @@ const fFecha = (f) => {
 const hoyISO = () => new Date().toISOString().slice(0, 10);
 
 const pagina = { minHeight: "100vh", background: "#fff", padding: "18px 14px 40px", boxSizing: "border-box", fontFamily: "inherit" };
-const tarjeta = { background: "#fff", border: "1px solid #e6e8ec", borderRadius: 14, padding: 20, maxWidth: 640, margin: "0 auto 16px", boxShadow: "0 2px 10px rgba(0,0,0,.07)", boxSizing: "border-box" };
+const tarjeta = { background: "#fff", border: "1px solid #e6e8ec", borderRadius: 14, padding: "clamp(20px, 3vw, 34px)", maxWidth: 1100, margin: "0 auto 16px", boxShadow: "0 2px 10px rgba(0,0,0,.07)", boxSizing: "border-box" };
 const etiqueta = { fontSize: 11, fontWeight: 700, color: "#888", letterSpacing: 0.4, marginBottom: 4, display: "block" };
 const campo = { width: "100%", boxSizing: "border-box", padding: "14px 12px", border: "1px solid #d8d8d8", borderRadius: 0, fontSize: 16, background: "#fff" };
 const botonGrande = { width: "100%", padding: "18px 16px", border: "none", borderRadius: 0, fontSize: 18, fontWeight: 800, cursor: "pointer" };
 
 function Encabezado() {
   return (
-    <div style={{ maxWidth: 640, margin: "0 auto 18px", display: "flex", alignItems: "center", gap: 16 }}>
+    <div style={{ maxWidth: 1100, margin: "0 auto 18px", display: "flex", alignItems: "center", gap: 16 }}>
       <img src={logo} alt="MAQSOL" style={{ height: 84 }} />
       <div>
         <div style={{ fontWeight: 800, letterSpacing: 3, fontSize: 24 }}>MAQSOL</div>
@@ -116,7 +116,7 @@ function LoginMecanico() {
 }
 
 function PanelMecanico({ token }) {
-  const { session, profile, cargando } = useAuth();
+  const { session, cargando } = useAuth();
   const [fila, setFila] = useState(null);
   const [estado, setEstado] = useState("cargando"); // cargando | listo | noexiste
   const [form, setForm] = useState({ tipoMantto: "Preventivo", fecha: hoyISO(), horometro: "", descripcion: "", refacciones: "", proximoMantto: "", realizadoPor: "" });
@@ -147,12 +147,12 @@ function PanelMecanico({ token }) {
     };
   }, [session, token]);
 
-  const nombre = profile?.apodo || profile?.nombre_completo || session?.user?.email || "";
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   async function guardar(e) {
     e.preventDefault();
     if (!form.descripcion.trim()) return alert("Escribe qué trabajo se hizo.");
+    if (!form.realizadoPor.trim()) return alert("Escribe el nombre de quien hizo el trabajo.");
     setGuardando(true);
     setAviso("");
     try {
@@ -169,7 +169,7 @@ function PanelMecanico({ token }) {
         filtrosUsados: [],
         aceiteDetalle: "",
         grasaDetalle: "",
-        realizadoPor: (form.realizadoPor || nombre).trim(),
+        realizadoPor: form.realizadoPor.trim(),
         autorizadoPor: "",
         lugarRealizado: datos.ubicacion || "",
         pdfUrl: "",
@@ -182,7 +182,7 @@ function PanelMecanico({ token }) {
       if (form.proximoMantto) nuevos.proximoMantto = form.proximoMantto;
       const { error: e2 } = await supabase.from("equipos_internos").upsert({ id: actual.id, data: nuevos, updated_at: new Date().toISOString() });
       if (e2) throw e2;
-      setForm({ tipoMantto: "Preventivo", fecha: hoyISO(), horometro: "", descripcion: "", refacciones: "", proximoMantto: "", realizadoPor: "" });
+      setForm((f) => ({ tipoMantto: "Preventivo", fecha: hoyISO(), horometro: "", descripcion: "", refacciones: "", proximoMantto: "", realizadoPor: f.realizadoPor }));
       setAviso("✓ Registro guardado en el historial del equipo.");
       await cargar();
     } catch (err) {
@@ -202,7 +202,7 @@ function PanelMecanico({ token }) {
   return (
     <>
       <div style={{ ...tarjeta, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 20px" }}>
-        <span style={{ fontSize: 14 }}>Sesión: <strong>{nombre}</strong></span>
+        <span style={{ fontSize: 14, fontWeight: 700, color: "#1f8b4c" }}>✓ Sesión iniciada</span>
         <button onClick={() => supabase.auth.signOut()} style={{ border: "none", background: "#eee", borderRadius: 0, padding: "8px 14px", cursor: "pointer", fontWeight: 700 }}>
           Cerrar sesión
         </button>
@@ -247,7 +247,7 @@ function PanelMecanico({ token }) {
         </div>
 
         <label style={etiqueta}>¿QUÉ SE HIZO?</label>
-        <textarea style={{ ...campo, minHeight: 110, marginBottom: 14, resize: "vertical" }} value={form.descripcion} onChange={(e) => set("descripcion", e.target.value)} placeholder="Ej. Cambio de aceite y filtros, revisión de mangueras…" required />
+        <textarea style={{ ...campo, minHeight: 190, marginBottom: 14, resize: "vertical" }} value={form.descripcion} onChange={(e) => set("descripcion", e.target.value)} placeholder="Ej. Cambio de aceite y filtros, revisión de mangueras…" required />
 
         <label style={etiqueta}>REFACCIONES O MATERIALES USADOS (opcional)</label>
         <input style={{ ...campo, marginBottom: 14 }} value={form.refacciones} onChange={(e) => set("refacciones", e.target.value)} />
@@ -258,8 +258,8 @@ function PanelMecanico({ token }) {
             <CampoFecha style={campo}  value={form.proximoMantto} onChange={(e) => set("proximoMantto", e.target.value)} />
           </div>
           <div>
-            <label style={etiqueta}>REALIZÓ</label>
-            <input style={campo} value={form.realizadoPor || nombre} onChange={(e) => set("realizadoPor", e.target.value)} />
+            <label style={etiqueta}>REALIZÓ (nombre del mecánico)</label>
+            <input style={campo} value={form.realizadoPor} onChange={(e) => set("realizadoPor", e.target.value)} placeholder="Escribe tu nombre" required />
           </div>
         </div>
 
@@ -440,7 +440,7 @@ export default function EquipoQR() {
       <Encabezado />
 
       {fase !== "elegir" && (
-        <div style={{ maxWidth: 640, margin: "0 auto 14px" }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto 14px" }}>
           <button className="btn-sys" style={{ padding: "10px 18px", fontSize: 15, fontWeight: 800 }} onClick={() => setFase("elegir")}>
             ← Regresar
           </button>
