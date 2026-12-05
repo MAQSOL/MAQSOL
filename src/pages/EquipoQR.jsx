@@ -1,10 +1,9 @@
 ﻿import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
-import { useAuth } from "../contexts/AuthContext";
 import logo from "../assets/logo.png";
 import { descargarFichaEquipoPDF } from "../utils/fichaEquipo";
-import { conHoras, esHorometroNumerico } from "../utils/horometro";
+import { conHoras } from "../utils/horometro";
 import CampoFecha from "../components/CampoFecha";
 import ContactoSoporte from "../components/ContactoSoporte";
 
@@ -85,37 +84,6 @@ function DatosEquipo({ eq }) {
   );
 }
 
-function LoginMecanico() {
-  const [correo, setCorreo] = useState("");
-  const [pass, setPass] = useState("");
-  const [error, setError] = useState("");
-  const [cargando, setCargando] = useState(false);
-
-  async function entrar(e) {
-    e.preventDefault();
-    setError("");
-    setCargando(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: correo, password: pass });
-    setCargando(false);
-    if (error) setError("Correo o contraseña incorrectos");
-  }
-
-  return (
-    <form onSubmit={entrar} style={tarjeta}>
-      <h3 style={{ margin: "0 0 4px" }}>Inicia sesión</h3>
-      <p style={{ color: "#777", fontSize: 14, margin: "0 0 16px" }}>Usa tu cuenta del portal para registrar el trabajo hecho.</p>
-      <label style={etiqueta}>CORREO</label>
-      <input style={{ ...campo, marginBottom: 12 }} type="email" autoComplete="username" value={correo} onChange={(e) => setCorreo(e.target.value)} required />
-      <label style={etiqueta}>CONTRASEÑA</label>
-      <input style={{ ...campo, marginBottom: 14 }} type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} required />
-      {error && <p style={{ color: "#c62828", margin: "0 0 12px", fontSize: 14 }}>{error}</p>}
-      <button type="submit" disabled={cargando} style={{ ...botonGrande, background: "var(--acento)", color: "#fff", opacity: cargando ? 0.6 : 1 }}>
-        {cargando ? "Entrando…" : "Entrar"}
-      </button>
-    </form>
-  );
-}
-
 // Lista de renglones con botón "+ Agregar" (filtros, insumos, refacciones)
 function ListaRenglones({ titulo, campos, filas, onCambio, textoAgregar, nuevo }) {
   const cambiar = (i, k, v) => onCambio(filas.map((f, j) => (j === i ? { ...f, [k]: v } : f)));
@@ -173,37 +141,21 @@ const formMecanicoNuevo = (realizadoPor = "") => ({
 });
 const tituloSeccion = (t) => <div style={{ fontSize: 15, fontWeight: 800, margin: "18px 0 10px", paddingTop: 14, borderTop: "1px solid #eee" }}>{t}</div>;
 
-function PanelMecanico({ token }) {
-  const { session, cargando } = useAuth();
-  const [fila, setFila] = useState(null);
-  const [estado, setEstado] = useState("cargando"); // cargando | listo | noexiste
+// Mecánico (interno o externo) SIN cuenta: escribe su nombre y el trabajo.
+// Se guarda con la función registrar_mantto_qr (supabase/mantto_qr.sql): solo AGREGA un registro.
+function PanelMecanico({ token, eq, onGuardado }) {
+  const [filtros, setFiltros] = useState([]);
   const [form, setForm] = useState(() => formMecanicoNuevo());
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState("");
 
-  const cargar = useCallback(async () => {
-    const { data } = await supabase.from("equipos_internos").select("*").eq("data->>qrToken", token).maybeSingle();
-    setFila(data || null);
-    setEstado(data ? "listo" : "noexiste");
-  }, [token]);
-
   useEffect(() => {
-    if (!session) return;
     let vivo = true;
-    supabase
-      .from("equipos_internos")
-      .select("*")
-      .eq("data->>qrToken", token)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!vivo) return;
-        setFila(data || null);
-        setEstado(data ? "listo" : "noexiste");
-      });
-    return () => {
-      vivo = false;
-    };
-  }, [session, token]);
+    supabase.rpc("filtros_equipo_qr", { p_token: token }).then(({ data, error }) => {
+      if (vivo && !error && Array.isArray(data)) setFiltros(data);
+    });
+    return () => { vivo = false; };
+  }, [token]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -214,45 +166,28 @@ function PanelMecanico({ token }) {
     setGuardando(true);
     setAviso("");
     try {
-      const { data: actual, error: e1 } = await supabase.from("equipos_internos").select("*").eq("data->>qrToken", token).maybeSingle();
-      if (e1 || !actual) throw new Error("No se encontró el equipo.");
-      const datos = actual.data || {};
       // preventivo: filtros + insumos · correctivo: filtros (si se cambiaron) + refacciones + insumos
       const conFiltros = form.tipoMantto === "Preventivo" || form.cambioFiltros === true;
-      const filtrosManuales = conFiltros ? form.filtrosManuales.filter(lleno).map((f, i) => ({ id: "FM-" + Date.now() + "-" + i, tipo: f.tipo.trim(), marca: (f.marca || "").trim(), parte: (f.parte || "").trim() })) : [];
-      const insumos = form.insumos.filter(lleno).map((x) => ({ descripcion: x.descripcion.trim(), cantidad: (x.cantidad || "").trim() }));
-      const refacciones = form.tipoMantto === "Correctivo" ? form.refacciones.filter(lleno).map((x) => ({ descripcion: x.descripcion.trim(), parte: (x.parte || "").trim(), cantidad: (x.cantidad || "").trim() })) : [];
-      const entrada = {
-        mid: "M-" + Date.now(),
-        tipoMantto: form.tipoMantto,
-        fecha: form.fecha,
-        horometro: form.horometro,
-        proximoMantto: form.proximoMantto,
-        descripcion: form.descripcion.trim(),
-        filtrosUsados: conFiltros ? form.filtrosUsados : [],
-        filtrosManuales,
-        // mismo formato que Equipos internos (texto, un renglón por insumo)
-        insumos: insumos.map((x) => x.descripcion + (x.cantidad ? " · " + x.cantidad : "")).join("\n"),
-        insumosLista: insumos,
-        refacciones,
-        aceiteDetalle: "",
-        grasaDetalle: "",
-        realizadoPor: form.realizadoPor.trim(),
-        autorizadoPor: "",
-        lugarRealizado: datos.ubicacion || "",
-        pdfUrl: "",
-        costo: "",
-        extras: refacciones.map((x) => ({ nombre: "Refacción / material", valor: [x.descripcion, x.parte && "No. parte " + x.parte, x.cantidad && "Cant. " + x.cantidad].filter(Boolean).join(" · ") })),
-        registradoPorQR: true
-      };
-      const nuevos = { ...datos, mantenimientos: [...(datos.mantenimientos || []), entrada] };
-      if (form.horometro) nuevos.horometro = /hrs/i.test(datos.horometro || "") && esHorometroNumerico(form.horometro) ? `${form.horometro} hrs` : form.horometro;
-      if (form.proximoMantto) nuevos.proximoMantto = form.proximoMantto;
-      const { error: e2 } = await supabase.from("equipos_internos").upsert({ id: actual.id, data: nuevos, updated_at: new Date().toISOString() });
-      if (e2) throw e2;
+      const { data, error } = await supabase.rpc("registrar_mantto_qr", {
+        p_token: token,
+        p_mantto: {
+          tipoMantto: form.tipoMantto,
+          fecha: form.fecha,
+          horometro: form.horometro,
+          proximoMantto: form.proximoMantto,
+          descripcion: form.descripcion,
+          realizadoPor: form.realizadoPor,
+          filtrosUsados: conFiltros ? form.filtrosUsados : [],
+          filtrosManuales: conFiltros ? form.filtrosManuales.filter(lleno) : [],
+          insumosLista: form.insumos.filter(lleno),
+          refacciones: form.tipoMantto === "Correctivo" ? form.refacciones.filter(lleno) : []
+        }
+      });
+      if (error) throw new Error(/registrar_mantto_qr|PGRST202/.test(error.message || "") ? "falta activar esta función en el sistema (avisa a la oficina de MAQSOL)." : error.message);
+      if (!data || !data.ok) throw new Error((data && data.error) || "intenta de nuevo.");
       setForm((f) => formMecanicoNuevo(f.realizadoPor));
       setAviso("✓ Registro guardado en el historial del equipo.");
-      await cargar();
+      await onGuardado();
     } catch (err) {
       alert("No se pudo guardar: " + (err.message || err));
     } finally {
@@ -260,22 +195,8 @@ function PanelMecanico({ token }) {
     }
   }
 
-  if (cargando) return <div style={tarjeta}>Cargando…</div>;
-  if (!session) return <LoginMecanico />;
-  if (estado === "cargando") return <div style={tarjeta}>Cargando equipo…</div>;
-  if (estado === "noexiste") return <div style={tarjeta}>No se encontró el equipo o no tienes permiso para verlo.</div>;
-
-  const eq = fila.data || {};
-
   return (
     <>
-      <div style={{ ...tarjeta, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 20px" }}>
-        <span style={{ fontSize: 14, fontWeight: 700, color: "#1f8b4c" }}>✓ Sesión iniciada</span>
-        <button onClick={() => supabase.auth.signOut()} style={{ border: "none", background: "#eee", borderRadius: 0, padding: "8px 14px", cursor: "pointer", fontWeight: 700 }}>
-          Cerrar sesión
-        </button>
-      </div>
-
       <form onSubmit={guardar} style={tarjeta}>
         <h3 style={{ margin: "0 0 14px" }}>Registrar trabajo realizado</h3>
 
@@ -321,7 +242,7 @@ function PanelMecanico({ token }) {
         {form.tipoMantto === "Preventivo" ? (
           <>
             {tituloSeccion("Filtros cambiados")}
-            <SeccionFiltros catalogo={eq.filtros || []} usados={form.filtrosUsados} manuales={form.filtrosManuales}
+            <SeccionFiltros catalogo={filtros} usados={form.filtrosUsados} manuales={form.filtrosManuales}
               onUsados={(v) => set("filtrosUsados", v)} onManuales={(v) => set("filtrosManuales", v)} />
             {tituloSeccion("Insumos")}
             <ListaRenglones campos={CAMPOS_INSUMO} filas={form.insumos} onCambio={(v) => set("insumos", v)} nuevo={{ descripcion: "", cantidad: "" }} textoAgregar="Agregar insumo" />
@@ -338,7 +259,7 @@ function PanelMecanico({ token }) {
               ))}
             </div>
             {form.cambioFiltros === true && (
-              <SeccionFiltros catalogo={eq.filtros || []} usados={form.filtrosUsados} manuales={form.filtrosManuales}
+              <SeccionFiltros catalogo={filtros} usados={form.filtrosUsados} manuales={form.filtrosManuales}
                 onUsados={(v) => set("filtrosUsados", v)} onManuales={(v) => set("filtrosManuales", v)} />
             )}
             {tituloSeccion("Refacciones o materiales")}
@@ -503,6 +424,11 @@ export default function EquipoQR() {
   const [publico, setPublico] = useState(undefined); // undefined = cargando, null = no existe
   const [fase, setFase] = useState("elegir"); // elegir (¿quién eres?) | cliente | operador | mecanico
 
+  const cargarPublico = useCallback(async () => {
+    const { data, error } = await supabase.rpc("equipo_publico", { p_token: token });
+    setPublico(error ? null : data || null);
+  }, [token]);
+
   useEffect(() => {
     let vivo = true;
     supabase.rpc("equipo_publico", { p_token: token }).then(({ data, error }) => {
@@ -587,7 +513,7 @@ export default function EquipoQR() {
 
       {fase === "mecanico" && (
         <>
-          <PanelMecanico token={token} />
+          <PanelMecanico token={token} eq={publico} onGuardado={cargarPublico} />
         </>
       )}
 
