@@ -31,11 +31,12 @@ const IconoWeb = () => (
   </svg>
 );
 
-// equipo: texto del equipo para que el mensaje ya diga de cuál se trata
-export default function ContactoSoporte({ equipo = "" }) {
+// equipo: texto del equipo (asunto del correo) · equipoCorto: marca, modelo y serie (para el mensaje)
+export default function ContactoSoporte({ equipo = "", equipoCorto = "" }) {
   const c = CONTACTO_MAQSOL;
   const asunto = "Soporte MAQSOL" + (equipo ? " · " + equipo : "");
-  const mensaje = "Hola, necesito soporte" + (equipo ? " con el equipo " + equipo : "") + ".";
+  const cual = equipoCorto || equipo;
+  const mensaje = cual ? "Hola, les hablo respecto al seguimiento del " + cual + "." : "Hola, les hablo respecto al seguimiento de un equipo.";
   const opciones = [
     { tipo: "correo", etiqueta: "Correo", titulo: c.correo, href: "mailto:" + c.correo + "?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent(mensaje), Icono: IconoCorreo },
     { tipo: "whatsapp", etiqueta: "WhatsApp", titulo: "WhatsApp " + c.whatsappTexto, href: "https://wa.me/" + c.whatsapp + "?text=" + encodeURIComponent(mensaje), Icono: IconoWhatsApp },

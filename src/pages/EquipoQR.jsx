@@ -37,7 +37,7 @@ function Historial({ lista, max }) {
   const visibles = max ? ordenada.slice(0, max) : ordenada;
   if (!visibles.length) return <p style={{ color: "#999", margin: 0 }}>Aún no hay mantenimientos registrados.</p>;
   return visibles.map((m, i) => (
-    <div key={m.mid || i} style={{ borderTop: i ? "1px solid #eee" : "none", padding: "10px 0", textTransform: "uppercase" }}>
+    <div key={m.mid || i} style={{ borderTop: i ? "1px solid #eee" : "none", padding: "14px 0", textTransform: "uppercase", letterSpacing: 0.6, wordSpacing: 3 }}>
       {m.horometro && (
         <div style={{ display: "inline-block", background: "#e65100", color: "#fff", fontWeight: 800, fontSize: 14, padding: "3px 10px", marginBottom: 6, letterSpacing: 0.3, textTransform: "none" }}>
           ⏱ {conHoras(m.horometro, "h")}
@@ -58,7 +58,7 @@ function Historial({ lista, max }) {
           {m.tipoMantto}
         </span>
       </div>
-      <div style={{ fontSize: 14.5, margin: "4px 0", whiteSpace: "pre-wrap" }}>{m.descripcion || "Sin descripción"}</div>
+      <div style={{ fontSize: 14.5, margin: "6px 0", whiteSpace: "pre-wrap", lineHeight: 1.65 }}>{m.descripcion || "Sin descripción"}</div>
       {m.realizadoPor && <div style={{ fontSize: 12.5, color: "#888" }}>Realizó: {m.realizadoPor}</div>}
     </div>
   ));
@@ -518,7 +518,7 @@ export default function EquipoQR() {
       )}
 
       <div style={{ ...tarjeta, marginTop: 24 }}>
-        <ContactoSoporte equipo={[titulo, subtitulo].filter(Boolean).join(" · ")} />
+        <ContactoSoporte equipo={[titulo, subtitulo].filter(Boolean).join(" · ")} equipoCorto={subtitulo || titulo} />
       </div>
     </div>
   );
