@@ -67,12 +67,6 @@ export default function ContactoSoporte({ equipo = "" }) {
           ))}
         </div>
       </div>
-
-      <div style={{ marginTop: 14, fontSize: 13, color: "#555", lineHeight: 1.7 }}>
-        <div>{c.correo}</div>
-        <div>WhatsApp {c.whatsappTexto}</div>
-        <div>{c.webTexto}</div>
-      </div>
     </div>
   );
 }
