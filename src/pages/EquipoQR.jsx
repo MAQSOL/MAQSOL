@@ -15,8 +15,8 @@ const fFecha = (f) => {
 };
 const hoyISO = () => new Date().toISOString().slice(0, 10);
 
-const pagina = { minHeight: "100vh", background: "#f4f6f9", padding: "18px 14px 40px", boxSizing: "border-box", fontFamily: "inherit" };
-const tarjeta = { background: "#fff", borderRadius: 14, padding: 20, maxWidth: 640, margin: "0 auto 16px", boxShadow: "0 2px 10px rgba(0,0,0,.07)", boxSizing: "border-box" };
+const pagina = { minHeight: "100vh", background: "#fff", padding: "18px 14px 40px", boxSizing: "border-box", fontFamily: "inherit" };
+const tarjeta = { background: "#fff", border: "1px solid #e6e8ec", borderRadius: 14, padding: 20, maxWidth: 640, margin: "0 auto 16px", boxShadow: "0 2px 10px rgba(0,0,0,.07)", boxSizing: "border-box" };
 const etiqueta = { fontSize: 11, fontWeight: 700, color: "#888", letterSpacing: 0.4, marginBottom: 4, display: "block" };
 const campo = { width: "100%", boxSizing: "border-box", padding: "14px 12px", border: "1px solid #d8d8d8", borderRadius: 0, fontSize: 16, background: "#fff" };
 const botonGrande = { width: "100%", padding: "18px 16px", border: "none", borderRadius: 0, fontSize: 18, fontWeight: 800, cursor: "pointer" };
@@ -439,6 +439,14 @@ export default function EquipoQR() {
     <div style={pagina}>
       <Encabezado />
 
+      {fase !== "elegir" && (
+        <div style={{ maxWidth: 640, margin: "0 auto 14px" }}>
+          <button className="btn-sys" style={{ padding: "10px 18px", fontSize: 15, fontWeight: 800 }} onClick={() => setFase("elegir")}>
+            ← Regresar
+          </button>
+        </div>
+      )}
+
       <div style={tarjeta}>
         <h2 style={{ margin: "0 0 2px" }}>{titulo}</h2>
         <div style={{ color: "#777" }}>{subtitulo}</div>
@@ -471,27 +479,18 @@ export default function EquipoQR() {
             <h3 style={{ margin: "0 0 10px" }}>Historial de mantenimientos</h3>
             <Historial lista={publico.mantenimientos} />
           </div>
-          <div style={{ maxWidth: 640, margin: "0 auto" }}>
-            <button style={{ border: "none", background: "transparent", color: "#666", cursor: "pointer", fontSize: 15 }} onClick={() => setFase("elegir")}>← Volver</button>
-          </div>
         </>
       )}
 
       {fase === "operador" && (
         <>
           <PanelOperador token={token} horometroActual={publico.horometro} />
-          <div style={{ maxWidth: 640, margin: "0 auto" }}>
-            <button style={{ border: "none", background: "transparent", color: "#666", cursor: "pointer", fontSize: 15 }} onClick={() => setFase("elegir")}>← Volver</button>
-          </div>
         </>
       )}
 
       {fase === "mecanico" && (
         <>
           <PanelMecanico token={token} />
-          <div style={{ maxWidth: 640, margin: "0 auto" }}>
-            <button style={{ border: "none", background: "transparent", color: "#666", cursor: "pointer", fontSize: 15 }} onClick={() => setFase("elegir")}>← Volver</button>
-          </div>
         </>
       )}
 
