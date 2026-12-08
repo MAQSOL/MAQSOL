@@ -90,8 +90,31 @@ export default function PersonalNuevo() {
   const [personas, guardarPersonas] = useListaCompartida("personal");
   // Bitácora de asistencias (pestaña Asistencias): mismo listado de colaboradores
   const [colaboradores, guardarColaboradores] = useListaCompartida("colaboradores");
-  const [aAsistencias, setAAsistencias] = useState(null); // { persona, esOperador, usuarioQR }
+  const [aAsistencias, setAAsistencias] = useState(null); // { persona, esOperador, usuarioQR, colaborador? }
   const enAsistencias = (p) => colaboradores.find((c) => c.personalId === p.id || mismoNombre(c.nombre, p.nombre));
+  // quién tiene NIP propio (si no, usa el general)
+  const [conNipPropio, setConNipPropio] = useState([]);
+  useEffect(() => {
+    let vivo = true;
+    supabase.rpc("colaboradores_con_nip").then(({ data, error }) => { if (vivo && !error && Array.isArray(data)) setConNipPropio(data); });
+    return () => { vivo = false; };
+  }, []);
+  const tieneUsuarioQR = (c) => !!(c && c.esOperador && (c.usuarioQR || "").trim());
+  // ver / crear el usuario del QR de alguien que ya está en asistencias
+  const abrirUsuarioQR = (p, c) =>
+    setAAsistencias({ persona: p, colaborador: c, esOperador: tieneUsuarioQR(c) ? true : c.esOperador === false ? false : true, usuarioQR: (c.usuarioQR || "").trim() || sugerirUsuario(c.nombre || p.nombre), editando: !tieneUsuarioQR(c) });
+  const guardarUsuarioQR = () => {
+    const { colaborador: c, esOperador } = aAsistencias;
+    if (esOperador === null) return alert("Indica si es operador (Sí / No).");
+    const usuarioQR = (aAsistencias.usuarioQR || "").trim().toLowerCase();
+    if (esOperador) {
+      const err = errorUsuarioQR(usuarioQR, c.id, colaboradores);
+      if (err) return alert(err);
+    }
+    guardarColaboradores(colaboradores.map((x) => (x.id === c.id ? { ...x, esOperador, usuarioQR: esOperador ? usuarioQR : x.usuarioQR || "" } : x)));
+    setAAsistencias(null);
+    if (esOperador) alert(`Listo. ${c.nombre} entra al QR del equipo con:\nUsuario: ${usuarioQR}\nNIP: ${conNipPropio.includes(c.id) ? "su NIP propio" : NIP_GENERAL_QR}`);
+  };
   const abrirAAsistencias = (p) => {
     const op = /operador/i.test(p.puesto || "");
     setAAsistencias({ persona: p, esOperador: op ? true : null, usuarioQR: op ? sugerirUsuario(p.nombre) : "" });
@@ -330,7 +353,14 @@ export default function PersonalNuevo() {
                       <button className="btn-sys" style={{ ...S.btnGris, padding: "6px 12px", fontSize: 13 }} onClick={() => setCarta({ persona: p })}>Responsiva</button>{" "}
                       <button className="btn-sys btn-azul-claro" style={{ ...S.btnGris, padding: "6px 12px", fontSize: 13 }} onClick={() => setEnviarFicha(p)}>Enviar ficha</button>{" "}
                       {enAsistencias(p) ? (
-                        <Link to="/asistencias" title="Ya está en la bitácora de asistencias" style={{ display: "inline-block", background: "#e8f5e9", border: "1px solid #a5d6a7", color: "#1f8b4c", fontSize: 12, fontWeight: 700, padding: "5px 9px", marginRight: 6, textDecoration: "none", verticalAlign: "middle" }}>✓ En asistencias</Link>
+                        <>
+                          <Link to="/asistencias" title="Ya está en la bitácora de asistencias" style={{ display: "inline-block", background: "#e8f5e9", border: "1px solid #a5d6a7", color: "#1f8b4c", fontSize: 12, fontWeight: 700, padding: "5px 9px", marginRight: 6, textDecoration: "none", verticalAlign: "middle" }}>✓ En asistencias</Link>
+                          {tieneUsuarioQR(enAsistencias(p)) ? (
+                            <button className="btn-sys" title="Ver usuario y NIP para el QR del equipo" style={{ ...S.btnGris, padding: "6px 12px", fontSize: 13 }} onClick={() => abrirUsuarioQR(p, enAsistencias(p))}>Usuario y NIP</button>
+                          ) : (
+                            <button className="btn-sys btn-excel" title="Crear usuario para marcar asistencia con el QR" style={{ ...S.btnGris, padding: "6px 12px", fontSize: 13 }} onClick={() => abrirUsuarioQR(p, enAsistencias(p))}>Crear usuario QR</button>
+                          )}{" "}
+                        </>
                       ) : (
                         <><button className="btn-sys btn-excel" style={{ ...S.btnGris, padding: "6px 12px", fontSize: 13 }} onClick={() => abrirAAsistencias(p)}>Agregar a bitácora de asistencias</button>{" "}</>
                       )}
@@ -349,23 +379,55 @@ export default function PersonalNuevo() {
       {aAsistencias && (
         <div style={S.modalBg} onClick={() => setAAsistencias(null)}>
           <div style={{ ...S.modal, maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: "0 0 4px" }}>Agregar trabajador a bitácora de asistencias</h3>
+            <h3 style={{ margin: "0 0 4px" }}>
+              {!aAsistencias.colaborador ? "Agregar trabajador a bitácora de asistencias" : aAsistencias.editando ? "Usuario para el QR del equipo" : "Usuario y NIP del QR"}
+            </h3>
             <p style={{ color: "#666", margin: "0 0 18px", fontSize: 14 }}>
               <strong style={{ color: "#111" }}>{aAsistencias.persona.nombre}</strong>{aAsistencias.persona.puesto ? " · " + aAsistencias.persona.puesto : ""}
-              <br />Aparecerá en Asistencias para pasarle lista cada semana.
+              <br />{aAsistencias.colaborador ? "Con estos datos marca su entrada y salida escaneando el QR del equipo." : "Aparecerá en Asistencias para pasarle lista cada semana."}
             </p>
+            {aAsistencias.colaborador && !aAsistencias.editando ? (
+              <>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  {[["USUARIO", aAsistencias.colaborador.usuarioQR.trim().toLowerCase()], ["NIP", conNipPropio.includes(aAsistencias.colaborador.id) ? "Propio" : NIP_GENERAL_QR]].map(([k, v]) => (
+                    <div key={k} style={{ border: "2px solid #111", padding: "14px 16px", textAlign: "center" }}>
+                      <div style={{ fontSize: 11, fontWeight: 800, color: "#888", letterSpacing: 0.6 }}>{k}</div>
+                      <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: 1, marginTop: 4 }}>{v}</div>
+                    </div>
+                  ))}
+                </div>
+                <p style={{ color: "#888", fontSize: 12.5, margin: "10px 0 0", textAlign: "center" }}>
+                  {conNipPropio.includes(aAsistencias.colaborador.id) ? "Tiene un NIP propio (va cifrado, no se puede ver)." : "El NIP es el general, igual para todos los operadores."}
+                </p>
+              </>
+            ) : (
             <CampoOperador
               esOperador={aAsistencias.esOperador}
               usuario={aAsistencias.usuarioQR}
               nombre={aAsistencias.persona.nombre}
               onCambio={(v) => setAAsistencias((a) => ({ ...a, ...v }))}
             />
-            {aAsistencias.esOperador === true && (
+            )}
+            {aAsistencias.esOperador === true && !aAsistencias.colaborador && (
               <p style={{ color: "#888", fontSize: 12.5, margin: "10px 0 0", textAlign: "center" }}>Con ese usuario y el NIP marca su entrada y salida escaneando el QR del equipo.</p>
             )}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 22 }}>
-              <button className="btn-sys" style={S.btnGris} onClick={() => setAAsistencias(null)}>Cancelar</button>
-              <button className="btn-sys btn-excel" style={S.btn} onClick={agregarAAsistencias}><IconoMas />Agregar</button>
+              {!aAsistencias.colaborador ? (
+                <>
+                  <button className="btn-sys" style={S.btnGris} onClick={() => setAAsistencias(null)}>Cancelar</button>
+                  <button className="btn-sys btn-excel" style={S.btn} onClick={agregarAAsistencias}><IconoMas />Agregar</button>
+                </>
+              ) : aAsistencias.editando ? (
+                <>
+                  <button className="btn-sys" style={S.btnGris} onClick={() => setAAsistencias(null)}>Cancelar</button>
+                  <button className="btn-sys btn-excel" style={S.btn} onClick={guardarUsuarioQR}>Guardar</button>
+                </>
+              ) : (
+                <>
+                  <button className="btn-sys" style={S.btnGris} onClick={() => setAAsistencias((a) => ({ ...a, editando: true }))}>Cambiar usuario</button>
+                  <button className="btn-sys" style={S.btn} onClick={() => setAAsistencias(null)}>Cerrar</button>
+                </>
+              )}
             </div>
           </div>
         </div>
