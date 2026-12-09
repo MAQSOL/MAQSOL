@@ -1,9 +1,14 @@
-export function generarGafete(persona, logoUrl) {
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+// acceso (opcional): { usuario, nip } con los que entra al QR del equipo; nip vacío = tiene NIP propio
+export function generarGafete(persona, logoUrl, acceso = null) {
   const nombre = persona.nombre || 'Sin nombre'
   const puesto = persona.puesto || 'Sin puesto'
   const sangre = persona.tipoSangre || ''
   const tel    = persona.telefono || ''
   const folio  = persona.id || ''
+  const usuario = acceso && acceso.usuario ? esc(acceso.usuario) : ''
+  const nip     = acceso && acceso.nip ? esc(acceso.nip) : ''
 
   const html = `<!DOCTYPE html>
 <html lang="es">
@@ -43,6 +48,14 @@ export function generarGafete(persona, logoUrl) {
   .dato{font-size:10px;color:#555;display:flex;gap:5px;align-items:center;}
   .dato b{color:#222;min-width:28px;font-weight:700;}
 
+  /* Acceso al QR del equipo */
+  .acceso{display:flex;margin-top:5px;border:1.5px solid #111;width:max-content;max-width:100%;}
+  .acceso div{padding:1px 8px;display:flex;flex-direction:column;line-height:1.15;}
+  .acceso div + div{border-left:1.5px solid #111;}
+  .acceso small{font-size:6.5px;font-weight:800;letter-spacing:.8px;color:#8F1D2C;}
+  .acceso span{font-size:11.5px;font-weight:900;color:#111;font-family:Consolas,'Courier New',monospace;}
+  body.sin-acceso .acceso{display:none;}
+
   /* Sangre badge */
   .sangre-badge{position:absolute;top:8px;right:10px;background:#fff;color:#8F1D2C;font-size:10px;font-weight:900;border:2px solid #8F1D2C;border-radius:0;padding:1px 7px;letter-spacing:.5px;}
 
@@ -58,6 +71,7 @@ export function generarGafete(persona, logoUrl) {
   .btn-print:hover{background:#6d1520;}
   .btn-foto{background:#111;color:#fff;border:none;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;}
   .btn-foto:hover{background:#333;}
+  .btn-acceso{background:#fff;color:#111;border:2px solid #111;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;}
   .hint{font-size:11px;color:#888;margin-top:6px;}
 
   @media print{
@@ -95,6 +109,7 @@ export function generarGafete(persona, logoUrl) {
           ${tel ? `<div class="dato"><b>Tel</b>${tel}</div>` : ''}
           ${folio ? `<div class="dato"><b>ID</b><span style="font-family:monospace;font-size:9px">${folio}</span></div>` : ''}
         </div>
+        ${usuario ? `<div class="acceso"><div><small>USUARIO QR</small><span>${usuario}</span></div>${nip ? `<div><small>NIP</small><span>${nip}</span></div>` : ''}</div>` : ''}
       </div>
     </div>
     <div class="card-bottom"></div>
@@ -105,6 +120,7 @@ export function generarGafete(persona, logoUrl) {
 
 <div class="controls">
   <button class="btn-foto" onclick="document.getElementById('foto-input').click()">📷 Agregar foto</button>
+  ${usuario ? `<button class="btn-acceso" id="btn-acceso" onclick="document.body.classList.toggle('sin-acceso');this.textContent=document.body.classList.contains('sin-acceso')?'Mostrar usuario y NIP':'Ocultar usuario y NIP'">Ocultar usuario y NIP</button>` : ''}
   <button class="btn-print" onclick="window.print()">🖨️ Imprimir gafete</button>
 </div>
 <p class="hint">Haz clic en la foto o en "Agregar foto" para subir una imagen del colaborador</p>

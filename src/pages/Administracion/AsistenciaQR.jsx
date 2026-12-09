@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "../../supabaseClient";
 import { DIAS, DIA_DESCANSO, numeroDeSemana, formatoCorto, aMinutos, minutosATexto } from "../../utils/semanas";
 
 /*
@@ -7,7 +8,7 @@ import { DIAS, DIA_DESCANSO, numeroDeSemana, formatoCorto, aMinutos, minutosATex
  *  - ve la semana de cada operador (entrada, salida, desde qué equipo, horómetro),
  *  - corrige o borra un día,
  *  - pasa un día o la semana completa a la asistencia manual (pestaña Semanal),
- *  - ve el usuario con el que cada operador entra en el QR (el NIP es el general).
+ *  - ve el usuario y el NIP con los que cada operador entra en el QR.
  */
 
 const VINO = "var(--acento)";
@@ -25,6 +26,13 @@ export default function AsistenciaQR({
 }) {
   const [detalle, setDetalle] = useState(null); // { c, i }
   const [edicion, setEdicion] = useState({ entrada: "", salida: "" });
+  // operadores con NIP propio (va cifrado: solo se sabe que lo tienen, no cuál es)
+  const [conNipPropio, setConNipPropio] = useState([]);
+  useEffect(() => {
+    let vivo = true;
+    supabase.rpc("colaboradores_con_nip").then(({ data, error }) => { if (vivo && !error && Array.isArray(data)) setConNipPropio(data); });
+    return () => { vivo = false; };
+  }, []);
 
   const activos = colaboradores.filter((c) => !c.baja);
   const conMarcas = (id) => DIAS.some((_, i) => semanaQR?.[id]?.[i]);
@@ -137,8 +145,8 @@ export default function AsistenciaQR({
                     <td style={{ ...td, textAlign: "left", paddingLeft: 18 }}>
                       <strong style={{ fontSize: 14 }}>{c.nombre}</strong><br />
                       <small style={{ color: "#999" }}>{c.puesto}</small><br />
-                      <button onClick={() => onEditarColaborador(c)} title="Cambiar usuario del QR" style={{ marginTop: 6, background: puedeEntrar(c) ? "#e8f5e9" : "#f1f1f1", border: "1px solid " + (puedeEntrar(c) ? "#9fd3ad" : "#e0e0e0"), color: puedeEntrar(c) ? VERDE : "#555", fontSize: 12, fontWeight: 700, cursor: "pointer", borderRadius: 0, padding: "4px 10px" }}>
-                        {puedeEntrar(c) ? "Usuario: " + c.usuarioQR.trim().toLowerCase() : "+ Darle usuario"}
+                      <button onClick={() => onEditarColaborador(c)} title="Usuario y NIP para el QR del equipo (clic para cambiar el usuario)" style={{ marginTop: 6, background: puedeEntrar(c) ? "#e8f5e9" : "#f1f1f1", border: "1px solid " + (puedeEntrar(c) ? "#9fd3ad" : "#e0e0e0"), color: puedeEntrar(c) ? VERDE : "#555", fontSize: 12, fontWeight: 700, cursor: "pointer", borderRadius: 0, padding: "4px 10px" }}>
+                        {puedeEntrar(c) ? <>Usuario: {c.usuarioQR.trim().toLowerCase()}<span style={{ color: "#9fd3ad", margin: "0 7px" }}>|</span>NIP: {conNipPropio.includes(c.id) ? "propio" : nipGeneral}</> : "+ Darle usuario"}
                       </button>
                     </td>
                     {DIAS.map((_, i) => {
