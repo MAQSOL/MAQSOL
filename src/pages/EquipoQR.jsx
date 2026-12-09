@@ -296,6 +296,7 @@ function PanelMecanico({ token, eq, onGuardado }) {
 }
 
 // ---------- Operador: inicia sesión con usuario + NIP y marca su entrada / salida ----------
+// Solo ve y corrige su día de HOY (supabase/asistencia_qr_correccion.sql); la oficina lo confirma en Asistencias.
 // Todo lo revisa el servidor (supabase/asistencia_qr.sql); la hora la pone el servidor y queda en Asistencias.
 // se recuerda solo el usuario en este celular (nunca el NIP)
 const leerOperador = () => { try { return localStorage.getItem("qr_usuario") || ""; } catch { return ""; } };
@@ -308,6 +309,7 @@ function PanelOperador({ token, horometroActual }) {
   const [horo, setHoro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [res, setRes] = useState(null);
+  const [corrigiendo, setCorrigiendo] = useState(null); // { entrada, salida } mientras corrige su día
 
   useEffect(() => {
     let vivo = true;
@@ -340,6 +342,24 @@ function PanelOperador({ token, horometroActual }) {
     setSesion(null);
     setRes(null);
     setHoro("");
+    setCorrigiendo(null);
+  }
+
+  async function guardarCorreccion(e) {
+    e.preventDefault();
+    setRes(null);
+    setEnviando(true);
+    const { data, error } = await supabase.rpc("corregir_asistencia_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip, p_entrada: corrigiendo.entrada || "", p_salida: corrigiendo.salida || "" });
+    setEnviando(false);
+    if (error) return setRes({ ok: false, error: error.code === "PGRST202" ? "La corrección todavía no está activada. Avisa a la oficina de MAQSOL." : "No se pudo guardar. Revisa tu señal e intenta de nuevo." });
+    if (!data.ok) {
+      setRes(data);
+      if (/NIP|intentos|no encontrado|usuario/i.test(data.error || "")) setSesion(null);
+      return;
+    }
+    setSesion((s) => ({ ...s, entrada: data.entrada, salida: data.salida, fecha: data.fecha }));
+    setCorrigiendo(null);
+    setRes({ ok: true, corregido: true, nombre: sesion.nombre, fecha: data.fecha });
   }
 
   async function marcar(tipo) {
@@ -359,7 +379,7 @@ function PanelOperador({ token, horometroActual }) {
 
   const aviso = res && (res.ok ? (
     <div style={{ marginTop: 16, padding: "16px 18px", background: "#eaf7ef", borderLeft: "5px solid #1f8b4c" }}>
-      <div style={{ fontSize: 20, fontWeight: 800, color: "#1b6e3d" }}>✓ {res.tipo === "entrada" ? "Entrada" : "Salida"} registrada · {res.hora}</div>
+      <div style={{ fontSize: 20, fontWeight: 800, color: "#1b6e3d" }}>{res.corregido ? "✓ Corrección guardada" : <>✓ {res.tipo === "entrada" ? "Entrada" : "Salida"} registrada · {res.hora}</>}</div>
       <div style={{ fontSize: 14, color: "#333", marginTop: 4 }}>{res.nombre} · {res.fecha}</div>
     </div>
   ) : (
@@ -406,13 +426,36 @@ function PanelOperador({ token, horometroActual }) {
             </div>
           ))}
         </div>
+        {(sesion.entrada || sesion.salida) && !corrigiendo && (
+          <button onClick={() => { setRes(null); setCorrigiendo({ entrada: sesion.entrada || "", salida: sesion.salida || "" }); }}
+            style={{ width: "100%", marginBottom: 16, padding: "10px 12px", background: "#fff", border: "2px solid #111", borderRadius: 0, fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
+            ✎ Me equivoqué: corregir mi hora de hoy
+          </button>
+        )}
+        {corrigiendo && (
+          <form onSubmit={guardarCorreccion} style={{ marginBottom: 16, padding: "14px 14px 16px", background: "#fff8e1", borderLeft: "4px solid #ffc107" }}>
+            <div style={{ fontWeight: 800, marginBottom: 4 }}>Corregir mi día de hoy</div>
+            <div style={{ fontSize: 13, color: "#6b5a00", marginBottom: 12 }}>Pon la hora correcta. La oficina verá la corrección antes de confirmarla.</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+              {[["entrada", "ENTRADA"], ["salida", "SALIDA"]].map(([k, t]) => (
+                <label key={k} style={etiqueta}>{t}
+                  <input type="time" value={corrigiendo[k]} onChange={(e) => setCorrigiendo({ ...corrigiendo, [k]: e.target.value })} style={{ ...campo, marginTop: 4 }} />
+                </label>
+              ))}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <button type="button" onClick={() => { setCorrigiendo(null); setRes(null); }} style={{ ...botonGrande, background: "#eee", color: "#111" }}>Cancelar</button>
+              <button type="submit" disabled={enviando} style={{ ...botonGrande, background: "#111", color: "#fff", opacity: enviando ? 0.6 : 1 }}>{enviando ? "Guardando…" : "Guardar"}</button>
+            </div>
+          </form>
+        )}
         <label style={etiqueta}>HORÓMETRO (opcional)</label>
         <input style={{ ...campo, marginBottom: 16 }} inputMode="decimal" value={horo} onChange={(e) => setHoro(e.target.value)} placeholder={horometroActual || ""} />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <button disabled={enviando || !!sesion.entrada} onClick={() => marcar("entrada")} style={{ ...botonGrande, background: "#1f8b4c", color: "#fff", opacity: enviando || sesion.entrada ? 0.45 : 1 }}>Marcar entrada</button>
           <button disabled={enviando} onClick={() => marcar("salida")} style={{ ...botonGrande, background: "#222", color: "#fff", opacity: enviando ? 0.6 : 1 }}>Marcar salida</button>
         </div>
-        <p style={{ color: "#888", fontSize: 12.5, margin: "12px 0 0" }}>La hora se toma sola del servidor ({sesion.fecha}).</p>
+        <p style={{ color: "#888", fontSize: 12.5, margin: "12px 0 0" }}>La hora se toma sola del servidor ({sesion.fecha}). Solo ves y corriges el día de hoy.</p>
         {aviso}
       </div>
     </>

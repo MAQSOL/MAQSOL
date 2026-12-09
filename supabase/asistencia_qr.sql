@@ -14,7 +14,7 @@
 --  * La marca se guarda APARTE de la asistencia manual, en public.asistencias_qr, con la
 --    misma clave de semana que la pantalla de Asistencias ("2026-S49", día 0 = lunes):
 --    { "<colaborador>": { "<día>": { entrada, salida, marcas: [...] } } }.
---    En Asistencias se ve en la pestaña "Por QR" y, si se quiere, se pasa a la manual.
+--    En Asistencias se ve en la pestaña Semanal y la oficina la confirma (ver asistencia_qr_correccion.sql).
 --  * 5 NIP equivocados seguidos de un colaborador = 15 minutos bloqueado.
 -- ============================================================
 
@@ -239,7 +239,8 @@ begin
   end if;
 
   -- entrada = la primera del día; salida = la última que marque
-  v_reg := v_reg || jsonb_build_object(p_tipo, v_hora);
+  -- (una marca nueva deja el día pendiente de que la oficina lo confirme)
+  v_reg := (v_reg - 'confirmado' - 'confirmadoEn') || jsonb_build_object(p_tipo, v_hora);
   v_reg := jsonb_set(v_reg, '{marcas}', coalesce(v_reg->'marcas', '[]'::jsonb) ||
     jsonb_build_array(jsonb_build_object('tipo', p_tipo, 'hora', v_hora, 'equipo', v_equipo, 'equipoId', v_eq.id, 'horometro', v_horo)));
 

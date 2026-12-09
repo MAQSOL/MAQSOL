@@ -22,3 +22,8 @@ export const mismoNombre = (a, b) => {
   const n = (t) => sinAcentos(t).toLowerCase().replace(/\s+/g, " ").trim();
   return !!n(a) && n(a) === n(b);
 };
+
+// Asistencia por QR (tabla asistencias_qr): un día con marcas y si la oficina ya lo confirmó
+export const tieneQR = (r) => !!(r && (r.entrada || r.salida));
+export const pendienteQR = (r) => tieneQR(r) && r.confirmado !== true;
+export const puedeEntrarQR = (c) => c.esOperador === true && !!(c.usuarioQR || "").trim();

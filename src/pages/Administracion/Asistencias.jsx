@@ -12,9 +12,9 @@ import { supabase } from "../../supabaseClient";
 import { registrarActividad } from "../../utils/actividad";
 import { DIAS, DIA_DESCANSO, lunesDeLaSemana, numeroDeSemana, formatoCorto, minutosATexto, extrasDelDia } from "../../utils/semanas";
 import HistorialAsistencias from "./HistorialAsistencias";
-import AsistenciaQR from "./AsistenciaQR";
+import DetalleQR, { CeldaQR, AvisoPendientesQR, EtiquetaUsuarioQR } from "./AsistenciaQR";
 import CampoOperador from "../../components/CampoOperador";
-import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR } from "../../utils/operadoresQR";
+import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR } from "../../utils/operadoresQR";
 import { IconoLapiz } from "../../components/Icons";
 import { useListaCompartida } from "../../hooks/useSharedTable";
 import EnviarCorreoModal from "../../components/EnviarCorreoModal";
@@ -218,6 +218,14 @@ function Asistencias() {
 
   const [registros, setRegistros] = useState({});
   const [registrosQR, setRegistrosQR] = useState({}); // lo que marcan los operadores desde el QR (tabla aparte)
+  const [detalleQR, setDetalleQR] = useState(null); // { c, i }: día marcado por QR abierto
+  // operadores con NIP propio (va cifrado: solo se sabe que lo tienen)
+  const [conNipPropio, setConNipPropio] = useState([]);
+  useEffect(() => {
+    let vivo = true;
+    supabase.rpc("colaboradores_con_nip").then(({ data, error }) => { if (vivo && !error && Array.isArray(data)) setConNipPropio(data); });
+    return () => { vivo = false; };
+  }, []);
   const guardando = useRef(0); // guardados en camino: mientras haya, no se recarga encima
 
   useEffect(() => {
@@ -299,17 +307,40 @@ function Asistencias() {
     else setRegistrosQR((prev) => ({ ...prev, [clave]: semana }));
   };
 
-  // Pasa días del QR a la asistencia manual: "Asistió" con su entrada y salida (las observaciones se quedan)
-  const pasarAManual = (lista) => {
+  const qrDe = (id, i) => registrosQR?.[claveSemana]?.[id]?.[i] || null;
+
+  // Confirmar lo que marcó el operador por QR: queda como "Asistió" con su entrada y salida
+  // (las observaciones se quedan) y el día del QR queda como confirmado.
+  // lista: [{ id, i, r }] donde r trae la entrada/salida a guardar (la del QR o la ajustada en oficina)
+  const confirmarQR = (lista) => {
+    if (!lista.length) return;
     escribirSemana((semana) => {
       lista.forEach(({ id, i, r }) => {
         if (!semana[id]) semana[id] = {};
         const prev = semana[id][i] || {};
-        semana[id][i] = { ...DIA_VACIO, ...prev, estado: "A", entrada: r.entrada || prev.entrada || "", salida: r.salida || prev.salida || "" };
+        semana[id][i] = { ...DIA_VACIO, ...prev, estado: "A", entrada: r.entrada || "", salida: r.salida || "" };
       });
       return semana;
     });
-    alert(lista.length === 1 ? "Listo: el día quedó en la asistencia manual." : "Listo: " + lista.length + " días quedaron en la asistencia manual.");
+    const cuando = new Date().toISOString();
+    escribirQR((sem) => {
+      lista.forEach(({ id, i, r }) => {
+        const prev = sem[id]?.[i];
+        if (!prev) return;
+        const ajustado = (prev.entrada || "") !== (r.entrada || "") || (prev.salida || "") !== (r.salida || "");
+        sem[id][i] = { ...prev, entrada: r.entrada || "", salida: r.salida || "", confirmado: true, confirmadoEn: cuando, ...(ajustado ? { editadoEnOficina: true } : {}) };
+      });
+      return sem;
+    });
+  };
+
+  const borrarQR = (c, i) => {
+    if (!window.confirm(`¿Borrar lo que ${c.nombre} marcó por QR el ${DIAS[i].toLowerCase()}? La asistencia del día no se toca.`)) return;
+    escribirQR((sem) => {
+      if (sem[c.id]) delete sem[c.id][i];
+      return sem;
+    });
+    setDetalleQR(null);
   };
 
   const DIA_VACIO = { estado: "", entrada: "", salida: "", observaciones: "" };
@@ -719,9 +750,6 @@ function Asistencias() {
               <button style={tab(pestana === "semanal")} onClick={() => setPestana("semanal")}>
                 Semanal
               </button>
-              <button style={tab(pestana === "qr")} onClick={() => setPestana("qr")}>
-                Por QR
-              </button>
               <button style={tab(pestana === "quincenal")} onClick={() => setPestana("quincenal")}>
                 Quincenal
               </button>
@@ -755,22 +783,6 @@ function Asistencias() {
           )}
 
           {pestana === "externo" && <AsistenciaExterna />}
-
-          {pestana === "qr" && (
-            <AsistenciaQR
-              colaboradores={colaboradores}
-              semanaQR={registrosQR[claveSemana] || {}}
-              lunes={lunes}
-              fechasSemana={fechasSemana}
-              cambiarSemana={cambiarSemana}
-              irAHoy={() => setLunes(lunesDeLaSemana(new Date()))}
-              nipGeneral={NIP_GENERAL_QR}
-              onEditarColaborador={(c) => setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: true, usuarioQR: c.usuarioQR || sugerirUsuario(c.nombre) })}
-              onGuardarQR={escribirQR}
-              onPasarAManual={pasarAManual}
-              diaManual={obtenerDia}
-            />
-          )}
 
           {pestana === "historial" && (
             <HistorialAsistencias
@@ -1012,6 +1024,19 @@ function Asistencias() {
                   Un clic marca asistencia, dos marcan falta, tres limpian la celda
                 </p>
 
+                {(() => {
+                  const pendientes = colaboradores.flatMap((c) => DIAS.map((_, i) => ({ id: c.id, i, r: qrDe(c.id, i) }))).filter((x) => pendienteQR(x.r));
+                  return (
+                    <AvisoPendientesQR
+                      pendientes={pendientes.length}
+                      nipGeneral={NIP_GENERAL_QR}
+                      onConfirmarTodos={() => {
+                        if (window.confirm(`Se confirmarán ${pendientes.length} día(s) marcados por QR: quedan como "Asistió" con su entrada y salida.\n\n¿Continuar?`)) confirmarQR(pendientes);
+                      }}
+                    />
+                  );
+                })()}
+
                 {colaboradores.length === 0 ? (
                   <div
                     style={{
@@ -1141,6 +1166,17 @@ function Asistencias() {
                                 )}
                                 <br />
                                 <small style={{ color: "#999" }}>{c.puesto}</small>
+                                {(c.esOperador === true || /operador/i.test(c.puesto || "")) && !c.baja && (
+                                  <>
+                                    <br />
+                                    <EtiquetaUsuarioQR
+                                      c={c}
+                                      nipPropio={conNipPropio.includes(c.id)}
+                                      nipGeneral={NIP_GENERAL_QR}
+                                      onClick={() => setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: true, usuarioQR: c.usuarioQR || sugerirUsuario(c.nombre) })}
+                                    />
+                                  </>
+                                )}
                                 <br />
                                 <button
                                   onClick={() => toggleBaja(c.id)}
@@ -1179,7 +1215,7 @@ function Asistencias() {
 
                               {DIAS.map((_, i) => {
                                 const dia = obtenerDia(c.id, i);
-                                const qr = registrosQR?.[claveSemana]?.[c.id]?.[i];
+                                const qr = qrDe(c.id, i);
                                 const extras = extrasDelDia(dia, i);
                                 const descanso = i === DIA_DESCANSO;
                                 const esHoy = esMismoDia(fechasSemana[i], hoy);
@@ -1231,15 +1267,11 @@ function Asistencias() {
                                       </button>
                                     </div>
 
-                                    {qr && (qr.entrada || qr.salida) && (
-                                      <button
-                                        onClick={() => setPestana("qr")}
-                                        title="Marcó por QR · ver en la pestaña Por QR"
-                                        style={{ border: "none", background: "transparent", cursor: "pointer", fontSize: "10px", fontWeight: 800, color: "#1565c0", marginTop: "2px", letterSpacing: 0.3, padding: 0 }}
-                                      >
-                                        QR {qr.entrada || "—"}–{qr.salida || "—"}
-                                      </button>
-                                    )}
+                                    <CeldaQR
+                                      r={qr}
+                                      onAbrir={() => setDetalleQR({ c, i })}
+                                      onConfirmar={() => confirmarQR([{ id: c.id, i, r: qr }])}
+                                    />
 
                                     {extras > 0 && (
                                       <div
@@ -1305,6 +1337,20 @@ function Asistencias() {
         </div>
 
       </div>
+
+      {detalleQR && qrDe(detalleQR.c.id, detalleQR.i) && (
+        <DetalleQR
+          key={detalleQR.c.id + "-" + detalleQR.i}
+          c={detalleQR.c}
+          i={detalleQR.i}
+          fecha={formatoCorto(fechasSemana[detalleQR.i])}
+          r={qrDe(detalleQR.c.id, detalleQR.i)}
+          manual={obtenerDia(detalleQR.c.id, detalleQR.i)}
+          onConfirmar={(horas) => { confirmarQR([{ id: detalleQR.c.id, i: detalleQR.i, r: horas }]); setDetalleQR(null); }}
+          onBorrar={() => borrarQR(detalleQR.c, detalleQR.i)}
+          onCerrar={() => setDetalleQR(null)}
+        />
+      )}
 
       {/* OBSERVACIONES DEL EMPLEADO (SEMANA) */}
       {editando && (
