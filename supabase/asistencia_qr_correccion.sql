@@ -156,3 +156,6 @@ revoke all on function public.marcar_asistencia_qr(text, text, text, text, text)
 grant execute on function public.marcar_asistencia_qr(text, text, text, text, text) to anon, authenticated;
 revoke all on function public.corregir_asistencia_qr(text, text, text, text, text) from public;
 grant execute on function public.corregir_asistencia_qr(text, text, text, text, text) to anon, authenticated;
+
+-- que la API vea las funciones nuevas de inmediato
+notify pgrst, 'reload schema';
