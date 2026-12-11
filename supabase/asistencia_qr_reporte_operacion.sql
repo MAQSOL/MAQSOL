@@ -14,7 +14,7 @@
 --  * Servicio mecánico en campo: falla reportada y solución adaptada.
 --  * Refacciones y materiales utilizados, trabajos realizados y observaciones.
 --  * Firmas del operador, del supervisor de la obra y del cliente.
---  * Folio digital (QR-00001, QR-00002…).
+--  * Folio consecutivo 001, 002… (si un administrador borra el último, se reutiliza).
 -- Las fotos y firmas van comprimidas en su propia tabla (reporte_qr_archivos); solo se
 -- escriben con la función, y solo usuarios con sesión las pueden ver.
 -- ============================================================
@@ -41,7 +41,22 @@ alter table public.reporte_qr_archivos enable row level security;
 drop policy if exists "reporte_qr_archivos_select_auth" on public.reporte_qr_archivos;
 create policy "reporte_qr_archivos_select_auth" on public.reporte_qr_archivos for select using (auth.uid() is not null);
 
-create sequence if not exists public.reporte_operacion_folio;
+-- folio consecutivo 001, 002…: el siguiente después del más alto que existe.
+-- Si un administrador borra el último reporte, ese número se vuelve a usar.
+create or replace function public.qr_siguiente_folio()
+returns text language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  perform pg_advisory_xact_lock(hashtext('maqsol_reporte_operacion_folio')); -- dos a la vez no sacan el mismo
+  select coalesce(max(nullif(regexp_replace(coalesce(d.value->'reporte'->>'folio', ''), '[^0-9]', '', 'g'), '')::int), 0) + 1 into n
+    from public.asistencias_qr a
+    cross join lateral jsonb_each(case when jsonb_typeof(a.data) = 'object' then a.data else '{}'::jsonb end) c
+    cross join lateral jsonb_each(case when jsonb_typeof(c.value) = 'object' then c.value else '{}'::jsonb end) d
+   where jsonb_typeof(d.value) = 'object';
+  return case when n < 1000 then lpad(n::text, 3, '0') else n::text end;
+end;
+$$;
+revoke all on function public.qr_siguiente_folio() from public;
 
 -- aviso automático por WhatsApp: aquí no hace nada; reporte_whatsapp_auto.sql lo activa
 do $$ begin
@@ -104,6 +119,13 @@ begin
                     where v_serie <> '' and upper(trim(a.data->>'serie')) = upper(trim(v_serie))
                       and coalesce(a.data->>'finalizado', 'false') <> 'true'
                     order by a.data->>'fechaInicio' desc nulls last limit 1),
+    -- obra y máquina que le asignó la oficina (Asistencias → Reportes de operador)
+    'asignacion', (select case when jsonb_typeof(c.data->'asignacionQR') = 'object' then
+                     (c.data->'asignacionQR') || coalesce((select jsonb_build_object('equipoTipo', coalesce(e.data->>'tipo', ''), 'marca', coalesce(e.data->>'marca', ''),
+                                                                    'modelo', coalesce(e.data->>'modelo', ''), 'serie', coalesce(e.data->>'serie', ''))
+                                                             from public.equipos_internos e where e.id = c.data->'asignacionQR'->>'equipoId'), '{}'::jsonb)
+                   end
+                     from public.colaboradores c where c.id = v_colaborador),
     -- fotos y firmas que ya subió hoy
     'archivos', coalesce((select jsonb_object_agg(data->>'tipo', data->>'contenido') from public.reporte_qr_archivos
                           where data->>'colaborador' = v_colaborador and data->>'fecha' = to_char(v_fecha, 'YYYY-MM-DD')), '{}'::jsonb),
@@ -161,6 +183,7 @@ declare
   v_servicio boolean := coalesce(p->>'servicioMecanico', '') = 'true';
   v_falla text := public.qr_txt_largo(p, 'fallaReportada', 600);
   v_solucion text := public.qr_txt_largo(p, 'solucion', 600);
+  v_realizo text := public.qr_txt(p, 'realizoServicio', 120);
   -- lo demás
   v_refacciones text := public.qr_txt_largo(p, 'refacciones', 1000);
   v_trabajos text := public.qr_txt_largo(p, 'trabajos', 1500);
@@ -175,6 +198,7 @@ declare
   v_tipos text[];
   v_folio text;
   v_nuevo boolean;
+  v_asig jsonb;
   v_reporte jsonb;
   v_did text;
   v_prev jsonb;
@@ -189,6 +213,19 @@ begin
   if v_err is not null then
     return jsonb_build_object('ok', false, 'error', v_err);
   end if;
+
+  -- lo que le asignó la oficina manda: su máquina y los datos de la obra
+  select case when jsonb_typeof(data->'asignacionQR') = 'object' then data->'asignacionQR' else '{}'::jsonb end
+    into v_asig from public.colaboradores where id = p_colaborador;
+  v_asig := coalesce(v_asig, '{}'::jsonb);
+  if coalesce(v_asig->>'equipoId', '') <> '' and exists (select 1 from public.equipos_internos where id = v_asig->>'equipoId') then
+    select id, data into v_eq from public.equipos_internos where id = v_asig->>'equipoId';
+  end if;
+  if coalesce(v_asig->>'cliente', '') <> '' then v_cliente := public.qr_txt(v_asig, 'cliente', 120); end if;
+  if coalesce(v_asig->>'contacto', '') <> '' then v_contacto := public.qr_txt(v_asig, 'contacto', 120); end if;
+  if coalesce(v_asig->>'obra', '') <> '' then v_obra := public.qr_txt(v_asig, 'obra', 150); end if;
+  if coalesce(v_asig->>'ubicacion', '') <> '' then v_ubicacion := public.qr_txt(v_asig, 'ubicacion', 200); end if;
+  if coalesce(v_asig->>'supervisor', '') <> '' then v_supervisor := public.qr_txt(v_asig, 'supervisor', 120); end if;
 
   -- revisar lo que mandó
   if not (public.qr_hora_ok(v_inicio) and public.qr_hora_ok(v_com_ini) and public.qr_hora_ok(v_com_fin)
@@ -218,7 +255,7 @@ begin
     return jsonb_build_object('ok', false, 'error', 'Pon cuántas horas estuvo fuera de servicio.');
   end if;
   if v_causa not in ('', 'falla', 'internos', 'admon') then v_causa := ''; end if;
-  if not v_servicio then v_falla := ''; v_solucion := ''; end if;
+  if not v_servicio then v_falla := ''; v_solucion := ''; v_realizo := ''; end if;
   if v_diesel then
     if v_litros is null or v_litros = '' or v_litros::numeric <= 0 then
       return jsonb_build_object('ok', false, 'error', 'Pon cuántos litros de diésel se cargaron (hasta 3000).');
@@ -274,7 +311,7 @@ begin
    where data->>'colaborador' = p_colaborador and data->>'fecha' = to_char(v_fecha, 'YYYY-MM-DD');
 
   v_nuevo := coalesce(v_reg->'reporte'->>'folio', '') = '';
-  v_folio := coalesce(nullif(v_reg->'reporte'->>'folio', ''), 'QR-' || lpad(nextval('public.reporte_operacion_folio')::text, 5, '0'));
+  v_folio := coalesce(nullif(v_reg->'reporte'->>'folio', ''), public.qr_siguiente_folio());
   v_nombre := (select data->>'nombre' from public.colaboradores where id = p_colaborador);
   v_maquina := trim(concat_ws(' ', v_eq.data->>'tipo', v_eq.data->>'marca', v_eq.data->>'modelo'));
   v_reporte := jsonb_build_object(
@@ -286,7 +323,7 @@ begin
     'horometroInicial', v_horo_ini, 'horometroFinal', v_horo_fin,
     'diesel', v_diesel, 'litros', v_litros, 'fechaDiesel', v_fecha_d, 'horaDiesel', v_hora_d,
     'horometroDiesel', v_horo_d, 'cargoDiesel', v_cargo,
-    'servicioMecanico', v_servicio, 'fallaReportada', v_falla, 'solucion', v_solucion,
+    'servicioMecanico', v_servicio, 'fallaReportada', v_falla, 'solucion', v_solucion, 'realizoServicio', v_realizo,
     'refacciones', v_refacciones, 'trabajos', v_trabajos, 'observaciones', v_obs,
     'encargado', v_supervisor, 'nombreCliente', v_nombre_cliente,
     'archivos', to_jsonb(v_tipos),

@@ -3,7 +3,7 @@ import { supabase } from "../supabaseClient";
 import FirmaEnLinea from "../components/FirmaEnLinea";
 import { tarjeta, etiqueta, campo, botonGrande } from "../utils/estilosQR";
 import { fotoComprimida } from "../utils/fotoComprimida";
-import { CAUSAS_FUERA, textoWhatsAppReporte } from "../utils/reporteOperacion";
+import { CAUSAS_FUERA, compartirReporteOperacionPdf, reporteOperacionPdf, descargarArchivo } from "../utils/reporteOperacion";
 import { enlaceWhatsApp } from "../utils/contactoMaqsol";
 
 /*
@@ -19,7 +19,7 @@ const REPORTE_VACIO = {
   fueraServicio: false, horasFuera: "", causaFuera: "", motivoFuera: "",
   horometroInicial: "", horometroFinal: "",
   diesel: false, litros: "", fechaDiesel: "", horaDiesel: "", horometroDiesel: "", cargoDiesel: "",
-  servicioMecanico: false, fallaReportada: "", solucion: "",
+  servicioMecanico: false, fallaReportada: "", solucion: "", realizoServicio: "",
   refacciones: "", trabajos: "", observaciones: "", encargado: "", nombreCliente: ""
 };
 // horario normal de comida: el operador solo confirma; si fue otro, lo captura
@@ -103,10 +103,16 @@ function FotoHorometro({ valor, onCambio, deshabilitado }) {
   );
 }
 
-export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
+export default function ReporteOperacionQR({ token, sesion, eq: eqQR, onGuardado }) {
+  // lo que asignó la oficina (obra y máquina) manda sobre lo demás
+  const asig = sesion.asignacion || {};
+  const asignado = (k) => !!asig[k];
+  const eq = asig.equipoId ? { tipo: asig.equipoTipo, marca: asig.marca, modelo: asig.modelo, serie: asig.serie } : eqQR;
   const [rep, setRep] = useState(() => {
-    if (sesion.reporte) return { ...REPORTE_VACIO, ...sesion.reporte };
-    // nuevo: se llena con la renta activa del equipo, lo último de este celular y lo que marcó al entrar
+    const fijo = { cliente: asig.cliente, contacto: asig.contacto, obra: asig.obra, ubicacion: asig.ubicacion, encargado: asig.supervisor };
+    const soloAsignado = Object.fromEntries(Object.entries(fijo).filter(([, v]) => v));
+    if (sesion.reporte) return { ...REPORTE_VACIO, ...sesion.reporte, ...soloAsignado };
+    // nuevo: se llena con lo asignado, la renta activa del equipo, lo último de este celular y lo que marcó al entrar
     const renta = sesion.obraActual || {};
     const local = leerObra(token);
     const de = (k, alterno = "") => renta[k] || local[k] || alterno;
@@ -114,6 +120,7 @@ export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
       ...REPORTE_VACIO,
       cliente: de("cliente"), contacto: de("contacto"), obra: de("obra"), ubicacion: de("ubicacion"),
       encargado: renta.supervisor || local.encargado || "",
+      ...soloAsignado,
       inicioTrabajos: sesion.entrada || "", finJornada: sesion.salida || "",
       horometroInicial: sesion.horoEntrada || "", horometroFinal: sesion.horoSalida || ""
     };
@@ -141,6 +148,10 @@ export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
   }
   const [enviando, setEnviando] = useState(false);
   const [res, setRes] = useState(null);
+  const [firmasPendientes, setFirmasPendientes] = useState({}); // firmas con trazos sin "Guardar firma"
+  const [pdfOcupado, setPdfOcupado] = useState("");
+  const [aviso, setAviso] = useState("");
+  const pendiente = (k) => (v) => setFirmasPendientes((p) => ({ ...p, [k]: v }));
   const set = (k, v) => { setRep((r) => ({ ...r, [k]: v })); setRes(null); };
   const setArch = (k, v) => { setArchivos((a) => ({ ...a, [k]: v })); setCambiosArch((c) => ({ ...c, [k]: v })); setRes(null); };
   const sugeridas = horasSugeridas(rep.inicioTrabajos || sesion.entrada, rep.finJornada || sesion.salida, rep.comidaInicio, rep.comidaFin);
@@ -152,6 +163,7 @@ export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
     e.preventDefault();
     setRes(null);
     if (comidaOk === null) return setRes({ ok: false, error: "Contesta si tu hora de comida fue de 1:00 a 2:00." });
+    if (Object.values(firmasPendientes).some(Boolean)) return setRes({ ok: false, error: "Hay una firma sin guardar: toca «Guardar firma» o bórrala." });
     if (rep.diesel && !rep.fechaDiesel) return setRes({ ok: false, error: "Pon la fecha de la carga de diésel." });
     setEnviando(true);
     const { data, error } = await supabase.rpc("guardar_reporte_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip, p_reporte: { ...rep, archivos: cambiosArch } });
@@ -163,6 +175,22 @@ export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
     guardarObra(token, data.reporte);
     onGuardado(data.reporte, archivos);
     setRes({ ok: true, hora: data.hora });
+  }
+
+  async function descargarPdf() {
+    setPdfOcupado("descargar"); setAviso("");
+    try { descargarArchivo(await reporteOperacionPdf(guardadoActual(), archivos)); }
+    catch { setAviso("No se pudo hacer el PDF. Intenta de nuevo."); }
+    setPdfOcupado("");
+  }
+  async function enviarPdf() {
+    setPdfOcupado("enviar"); setAviso("");
+    try {
+      const r = guardadoActual();
+      const como = await compartirReporteOperacionPdf(r, archivos, { enlaceWhatsApp: enlaceWhatsApp(`Les mando mi reporte de operación ${r.folio} del ${r.fecha} (${r.operador}). Va el PDF adjunto.`) });
+      if (como === "descargado") setAviso("Se descargó el PDF y se abrió WhatsApp: adjúntalo en el chat con el clip 📎.");
+    } catch { setAviso("No se pudo hacer el PDF. Intenta de nuevo."); }
+    setPdfOcupado("");
   }
 
   if (!sesion.entrada) {
@@ -178,10 +206,14 @@ export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
   const area = (k, max, ph, alto = 80) => (
     <textarea style={{ ...campo, minHeight: alto, resize: "vertical", fontFamily: "inherit" }} maxLength={max} placeholder={ph} value={rep[k]} onChange={(e) => set(k, e.target.value)} />
   );
-  const texto = (k, max, ph = "") => <input style={{ ...campo, marginTop: 4 }} maxLength={max} placeholder={ph} value={rep[k]} onChange={(e) => set(k, e.target.value)} />;
+  const texto = (k, max, ph = "", fijo = false) => (
+    <input style={{ ...campo, marginTop: 4, ...(fijo ? { background: "#f5f5f5", color: "#333" } : {}) }} maxLength={max} placeholder={ph} value={rep[k]} readOnly={fijo} onChange={(e) => set(k, e.target.value)} />
+  );
+  const hayAsignacion = ["cliente", "contacto", "obra", "ubicacion", "supervisor", "equipoId"].some(asignado);
   const numero = (k, ph = "") => <input style={{ ...campo, marginTop: 4 }} inputMode="decimal" placeholder={ph} value={rep[k]} onChange={(e) => set(k, soloNumero(e.target.value))} />;
   const hora = (k) => <input type="time" style={{ ...campo, marginTop: 4 }} value={rep[k]} onChange={(e) => set(k, e.target.value)} />;
   const guardado = sesion.reporte;
+  const guardadoActual = () => ({ ...guardado, operador: guardado.operador || sesion.nombre });
 
   return (
     <form onSubmit={guardar} style={tarjeta}>
@@ -194,21 +226,26 @@ export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
         </div>
         <div style={{ textAlign: "right" }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: "#888", letterSpacing: 1 }}>FOLIO</div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: "#c62828", fontVariantNumeric: "tabular-nums" }}>{guardado?.folio || "—"}</div>
+          {guardado?.folio ? (
+            <div style={{ fontSize: 26, fontWeight: 900, color: "#c62828", fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>{guardado.folio}</div>
+          ) : (
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#999", maxWidth: 120 }}>Se asigna al guardar</div>
+          )}
           {guardado?.guardadoEn && <div style={{ fontSize: 12, fontWeight: 700, color: "#1f8b4c" }}>Guardado a las {guardado.guardadoEn}</div>}
         </div>
       </div>
 
       <fieldset disabled={bloqueado || enviando} style={{ border: "none", padding: 0, margin: 0, minWidth: 0 }}>
         <Seccion>DATOS DE LA OBRA</Seccion>
+        {hayAsignacion && <div style={{ fontSize: 12.5, color: "#1565c0", fontWeight: 700, marginTop: 10 }}>La oficina te asignó esta obra{asignado("equipoId") ? " y esta máquina" : ""}. Si algo está mal, avisa a la oficina.</div>}
         <Pregunta>
           <div style={dos}>
-            <Campo texto="CLIENTE">{texto("cliente", 120)}</Campo>
-            <Campo texto="CONTACTO">{texto("contacto", 120)}</Campo>
-            <Campo texto="OBRA">{texto("obra", 150)}</Campo>
+            <Campo texto="CLIENTE">{texto("cliente", 120, "", asignado("cliente"))}</Campo>
+            <Campo texto="CONTACTO">{texto("contacto", 120, "", asignado("contacto"))}</Campo>
+            <Campo texto="OBRA">{texto("obra", 150, "", asignado("obra"))}</Campo>
             <Campo texto="FECHA"><input style={{ ...campo, marginTop: 4, background: "#f5f5f5" }} value={sesion.fecha} readOnly /></Campo>
           </div>
-          <div style={{ marginTop: 10 }}><Campo texto="UBICACIÓN DE LA OBRA">{texto("ubicacion", 200)}</Campo></div>
+          <div style={{ marginTop: 10 }}><Campo texto="UBICACIÓN DE LA OBRA">{texto("ubicacion", 200, "", asignado("ubicacion"))}</Campo></div>
         </Pregunta>
 
         <Seccion>DATOS DE LA MÁQUINA</Seccion>
@@ -310,6 +347,7 @@ export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
             <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
               <Campo texto="FALLA REPORTADA">{area("fallaReportada", 600, "¿Qué falló?", 64)}</Campo>
               <Campo texto="SOLUCIÓN ADAPTADA">{area("solucion", 600, "¿Qué se hizo?", 64)}</Campo>
+              <Campo texto="¿QUIÉN LO HIZO?">{texto("realizoServicio", 120, "Nombre del mecánico o técnico")}</Campo>
             </div>
           )}
         </Pregunta>
@@ -325,15 +363,15 @@ export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
 
         <Seccion>FIRMAS</Seccion>
         <Pregunta titulo={"Operador · " + sesion.nombre}>
-          <FirmaEnLinea valor={archivos.firmaOperador} onCambio={(v) => setArch("firmaOperador", v)} deshabilitado={bloqueado} />
+          <FirmaEnLinea valor={archivos.firmaOperador} onCambio={(v) => setArch("firmaOperador", v)} onPendiente={pendiente("firmaOperador")} deshabilitado={bloqueado} />
         </Pregunta>
         <Pregunta titulo="Supervisor de la obra (cliente)">
-          {texto("encargado", 120, "Nombre del supervisor")}
-          <div style={{ marginTop: 10 }}><FirmaEnLinea valor={archivos.firmaSupervisor} onCambio={(v) => setArch("firmaSupervisor", v)} deshabilitado={bloqueado} /></div>
+          {texto("encargado", 120, "Nombre del supervisor", asignado("supervisor"))}
+          <div style={{ marginTop: 10 }}><FirmaEnLinea valor={archivos.firmaSupervisor} onCambio={(v) => setArch("firmaSupervisor", v)} onPendiente={pendiente("firmaSupervisor")} deshabilitado={bloqueado} /></div>
         </Pregunta>
         <Pregunta titulo="Cliente o su representante">
           {texto("nombreCliente", 120, "Nombre")}
-          <div style={{ marginTop: 10 }}><FirmaEnLinea valor={archivos.firmaCliente} onCambio={(v) => setArch("firmaCliente", v)} deshabilitado={bloqueado} /></div>
+          <div style={{ marginTop: 10 }}><FirmaEnLinea valor={archivos.firmaCliente} onCambio={(v) => setArch("firmaCliente", v)} onPendiente={pendiente("firmaCliente")} deshabilitado={bloqueado} /></div>
           <p style={{ fontSize: 11, color: "#888", lineHeight: 1.45, margin: "10px 0 0" }}>
             Bajo protesta de decir la verdad, manifestamos que los trabajos realizados conforme al contrato establecido u orden de compra y no teniendo nada que reclamar, nos comprometemos a pagar el importe convenido a Maquinaria Soporte y Logística SA de CV por los trabajos que se reciben de conformidad y apegados a dicho contrato u orden de compra.
           </p>
@@ -353,12 +391,20 @@ export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
       ))}
 
       {guardado && (
-        <a href={enlaceWhatsApp(textoWhatsAppReporte(guardado))} target="_blank" rel="noopener noreferrer"
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, marginTop: 12, padding: "15px 16px", background: "#25d366", color: "#fff", fontWeight: 800, fontSize: 16, textDecoration: "none" }}>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.12c-.25.69-1.43 1.32-1.99 1.4-.51.08-1.15.11-1.86-.12-.43-.14-.98-.32-1.69-.62-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.37.79-.37h.57c.18.01.43-.07.67.51.25.59.84 2.05.91 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.38 1.47.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.35.07.12.07.71-.18 1.4z" /></svg>
-          Enviar reporte a la oficina por WhatsApp
-        </a>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginTop: 12 }}>
+          <button type="button" disabled={!!pdfOcupado} onClick={descargarPdf}
+            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, padding: "15px 16px", background: "#fff", color: "#111", border: "2px solid #111", borderRadius: 0, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", opacity: pdfOcupado ? 0.6 : 1 }}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
+            {pdfOcupado === "descargar" ? "Preparando PDF…" : "Descargar PDF"}
+          </button>
+          <button type="button" disabled={!!pdfOcupado} onClick={enviarPdf}
+            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, padding: "15px 16px", background: "#25d366", color: "#fff", border: "2px solid #25d366", borderRadius: 0, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", opacity: pdfOcupado ? 0.6 : 1 }}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.12c-.25.69-1.43 1.32-1.99 1.4-.51.08-1.15.11-1.86-.12-.43-.14-.98-.32-1.69-.62-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.37.79-.37h.57c.18.01.43-.07.67.51.25.59.84 2.05.91 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.38 1.47.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.35.07.12.07.71-.18 1.4z" /></svg>
+            {pdfOcupado === "enviar" ? "Preparando PDF…" : "Enviar PDF por WhatsApp"}
+          </button>
+        </div>
       )}
+      {aviso && <div style={{ marginTop: 10, fontSize: 13.5, color: "#555", lineHeight: 1.45 }}>{aviso}</div>}
     </form>
   );
 }

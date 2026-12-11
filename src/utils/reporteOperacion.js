@@ -1,6 +1,6 @@
 // Reporte de Operación del operador (el mismo formato de la hoja en papel):
 // texto para WhatsApp y formato para imprimir / guardar en PDF.
-import { abrirDocPDF, encabezadoDoc, pieDoc, esc, EMPRESA } from "./pdfFormato";
+import { abrirDocPDF, encabezadoDoc, pieDoc, esc, EMPRESA, cssDoc, htmlAPdfBlob } from "./pdfFormato";
 
 export const CAUSAS_FUERA = { falla: "Falla mecánica", internos: "Problemas internos", admon: "Problemas admón." };
 
@@ -20,7 +20,7 @@ export function textoWhatsAppReporte(r) {
   if (r.fueraServicio) l.push(`*Fuera de servicio:* ${horas(r.horasFuera)}${r.causaFuera ? " · " + CAUSAS_FUERA[r.causaFuera] : ""}${r.motivoFuera ? " · " + r.motivoFuera : ""}`);
   l.push(`Horómetro: ${r.horometroInicial || "—"} → ${r.horometroFinal || "—"}`);
   if (r.diesel) l.push(`*Diésel:* ${r.litros} L · ${fechaCorta(r.fechaDiesel)}${r.horaDiesel ? " " + r.horaDiesel : ""}${r.horometroDiesel ? " · horómetro " + r.horometroDiesel : ""} · cargó ${r.cargoDiesel}`);
-  if (r.servicioMecanico) l.push(`*Servicio mecánico:* ${r.fallaReportada || "—"} → ${r.solucion || "—"}`);
+  if (r.servicioMecanico) l.push(`*Servicio mecánico:* ${r.fallaReportada || "—"} → ${r.solucion || "—"}${r.realizoServicio ? " · lo hizo " + r.realizoServicio : ""}`);
   if (r.refacciones) l.push(`Refacciones: ${r.refacciones}`);
   if (r.trabajos) l.push(`Trabajos: ${r.trabajos}`);
   if (r.observaciones) l.push(`Observaciones: ${r.observaciones}`);
@@ -28,8 +28,8 @@ export function textoWhatsAppReporte(r) {
   return l.join("\n");
 }
 
-// Hoja "Reporte de Operación" para imprimir (con fotos del horómetro y firmas si las hay)
-export function imprimirReporteOperacion(r, archivos = {}) {
+// Hoja "Reporte de Operación" (con fotos del horómetro y firmas si las hay)
+function hojaReporte(r, archivos = {}) {
   const v = (x) => esc(x || "");
   const celda = (etq, valor, span = 1) => `<td class="e">${etq}</td><td colspan="${span}">${valor || "&nbsp;"}</td>`;
   const barra = (t) => `<tr><th colspan="6" class="barra">${t}</th></tr>`;
@@ -55,6 +55,7 @@ export function imprimirReporteOperacion(r, archivos = {}) {
       ${barra("SERVICIO MECÁNICO EN CAMPO")}
       <tr>${celda("FALLA REPORTADA", r.servicioMecanico ? v(r.fallaReportada) : "Sin servicio", 5)}</tr>
       <tr>${celda("SOLUCIÓN ADAPTADA", r.servicioMecanico ? v(r.solucion) : "—", 5)}</tr>
+      ${r.servicioMecanico ? `<tr>${celda("LO HIZO", v(r.realizoServicio), 5)}</tr>` : ""}
       ${barra("REFACCIONES Y MATERIALES UTILIZADOS")}
       <tr><td colspan="6" class="alto">${v(r.refacciones)}</td></tr>
       <tr>${celda("HORÓMETRO INICIAL", v(r.horometroInicial))}${celda("HORÓMETRO FINAL", v(r.horometroFinal))}${celda("TIEMPO EXTRA TRABAJADO", v(horas(r.tiempoExtra)))}</tr>
@@ -90,5 +91,48 @@ export function imprimirReporteOperacion(r, archivos = {}) {
     .firma .nom{font-size:10.5px;font-weight:700;border-top:1px solid #999;padding-top:3px;min-height:14px}
     .firma .etq{font-size:8.5px;color:#555;letter-spacing:.3px;text-transform:uppercase}`;
 
-  abrirDocPDF({ nombre: `Reporte de operación ${r.folio || ""} ${r.operador || ""}`.trim(), cuerpo, css });
+  return { nombre: `Reporte de operación ${r.folio || ""} ${r.operador || ""}`.trim(), cuerpo, css };
+}
+
+// abrir para imprimir / guardar como PDF desde el navegador
+export function imprimirReporteOperacion(r, archivos = {}) {
+  abrirDocPDF(hojaReporte(r, archivos));
+}
+
+// el PDF ya hecho (archivo), sin abrir nada
+export async function reporteOperacionPdf(r, archivos = {}) {
+  const { nombre, cuerpo, css } = hojaReporte(r, archivos);
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(nombre)}</title><style>${cssDoc({ extra: css })}</style></head><body>${cuerpo}</body></html>`;
+  const blob = await htmlAPdfBlob(html);
+  const archivo = (`Reporte de operacion ${r.folio || ""} ${r.operador || ""}`.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w .-]/g, "") || "Reporte de operacion") + ".pdf";
+  return new File([blob], archivo, { type: "application/pdf" });
+}
+
+export function descargarArchivo(archivo) {
+  const url = URL.createObjectURL(archivo);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = archivo.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// Mandar el PDF por WhatsApp: en el celular abre "Compartir" con el PDF adjunto (se escoge WhatsApp
+// y el contacto). Si el navegador no puede compartir archivos, lo descarga y abre WhatsApp con un aviso.
+// Devuelve "compartido" | "cancelado" | "descargado".
+export async function compartirReporteOperacionPdf(r, archivos, { enlaceWhatsApp } = {}) {
+  const pdf = await reporteOperacionPdf(r, archivos);
+  if (navigator.canShare?.({ files: [pdf] })) {
+    try {
+      await navigator.share({ files: [pdf], title: `Reporte de operación ${r.folio || ""}`, text: `Reporte de operación ${r.folio || ""} · ${r.operador || ""} · ${r.fecha || ""}` });
+      return "compartido";
+    } catch (e) {
+      if (e?.name === "AbortError") return "cancelado";
+    }
+  }
+  descargarArchivo(pdf);
+  if (enlaceWhatsApp) window.open(enlaceWhatsApp, "_blank", "noopener");
+  return "descargado";
 }

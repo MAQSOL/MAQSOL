@@ -51,7 +51,8 @@ begin
     case when (r->>'diesel') = 'true' then '*Diésel:* ' || coalesce(r->>'litros', '') || ' L'
          || case when coalesce(r->>'horometroDiesel', '') <> '' then ' · horómetro ' || (r->>'horometroDiesel') else '' end
          || ' · cargó ' || coalesce(r->>'cargoDiesel', '') end,
-    case when (r->>'servicioMecanico') = 'true' then '*Servicio mecánico:* ' || coalesce(r->>'fallaReportada', '') || ' → ' || coalesce(r->>'solucion', '') end,
+    case when (r->>'servicioMecanico') = 'true' then '*Servicio mecánico:* ' || coalesce(r->>'fallaReportada', '') || ' → ' || coalesce(r->>'solucion', '')
+         || case when coalesce(r->>'realizoServicio', '') <> '' then ' · lo hizo ' || (r->>'realizoServicio') else '' end end,
     case when coalesce(r->>'trabajos', '') <> '' then 'Trabajos: ' || left(r->>'trabajos', 300) end,
     case when coalesce(r->>'observaciones', '') <> '' then 'Observaciones: ' || left(r->>'observaciones', 300) end,
     'Fotos y firmas: ' || coalesce((select string_agg(case x when 'fotoHoroInicial' then 'foto horómetro inicial' when 'fotoHoroFinal' then 'foto horómetro final'

@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DIAS } from "../../utils/semanas";
 import { tieneQR, pendienteQR, pideCorreccion, puedeEntrarQR } from "../../utils/operadoresQR";
 import { IconoCandado } from "../../components/Icons";
 import { supabase } from "../../supabaseClient";
-import { CAUSAS_FUERA, imprimirReporteOperacion, textoWhatsAppReporte } from "../../utils/reporteOperacion";
+import { CAUSAS_FUERA, imprimirReporteOperacion, reporteOperacionPdf, descargarArchivo, compartirReporteOperacionPdf } from "../../utils/reporteOperacion";
 
 /*
  * Asistencia por QR dentro de la pestaña Semanal.
@@ -150,18 +150,26 @@ const textoMarca = (mk) => {
 const NOMBRES_ARCHIVO = { fotoHoroInicial: "Horómetro inicial", fotoHoroFinal: "Horómetro final", firmaOperador: "Firma del operador", firmaSupervisor: "Firma del supervisor", firmaCliente: "Firma del cliente" };
 
 // Reporte de Operación que llenó el operador (con fotos del horómetro y firmas)
-function ReporteDelDia({ rep, colaboradorId }) {
+export function ReporteDelDia({ rep, colaboradorId }) {
   const [archivos, setArchivos] = useState(null); // null = cargando
   const [grande, setGrande] = useState("");
+  const [pdfOcupado, setPdfOcupado] = useState("");
+  const conPdf = async (que, fn) => { setPdfOcupado(que); try { await fn(await reporteOperacionPdf(rep, archivos || {})); } catch { alert("No se pudo hacer el PDF. Intenta de nuevo."); } setPdfOcupado(""); };
   const clave = rep ? colaboradorId + "|" + rep.fecha + "|" + (rep.archivos || []).join(",") + "|" + rep.guardadoEn : "";
   const [cargado, setCargado] = useState("");
   if (rep && clave !== cargado) {
     setCargado(clave);
     setArchivos(null);
-    const iso = (rep.fecha || "").split("/").reverse().join("-");
-    supabase.from("reporte_qr_archivos").select("data").eq("data->>colaborador", colaboradorId).eq("data->>fecha", iso)
-      .then(({ data }) => setArchivos(Object.fromEntries((data || []).map((x) => [x.data.tipo, x.data.contenido]))));
   }
+  const fechaRep = rep?.fecha || "";
+  useEffect(() => {
+    if (!clave) return;
+    let vivo = true;
+    const iso = fechaRep.split("/").reverse().join("-");
+    supabase.from("reporte_qr_archivos").select("data").eq("data->>colaborador", colaboradorId).eq("data->>fecha", iso)
+      .then(({ data }) => { if (vivo) setArchivos(Object.fromEntries((data || []).map((x) => [x.data.tipo, x.data.contenido]))); });
+    return () => { vivo = false; };
+  }, [clave, colaboradorId, fechaRep]);
   if (!rep) return <div style={{ fontSize: 12.5, color: "#999", marginBottom: 16 }}>El operador todavía no llena su reporte de operación.</div>;
 
   const fechaC = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
@@ -176,7 +184,7 @@ function ReporteDelDia({ rep, colaboradorId }) {
     ["Fuera de servicio", rep.fueraServicio ? <b style={{ color: ROJO }}>{h(rep.horasFuera)}{rep.causaFuera ? " · " + CAUSAS_FUERA[rep.causaFuera] : ""}{rep.motivoFuera ? " · " + rep.motivoFuera : ""}</b> : "No"],
     ["Horómetro", `${rep.horometroInicial || "—"} → ${rep.horometroFinal || "—"}`],
     ["Diésel", rep.diesel ? <b style={{ color: "#8a4b00" }}>{rep.litros} L · {fechaC(rep.fechaDiesel)}{rep.horaDiesel ? " " + rep.horaDiesel : ""}{rep.horometroDiesel ? " · horómetro " + rep.horometroDiesel : ""} · cargó {rep.cargoDiesel}</b> : "No"],
-    ["Servicio mecánico", rep.servicioMecanico ? <span><b>Falla:</b> {rep.fallaReportada || "—"}<br /><b>Solución:</b> {rep.solucion || "—"}</span> : "No"],
+    ["Servicio mecánico", rep.servicioMecanico ? <span><b>Falla:</b> {rep.fallaReportada || "—"}<br /><b>Solución:</b> {rep.solucion || "—"}{rep.realizoServicio ? <><br /><b>Lo hizo:</b> {rep.realizoServicio}</> : null}</span> : "No"],
     ["Refacciones", rep.refacciones || "—"],
     ["Trabajos realizados", rep.trabajos || "—"],
     ["Observaciones", rep.observaciones || "—"],
@@ -213,8 +221,12 @@ function ReporteDelDia({ rep, colaboradorId }) {
           </div>
         )}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-          <button type="button" style={boton} disabled={archivos === null} onClick={() => imprimirReporteOperacion(rep, archivos || {})}>Imprimir / PDF</button>
-          <a style={{ ...boton, borderColor: "#1faa55", color: "#137a3c" }} href={"https://wa.me/?text=" + encodeURIComponent(textoWhatsAppReporte(rep))} target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
+          <button type="button" style={boton} disabled={archivos === null || !!pdfOcupado} onClick={() => conPdf("descargar", async (pdf) => descargarArchivo(pdf))}>{pdfOcupado === "descargar" ? "Preparando…" : "Descargar PDF"}</button>
+          <button type="button" style={boton} disabled={archivos === null} onClick={() => imprimirReporteOperacion(rep, archivos || {})}>Imprimir</button>
+          <button type="button" style={{ ...boton, borderColor: "#1faa55", color: "#137a3c" }} disabled={archivos === null || !!pdfOcupado}
+            onClick={() => { setPdfOcupado("enviar"); compartirReporteOperacionPdf(rep, archivos || {}, { enlaceWhatsApp: "https://wa.me/?text=" + encodeURIComponent(`Reporte de operación ${rep.folio} · ${rep.operador} · ${rep.fecha} (PDF adjunto)`) }).catch(() => alert("No se pudo hacer el PDF. Intenta de nuevo.")).finally(() => setPdfOcupado("")); }}>
+            {pdfOcupado === "enviar" ? "Preparando…" : "Enviar PDF por WhatsApp"}
+          </button>
         </div>
       </div>
       {grande && (
@@ -262,7 +274,7 @@ export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar
             </label>
           ))}
         </div>
-        {!esAdmin && <div style={{ fontSize: 12, color: "#999", marginBottom: 12, display: "flex", alignItems: "center", gap: 6 }}><IconoCandado style={{ width: 14, height: 14, flex: "0 0 auto" }} /> Solo un administrador puede cambiar la hora que marcó el operador.</div>}
+        {!esAdmin && <div style={{ fontSize: 12, color: "#999", marginBottom: 12, display: "flex", alignItems: "center", gap: 6 }}><IconoCandado style={{ width: 14, height: 14, flex: "0 0 auto", color: "#c62828" }} /> Solo un administrador puede cambiar la hora que marcó el operador.</div>}
 
         <div style={{ fontSize: 12.5, color: "#666", margin: "8px 0 16px" }}>
           En la asistencia este día: <b>{manual.estado === "A" ? "Asistió" : manual.estado === "F" ? "Falta" : "sin marcar"}</b>

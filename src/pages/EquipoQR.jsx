@@ -333,7 +333,7 @@ function PanelOperador({ token, horometroActual, equipo, eq }) {
       return setRes(data);
     }
     try { localStorage.setItem("qr_usuario", u); } catch { /* sin almacenamiento */ }
-    setSesion({ id: data.id, nip, nombre: data.nombre, puesto: data.puesto || "", fecha: data.fecha, entrada: data.entrada, salida: data.salida, solicitud: data.solicitud || "", confirmado: !!data.confirmado, reporte: data.reporte || null, horoEntrada: data.horoEntrada || "", horoSalida: data.horoSalida || "", archivos: data.archivos || {}, obraActual: data.obraActual || null });
+    setSesion({ id: data.id, nip, nombre: data.nombre, puesto: data.puesto || "", fecha: data.fecha, entrada: data.entrada, salida: data.salida, solicitud: data.solicitud || "", confirmado: !!data.confirmado, reporte: data.reporte || null, horoEntrada: data.horoEntrada || "", horoSalida: data.horoSalida || "", archivos: data.archivos || {}, obraActual: data.obraActual || null, asignacion: data.asignacion || null });
     setNip("");
   }
 
@@ -421,7 +421,7 @@ function PanelOperador({ token, horometroActual, equipo, eq }) {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
           {[["entrada", "ENTRADA DE HOY"], ["salida", "SALIDA DE HOY"]].map(([k, t]) => (
             <div key={k} style={{ padding: "12px 14px", background: sesion[k] ? "#eaf7ef" : "#f6f6f6", borderLeft: "4px solid " + (sesion[k] ? "#1f8b4c" : "#ccc") }}>
-              <span style={{ ...etiqueta, display: "flex", alignItems: "center", gap: 6 }}>{t}{sesion[k] && <span title="Hora fija: ya no se puede cambiar" style={{ display: "inline-flex" }}><IconoCandado aria-label="Hora fija" style={{ width: 13, height: 13, strokeWidth: 2.4, color: "#1f8b4c" }} /></span>}</span>
+              <span style={{ ...etiqueta, display: "flex", alignItems: "center", gap: 6 }}>{t}{sesion[k] && <span title="Hora fija: ya no se puede cambiar" style={{ display: "inline-flex" }}><IconoCandado aria-label="Hora fija" style={{ width: 13, height: 13, strokeWidth: 2.4, color: "#c62828" }} /></span>}</span>
               <div style={{ fontSize: 22, fontWeight: 800, color: sesion[k] ? "#1b6e3d" : "#aaa" }}>{sesion[k] || "—"}</div>
             </div>
           ))}

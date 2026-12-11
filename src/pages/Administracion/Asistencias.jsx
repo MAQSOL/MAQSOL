@@ -20,6 +20,7 @@ import { IconoLapiz } from "../../components/Icons";
 import { useListaCompartida } from "../../hooks/useSharedTable";
 import EnviarCorreoModal from "../../components/EnviarCorreoModal";
 import { descargarAsistenciaPDF } from "../../utils/asistenciaPDF";
+import ReportesOperador from "./ReportesOperador";
 
 const VINO = "var(--acento)";
 const VERDE = "#2e7d32";
@@ -745,12 +746,14 @@ function Asistencias() {
 
           {/* PESTAÑAS */}
           <div className="panel" style={{ minHeight: 0, padding: "12px 20px", marginBottom: "-6px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             <div
               style={{
                 display: "flex",
                 gap: "10px",
                 justifyContent: "center",
-                flexWrap: "wrap"
+                flexWrap: "wrap",
+                flex: "1 1 auto"
               }}
             >
               <button style={tab(pestana === "semanal")} onClick={() => setPestana("semanal")}>
@@ -765,6 +768,16 @@ function Asistencias() {
               <button style={tab(pestana === "historial")} onClick={() => setPestana("historial")}>
                 Historial
               </button>
+            </div>
+            {/* en la esquina: los Reportes de Operación que llenan los operadores desde el QR */}
+            <div style={{ marginLeft: "auto" }}>
+              <button
+                style={{ ...tab(pestana === "reportes"), background: pestana === "reportes" ? "#f5f5f5" : VINO, color: pestana === "reportes" ? VINO : "#fff", padding: ".15rem 1.2rem", whiteSpace: "nowrap" }}
+                onClick={() => setPestana("reportes")}
+              >
+                Reportes de operador
+              </button>
+            </div>
             </div>
           </div>
 
@@ -789,6 +802,24 @@ function Asistencias() {
           )}
 
           {pestana === "externo" && <AsistenciaExterna />}
+
+          {pestana === "reportes" && (
+            <ReportesOperador
+              registrosQR={registrosQR}
+              esAdmin={esAdminReal}
+              onCambio={(semana, colab, dia, reporte) =>
+                setRegistrosQR((prev) => {
+                  const copia = JSON.parse(JSON.stringify(prev));
+                  const reg = copia?.[semana]?.[colab]?.[dia];
+                  if (reg) {
+                    if (reporte) reg.reporte = reporte;
+                    else delete reg.reporte;
+                  }
+                  return copia;
+                })
+              }
+            />
+          )}
 
           {pestana === "historial" && (
             <HistorialAsistencias
