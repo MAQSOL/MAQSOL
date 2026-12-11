@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../supabaseClient";
-import FirmaPad from "../components/FirmaPad";
+import FirmaEnLinea from "../components/FirmaEnLinea";
 import { tarjeta, etiqueta, campo, botonGrande } from "../utils/estilosQR";
 import { fotoComprimida } from "../utils/fotoComprimida";
 import { CAUSAS_FUERA, textoWhatsAppReporte } from "../utils/reporteOperacion";
@@ -325,15 +325,15 @@ export default function ReporteOperacionQR({ token, sesion, eq, onGuardado }) {
 
         <Seccion>FIRMAS</Seccion>
         <Pregunta titulo={"Operador · " + sesion.nombre}>
-          <FirmaPad valor={archivos.firmaOperador} onCambio={(v) => setArch("firmaOperador", v)} deshabilitado={bloqueado} />
+          <FirmaEnLinea valor={archivos.firmaOperador} onCambio={(v) => setArch("firmaOperador", v)} deshabilitado={bloqueado} />
         </Pregunta>
         <Pregunta titulo="Supervisor de la obra (cliente)">
           {texto("encargado", 120, "Nombre del supervisor")}
-          <div style={{ marginTop: 10 }}><FirmaPad valor={archivos.firmaSupervisor} onCambio={(v) => setArch("firmaSupervisor", v)} deshabilitado={bloqueado} /></div>
+          <div style={{ marginTop: 10 }}><FirmaEnLinea valor={archivos.firmaSupervisor} onCambio={(v) => setArch("firmaSupervisor", v)} deshabilitado={bloqueado} /></div>
         </Pregunta>
         <Pregunta titulo="Cliente o su representante">
           {texto("nombreCliente", 120, "Nombre")}
-          <div style={{ marginTop: 10 }}><FirmaPad valor={archivos.firmaCliente} onCambio={(v) => setArch("firmaCliente", v)} deshabilitado={bloqueado} /></div>
+          <div style={{ marginTop: 10 }}><FirmaEnLinea valor={archivos.firmaCliente} onCambio={(v) => setArch("firmaCliente", v)} deshabilitado={bloqueado} /></div>
           <p style={{ fontSize: 11, color: "#888", lineHeight: 1.45, margin: "10px 0 0" }}>
             Bajo protesta de decir la verdad, manifestamos que los trabajos realizados conforme al contrato establecido u orden de compra y no teniendo nada que reclamar, nos comprometemos a pagar el importe convenido a Maquinaria Soporte y Logística SA de CV por los trabajos que se reciben de conformidad y apegados a dicho contrato u orden de compra.
           </p>
