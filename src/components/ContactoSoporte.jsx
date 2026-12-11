@@ -4,14 +4,7 @@
  * MIT License, Copyright (c) Itskrish01 (itsKrish01)
  */
 import "../styles/contactoDock.css";
-
-const CONTACTO_MAQSOL = {
-  correo: "abalam@maqsol.com.mx",
-  whatsapp: "529982157262", // +52 998 215 7262
-  whatsappTexto: "998 215 7262",
-  web: "https://maqsol.com.mx",
-  webTexto: "maqsol.com.mx"
-};
+import { CONTACTO_MAQSOL, enlaceWhatsApp } from "../utils/contactoMaqsol";
 
 const IconoCorreo = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -39,7 +32,7 @@ export default function ContactoSoporte({ equipo = "", equipoCorto = "" }) {
   const mensaje = cual ? "Hola, les hablo respecto al seguimiento del " + cual + "." : "Hola, les hablo respecto al seguimiento de un equipo.";
   const opciones = [
     { tipo: "correo", etiqueta: "Correo", titulo: c.correo, href: "mailto:" + c.correo + "?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent(mensaje), Icono: IconoCorreo },
-    { tipo: "whatsapp", etiqueta: "WhatsApp", titulo: "WhatsApp " + c.whatsappTexto, href: "https://wa.me/" + c.whatsapp + "?text=" + encodeURIComponent(mensaje), Icono: IconoWhatsApp },
+    { tipo: "whatsapp", etiqueta: "WhatsApp", titulo: "WhatsApp " + c.whatsappTexto, href: enlaceWhatsApp(mensaje), Icono: IconoWhatsApp },
     { tipo: "web", etiqueta: "Página web", titulo: c.webTexto, href: c.web, Icono: IconoWeb }
   ];
 

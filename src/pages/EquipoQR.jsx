@@ -6,6 +6,7 @@ import { descargarFichaEquipoPDF } from "../utils/fichaEquipo";
 import { conHoras } from "../utils/horometro";
 import CampoFecha from "../components/CampoFecha";
 import ContactoSoporte from "../components/ContactoSoporte";
+import { enlaceWhatsApp } from "../utils/contactoMaqsol";
 
 const fFecha = (f) => {
   if (!f) return "";
@@ -296,20 +297,20 @@ function PanelMecanico({ token, eq, onGuardado }) {
 }
 
 // ---------- Operador: inicia sesión con usuario + NIP y marca su entrada / salida ----------
-// Solo ve y corrige su día de HOY (supabase/asistencia_qr_correccion.sql); la oficina lo confirma en Asistencias.
-// Todo lo revisa el servidor (supabase/asistencia_qr.sql); la hora la pone el servidor y queda en Asistencias.
+// La entrada y la salida se marcan UNA vez al día con la hora del servidor y quedan fijas
+// (supabase/asistencia_qr_soporte.sql). Si se equivoca, "Contactar a soporte": queda la solicitud
+// en su día y se abre WhatsApp; un administrador lo ajusta y lo confirma en Asistencias.
 // se recuerda solo el usuario en este celular (nunca el NIP)
 const leerOperador = () => { try { return localStorage.getItem("qr_usuario") || ""; } catch { return ""; } };
 
-function PanelOperador({ token, horometroActual }) {
+function PanelOperador({ token, horometroActual, equipo }) {
   const [activo, setActivo] = useState(undefined); // undefined = cargando, false = función no activada
   const [usuario, setUsuario] = useState(leerOperador);
   const [nip, setNip] = useState("");
-  const [sesion, setSesion] = useState(null); // { id, nip, nombre, fecha, entrada, salida }
+  const [sesion, setSesion] = useState(null); // { id, nip, nombre, puesto, fecha, entrada, salida, solicitud }
   const [horo, setHoro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [res, setRes] = useState(null);
-  const [corrigiendo, setCorrigiendo] = useState(null); // { entrada, salida } mientras corrige su día
 
   useEffect(() => {
     let vivo = true;
@@ -334,7 +335,7 @@ function PanelOperador({ token, horometroActual }) {
       return setRes(data);
     }
     try { localStorage.setItem("qr_usuario", u); } catch { /* sin almacenamiento */ }
-    setSesion({ id: data.id, nip, nombre: data.nombre, fecha: data.fecha, entrada: data.entrada, salida: data.salida });
+    setSesion({ id: data.id, nip, nombre: data.nombre, puesto: data.puesto || "", fecha: data.fecha, entrada: data.entrada, salida: data.salida, solicitud: data.solicitud || "" });
     setNip("");
   }
 
@@ -342,24 +343,6 @@ function PanelOperador({ token, horometroActual }) {
     setSesion(null);
     setRes(null);
     setHoro("");
-    setCorrigiendo(null);
-  }
-
-  async function guardarCorreccion(e) {
-    e.preventDefault();
-    setRes(null);
-    setEnviando(true);
-    const { data, error } = await supabase.rpc("corregir_asistencia_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip, p_entrada: corrigiendo.entrada || "", p_salida: corrigiendo.salida || "" });
-    setEnviando(false);
-    if (error) return setRes({ ok: false, error: error.code === "PGRST202" ? "La corrección todavía no está activada. Avisa a la oficina de MAQSOL." : "No se pudo guardar. Revisa tu señal e intenta de nuevo." });
-    if (!data.ok) {
-      setRes(data);
-      if (/NIP|intentos|no encontrado|usuario/i.test(data.error || "")) setSesion(null);
-      return;
-    }
-    setSesion((s) => ({ ...s, entrada: data.entrada, salida: data.salida, fecha: data.fecha }));
-    setCorrigiendo(null);
-    setRes({ ok: true, corregido: true, nombre: sesion.nombre, fecha: data.fecha });
   }
 
   async function marcar(tipo) {
@@ -377,9 +360,17 @@ function PanelOperador({ token, horometroActual }) {
     }
   }
 
+  // "Me equivoqué": deja el aviso en Asistencias (sin esperar) y el enlace abre WhatsApp con el mensaje listo
+  function pedirCorreccion() {
+    setRes(null);
+    setSesion((s) => ({ ...s, solicitud: s.solicitud || "ahora" }));
+    supabase.rpc("pedir_correccion_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip })
+      .then(({ data }) => { if (data?.ok) setSesion((s) => s && ({ ...s, solicitud: data.hora })); });
+  }
+
   const aviso = res && (res.ok ? (
     <div style={{ marginTop: 16, padding: "16px 18px", background: "#eaf7ef", borderLeft: "5px solid #1f8b4c" }}>
-      <div style={{ fontSize: 20, fontWeight: 800, color: "#1b6e3d" }}>{res.corregido ? "✓ Corrección guardada" : <>✓ {res.tipo === "entrada" ? "Entrada" : "Salida"} registrada · {res.hora}</>}</div>
+      <div style={{ fontSize: 20, fontWeight: 800, color: "#1b6e3d" }}>✓ {res.tipo === "entrada" ? "Entrada" : "Salida"} registrada · {res.hora}</div>
       <div style={{ fontSize: 14, color: "#333", marginTop: 4 }}>{res.nombre} · {res.fecha}</div>
     </div>
   ) : (
@@ -407,12 +398,23 @@ function PanelOperador({ token, horometroActual }) {
     );
   }
 
-  // 2) sesión abierta: marcar entrada / salida
+  // 2) sesión abierta: marcar entrada / salida (una vez cada una, quedan fijas)
+  const iniciales = (sesion.nombre || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+  const puesto = sesion.puesto || "Operador";
+  const diaCompleto = !!(sesion.entrada && sesion.salida);
+  const mensajeSoporte =
+    `Hola, soy ${sesion.nombre} (${puesto}). Me equivoqué al registrar mi asistencia de hoy ${sesion.fecha}` +
+    (equipo ? ` en el ${equipo}` : "") +
+    `. Quedó: entrada ${sesion.entrada || "sin marcar"}, salida ${sesion.salida || "sin marcar"}. ¿Me apoyan a editarla, por favor? La hora correcta es: `;
   return (
     <>
-      <div style={{ ...tarjeta, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 20px" }}>
-        <span style={{ fontSize: 14 }}>Sesión: <strong>{sesion.nombre}</strong></span>
-        <button onClick={salir} style={{ border: "none", background: "#eee", borderRadius: 0, padding: "8px 14px", cursor: "pointer", fontWeight: 700 }}>
+      <div style={{ ...tarjeta, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+        <div style={{ width: 58, height: 58, borderRadius: "50%", background: "#1f8b4c", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 800, flex: "0 0 auto" }}>{iniciales}</div>
+        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
+          <div style={{ fontSize: "clamp(22px, 4.5vw, 30px)", fontWeight: 800, lineHeight: 1.15, color: "#111" }}>{sesion.nombre}</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "#1f8b4c", textTransform: "uppercase", letterSpacing: 1, marginTop: 4 }}>{puesto}</div>
+        </div>
+        <button onClick={salir} style={{ border: "none", background: "#eee", borderRadius: 0, padding: "10px 16px", cursor: "pointer", fontWeight: 700 }}>
           Cerrar sesión
         </button>
       </div>
@@ -421,42 +423,41 @@ function PanelOperador({ token, horometroActual }) {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
           {[["entrada", "ENTRADA DE HOY"], ["salida", "SALIDA DE HOY"]].map(([k, t]) => (
             <div key={k} style={{ padding: "12px 14px", background: sesion[k] ? "#eaf7ef" : "#f6f6f6", borderLeft: "4px solid " + (sesion[k] ? "#1f8b4c" : "#ccc") }}>
-              <span style={etiqueta}>{t}</span>
+              <span style={etiqueta}>{t}{sesion[k] && " · 🔒"}</span>
               <div style={{ fontSize: 22, fontWeight: 800, color: sesion[k] ? "#1b6e3d" : "#aaa" }}>{sesion[k] || "—"}</div>
             </div>
           ))}
         </div>
-        {(sesion.entrada || sesion.salida) && !corrigiendo && (
-          <button onClick={() => { setRes(null); setCorrigiendo({ entrada: sesion.entrada || "", salida: sesion.salida || "" }); }}
-            style={{ width: "100%", marginBottom: 16, padding: "10px 12px", background: "#fff", border: "2px solid #111", borderRadius: 0, fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
-            ✎ Me equivoqué: corregir mi hora de hoy
-          </button>
-        )}
-        {corrigiendo && (
-          <form onSubmit={guardarCorreccion} style={{ marginBottom: 16, padding: "14px 14px 16px", background: "#fff8e1", borderLeft: "4px solid #ffc107" }}>
-            <div style={{ fontWeight: 800, marginBottom: 4 }}>Corregir mi día de hoy</div>
-            <div style={{ fontSize: 13, color: "#6b5a00", marginBottom: 12 }}>Pon la hora correcta. La oficina verá la corrección antes de confirmarla.</div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-              {[["entrada", "ENTRADA"], ["salida", "SALIDA"]].map(([k, t]) => (
-                <label key={k} style={etiqueta}>{t}
-                  <input type="time" value={corrigiendo[k]} onChange={(e) => setCorrigiendo({ ...corrigiendo, [k]: e.target.value })} style={{ ...campo, marginTop: 4 }} />
-                </label>
-              ))}
-            </div>
+        {!diaCompleto && (
+          <>
+            <label style={etiqueta}>HORÓMETRO (opcional)</label>
+            <input style={{ ...campo, marginBottom: 16 }} inputMode="decimal" value={horo} onChange={(e) => setHoro(e.target.value)} placeholder={horometroActual || ""} />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <button type="button" onClick={() => { setCorrigiendo(null); setRes(null); }} style={{ ...botonGrande, background: "#eee", color: "#111" }}>Cancelar</button>
-              <button type="submit" disabled={enviando} style={{ ...botonGrande, background: "#111", color: "#fff", opacity: enviando ? 0.6 : 1 }}>{enviando ? "Guardando…" : "Guardar"}</button>
+              <button disabled={enviando || !!sesion.entrada} onClick={() => marcar("entrada")} style={{ ...botonGrande, background: "#1f8b4c", color: "#fff", opacity: enviando || sesion.entrada ? 0.4 : 1, cursor: sesion.entrada ? "default" : "pointer" }}>{sesion.entrada ? "Entrada ✓" : "Marcar entrada"}</button>
+              <button disabled={enviando || !!sesion.salida} onClick={() => marcar("salida")} style={{ ...botonGrande, background: "#222", color: "#fff", opacity: enviando || sesion.salida ? 0.4 : 1, cursor: sesion.salida ? "default" : "pointer" }}>{sesion.salida ? "Salida ✓" : "Marcar salida"}</button>
             </div>
-          </form>
+          </>
         )}
-        <label style={etiqueta}>HORÓMETRO (opcional)</label>
-        <input style={{ ...campo, marginBottom: 16 }} inputMode="decimal" value={horo} onChange={(e) => setHoro(e.target.value)} placeholder={horometroActual || ""} />
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <button disabled={enviando || !!sesion.entrada} onClick={() => marcar("entrada")} style={{ ...botonGrande, background: "#1f8b4c", color: "#fff", opacity: enviando || sesion.entrada ? 0.45 : 1 }}>Marcar entrada</button>
-          <button disabled={enviando} onClick={() => marcar("salida")} style={{ ...botonGrande, background: "#222", color: "#fff", opacity: enviando ? 0.6 : 1 }}>Marcar salida</button>
-        </div>
-        <p style={{ color: "#888", fontSize: 12.5, margin: "12px 0 0" }}>La hora se toma sola del servidor ({sesion.fecha}). Solo ves y corriges el día de hoy.</p>
+        {diaCompleto && (
+          <div style={{ padding: "14px 16px", background: "#eaf7ef", borderLeft: "5px solid #1f8b4c", fontWeight: 800, color: "#1b6e3d" }}>✓ Tu día de hoy ya está completo.</div>
+        )}
+        <p style={{ color: "#888", fontSize: 12.5, margin: "12px 0 0" }}>La hora se toma sola del servidor ({sesion.fecha}) y ya no se puede cambiar.</p>
         {aviso}
+
+        <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px dashed #ddd" }}>
+          {sesion.solicitud ? (
+            <div style={{ padding: "12px 14px", background: "#fff8e1", borderLeft: "4px solid #ffc107", fontSize: 14, color: "#6b5200", marginBottom: 10 }}>
+              <b>Ya avisaste a soporte{sesion.solicitud !== "ahora" ? ` (${sesion.solicitud})` : ""}.</b> La oficina va a corregir tu hora.
+            </div>
+          ) : (
+            <div style={{ fontSize: 14, color: "#555", marginBottom: 10 }}>¿Te equivocaste al marcar?</div>
+          )}
+          <a href={enlaceWhatsApp(mensajeSoporte)} target="_blank" rel="noopener noreferrer" onClick={pedirCorreccion}
+            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "14px 16px", background: "#fff", color: "#128c4b", border: "2px solid #25d366", fontWeight: 800, fontSize: 16, textDecoration: "none" }}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="#25d366" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.12c-.25.69-1.43 1.32-1.99 1.4-.51.08-1.15.11-1.86-.12-.43-.14-.98-.32-1.69-.62-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.37.79-.37h.57c.18.01.43-.07.67.51.25.59.84 2.05.91 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.38 1.47.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.35.07.12.07.71-.18 1.4z" /></svg>
+            Contactar a soporte por WhatsApp
+          </a>
+        </div>
       </div>
     </>
   );
@@ -550,7 +551,7 @@ export default function EquipoQR() {
 
       {fase === "operador" && (
         <>
-          <PanelOperador token={token} horometroActual={publico.horometro} />
+          <PanelOperador token={token} horometroActual={publico.horometro} equipo={[titulo, subtitulo].filter(Boolean).join(" ")} />
         </>
       )}
 

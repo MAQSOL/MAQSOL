@@ -1,19 +1,20 @@
 import { useState } from "react";
 import { DIAS } from "../../utils/semanas";
-import { tieneQR, pendienteQR, puedeEntrarQR } from "../../utils/operadoresQR";
+import { tieneQR, pendienteQR, pideCorreccion, puedeEntrarQR } from "../../utils/operadoresQR";
 
 /*
  * Asistencia por QR dentro de la pestaña Semanal.
- * Los operadores marcan (y corrigen su día de hoy) desde el QR del equipo; eso cae en la tabla
- * asistencias_qr. Aquí la oficina lo ve en la misma celda del día y solo da "Confirmar":
- * se pasa a la asistencia (Asistió + entrada y salida) y el día queda marcado como confirmado.
- * Si el operador marca o corrige después, el día vuelve a quedar pendiente.
+ * Los operadores marcan su entrada y salida desde el QR del equipo (una vez cada una, la hora
+ * queda fija); eso cae en la tabla asistencias_qr. Aquí la oficina lo ve en la celda del día y da
+ * "Confirmar": se pasa a la asistencia (Asistió + entrada y salida) y el día queda confirmado.
+ * Si el operador se equivocó y dio "Contactar a soporte", el día trae solicitudCorreccion:
+ * solo un ADMINISTRADOR puede ajustar la hora y confirmarlo.
  */
 
 const VERDE = "#2e7d32";
 const AZUL = "#1565c0";
 const AMARILLO = "#ffc107";
-
+const ROJO = "#c62828";
 
 // "Usuario: darwin | NIP: 2018" debajo del nombre (clic = cambiar usuario)
 export function EtiquetaUsuarioQR({ c, nipPropio, nipGeneral, onClick }) {
@@ -28,52 +29,98 @@ export function EtiquetaUsuarioQR({ c, nipPropio, nipGeneral, onClick }) {
   );
 }
 
-// Lo que marcó por QR, dentro de la celda del día
-export function CeldaQR({ r, onAbrir, onConfirmar }) {
-  if (!tieneQR(r)) return null;
-  if (!pendienteQR(r)) {
-    return (
-      <button onClick={onAbrir} title="Marcó por QR · ya confirmado"
-        style={{ display: "block", margin: "4px auto 0", border: "none", background: "transparent", cursor: "pointer", fontSize: 10, fontWeight: 800, color: VERDE, letterSpacing: 0.3, padding: 0 }}>
-        QR ✓ {r.entrada || "—"}–{r.salida || "—"}
-      </button>
-    );
-  }
+// Fila "Entrada 09:24" dentro de la tarjetita de la celda
+function FilaHora({ texto, hora, color }) {
   return (
-    <div style={{ marginTop: 6, background: "#fff8e1", border: `1px solid ${AMARILLO}`, padding: "4px 4px 5px" }}>
-      <button onClick={onAbrir} title="Ver lo que marcó por QR"
-        style={{ display: "block", width: "100%", border: "none", background: "transparent", cursor: "pointer", padding: 0, fontSize: 11, fontWeight: 800, color: "#6b5200", lineHeight: 1.3 }}>
-        QR {r.entrada || "—"}–{r.salida || "sin salida"}
-        {r.corregidoPorOperador && <span style={{ display: "block", fontSize: 9.5, color: "#b26a00" }}>corrigió</span>}
-      </button>
-      <button onClick={onConfirmar} title="Está bien: pasarlo a la asistencia"
-        style={{ marginTop: 4, width: "100%", border: "none", background: VERDE, color: "#fff", cursor: "pointer", padding: "4px 0", fontSize: 11, fontWeight: 800, whiteSpace: "nowrap" }}>
-        ✓ Confirmar
-      </button>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 6, padding: "1px 0" }}>
+      <span style={{ fontSize: 9.5, fontWeight: 700, color: "#8a8a8a", textTransform: "uppercase", letterSpacing: 0.6 }}>{texto}</span>
+      <span style={{ fontSize: 13, fontWeight: 800, color: hora ? color : "#c4c4c4", fontVariantNumeric: "tabular-nums" }}>{hora || "—"}</span>
     </div>
   );
 }
 
-// Aviso arriba de la tabla con los días por confirmar
-export function AvisoPendientesQR({ pendientes, nipGeneral, onConfirmarTodos }) {
+// Lo que marcó por QR, dentro de la celda del día
+export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar }) {
+  if (!tieneQR(r)) return null;
+
+  // ya confirmado: una pastilla verde discreta con sus horas
+  if (!pendienteQR(r)) {
+    return (
+      <button onClick={onAbrir} title="Marcó por QR · ya confirmado (clic para ver)"
+        style={{ display: "inline-flex", alignItems: "center", gap: 5, margin: "6px auto 0", border: "1px solid #cfe8d5", background: "#f1f9f3", borderRadius: 20, cursor: "pointer", fontSize: 10.5, fontWeight: 800, color: VERDE, padding: "3px 9px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+        <span style={{ fontSize: 8.5, letterSpacing: 0.6, opacity: 0.8 }}>QR ✓</span>
+        {r.entrada || "—"} – {r.salida || "—"}
+      </button>
+    );
+  }
+
+  const solicitud = pideCorreccion(r);
+  const acento = solicitud ? ROJO : AMARILLO;
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", background: pendientes ? "#fff8e1" : "#e8f1fb", borderLeft: `5px solid ${pendientes ? AMARILLO : AZUL}`, padding: "10px 16px", marginBottom: 16, fontSize: 13.5, textAlign: "left" }}>
-      <span style={{ color: "#333" }}>
-        {pendientes
-          ? <><b>{pendientes} día{pendientes === 1 ? "" : "s"} marcado{pendientes === 1 ? "" : "s"} por QR</b> {pendientes === 1 ? "espera" : "esperan"} que {pendientes === 1 ? "lo confirmes" : "los confirmes"} (recuadro amarillo en la celda).</>
-          : <>Los operadores marcan su entrada y salida con el QR del equipo (su usuario y el NIP <b>{nipGeneral}</b>). Aparece aquí en amarillo para que lo confirmes.</>}
-      </span>
-      {pendientes > 0 && (
-        <button className="btn-sys" onClick={onConfirmarTodos}
-          style={{ background: VERDE, color: "#fff", border: "2px solid #111", borderRadius: 0, padding: "9px 16px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "'Montserrat',sans-serif" }}>
-          ✓ Confirmar todos ({pendientes})
+    <div style={{ margin: "8px auto 0", maxWidth: 150, background: "#fff", border: `1px solid ${solicitud ? "#f3c4c4" : "#f1dc9c"}`, borderTop: `3px solid ${acento}`, borderRadius: 6, boxShadow: "0 2px 6px rgba(0,0,0,.06)", textAlign: "left", overflow: "hidden" }}>
+      <button onClick={onAbrir} title="Ver lo que marcó por QR"
+        style={{ display: "block", width: "100%", border: "none", background: "transparent", cursor: "pointer", padding: "6px 9px 5px", fontFamily: "inherit" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 3 }}>
+          <span style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: 0.8, color: "#fff", background: solicitud ? ROJO : "#b38600", padding: "1px 5px", borderRadius: 3 }}>QR</span>
+          <span style={{ fontSize: 9.5, fontWeight: 800, color: solicitud ? ROJO : "#8a6d00", whiteSpace: "nowrap" }}>{solicitud ? "⚠ Pide corregir" : "Por confirmar"}</span>
+        </div>
+        <FilaHora texto="Entrada" hora={r.entrada} color="#1b6e3d" />
+        <FilaHora texto="Salida" hora={r.salida} color="#333" />
+      </button>
+      {solicitud ? (
+        esAdmin ? (
+          <button onClick={onAbrir} title="Ajustar la hora y confirmar"
+            style={{ display: "block", width: "100%", border: "none", background: ROJO, color: "#fff", cursor: "pointer", padding: "6px 0", fontSize: 11, fontWeight: 800, whiteSpace: "nowrap", fontFamily: "inherit" }}>
+            ✎ Editar hora
+          </button>
+        ) : (
+          <div style={{ borderTop: "1px solid #f3c4c4", background: "#fdecec", color: ROJO, padding: "5px 6px", fontSize: 9.5, fontWeight: 700, textAlign: "center", lineHeight: 1.25 }}>
+            Lo corrige un administrador
+          </div>
+        )
+      ) : (
+        <button onClick={onConfirmar} title="Está bien: pasarlo a la asistencia"
+          style={{ display: "block", width: "100%", border: "none", background: VERDE, color: "#fff", cursor: "pointer", padding: "6px 0", fontSize: 11, fontWeight: 800, whiteSpace: "nowrap", fontFamily: "inherit" }}>
+          ✓ Confirmar
         </button>
       )}
     </div>
   );
 }
 
+// Aviso arriba de la tabla con los días por confirmar y los que piden corrección
+export function AvisoPendientesQR({ pendientes, solicitudes = [], esAdmin, nipGeneral, onConfirmarTodos }) {
+  const n = pendientes;
+  return (
+    <>
+      {solicitudes.length > 0 && (
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", background: "#fdecec", borderLeft: `5px solid ${ROJO}`, padding: "10px 16px", marginBottom: 10, fontSize: 13.5, textAlign: "left" }}>
+          <span style={{ color: "#5a1212" }}>
+            <b>⚠ {solicitudes.length === 1 ? "1 operador pidió" : `${solicitudes.length} operadores pidieron`} corregir su hora:</b>{" "}
+            {solicitudes.map((s) => `${s.nombre} (${s.dia})`).join(", ")}.{" "}
+            {esAdmin ? "Da clic en “✎ Editar hora” en su celda." : "Solo un administrador puede corregirla."}
+          </span>
+        </div>
+      )}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", background: n ? "#fff8e1" : "#e8f1fb", borderLeft: `5px solid ${n ? AMARILLO : AZUL}`, padding: "10px 16px", marginBottom: 16, fontSize: 13.5, textAlign: "left" }}>
+        <span style={{ color: "#333" }}>
+          {n
+            ? <><b>{n} día{n === 1 ? "" : "s"} marcado{n === 1 ? "" : "s"} por QR</b> {n === 1 ? "espera" : "esperan"} que {n === 1 ? "lo confirmes" : "los confirmes"} (recuadro amarillo en la celda).</>
+            : <>Los operadores marcan su entrada y salida con el QR del equipo (su usuario y el NIP <b>{nipGeneral}</b>). Aparece aquí en amarillo para que lo confirmes.</>}
+        </span>
+        {n > 0 && (
+          <button className="btn-sys" onClick={onConfirmarTodos}
+            style={{ background: VERDE, color: "#fff", border: "2px solid #111", borderRadius: 0, padding: "9px 16px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "'Montserrat',sans-serif" }}>
+            ✓ Confirmar todos ({n})
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 const textoMarca = (mk) => {
+  if (mk.tipo === "solicitud") return <b style={{ color: ROJO }}>Pidió corrección a soporte a las {mk.hora}</b>;
   if (mk.tipo === "correccion") {
     const a = mk.antes || {};
     return <><b>Corrigió a las {mk.hora}</b> · entrada {mk.entrada || "—"}, salida {mk.salida || "—"} <span style={{ color: "#888" }}>(antes {a.entrada || "—"} a {a.salida || "—"})</span></>;
@@ -81,42 +128,56 @@ const textoMarca = (mk) => {
   return <><b>{mk.tipo === "entrada" ? "Entrada" : "Salida"} {mk.hora}</b> · {mk.equipo}{mk.horometro ? " · horómetro " + mk.horometro : ""}</>;
 };
 
-// Detalle de un día marcado por QR: ver marcas, ajustar la hora y confirmar
-export default function DetalleQR({ c, i, fecha, r, manual, onConfirmar, onBorrar, onCerrar }) {
+// Detalle de un día marcado por QR: ver marcas, (admin) ajustar la hora, y confirmar
+export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar, onBorrar, onCerrar }) {
   const [edicion, setEdicion] = useState({ entrada: r.entrada || "", salida: r.salida || "" });
+  const solicitud = pideCorreccion(r);
   const btn = (fondo, color = "#fff") => ({ background: fondo, color, border: "2px solid #111", borderRadius: 0, padding: "10px 16px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "'Montserrat',sans-serif" });
+  const puedeConfirmar = esAdmin || !solicitud;
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2000, padding: 16 }} onClick={onCerrar}>
       <div style={{ background: "#fff", width: "100%", maxWidth: 540, padding: 26, border: "3px solid #111", boxShadow: "8px 8px 0 #111", textAlign: "left" }} onClick={(e) => e.stopPropagation()}>
         <h3 style={{ margin: "0 0 2px", textAlign: "left" }}>{c.nombre}</h3>
         <p style={{ color: "#888", margin: "0 0 16px", fontSize: 14 }}>
-          {DIAS[i]} {fecha} · marcado por QR · {r.confirmado ? <b style={{ color: VERDE }}>confirmado</b> : <b style={{ color: "#b26a00" }}>por confirmar</b>}
+          {DIAS[i]} {fecha} · marcado por QR · {solicitud ? <b style={{ color: ROJO }}>pide corrección</b> : r.confirmado ? <b style={{ color: VERDE }}>confirmado</b> : <b style={{ color: "#b26a00" }}>por confirmar</b>}
         </p>
+
+        {solicitud && (
+          <div style={{ background: "#fdecec", borderLeft: `4px solid ${ROJO}`, padding: "10px 14px", marginBottom: 12, fontSize: 13, lineHeight: 1.5, color: "#5a1212" }}>
+            <b>Contactó a soporte a las {r.solicitudCorreccion.hora}</b> porque se equivocó al marcar.
+            {esAdmin ? " Pon la hora correcta (te la mandó por WhatsApp) y confirma." : " Solo un administrador puede corregir la hora y confirmarlo."}
+          </div>
+        )}
 
         <div style={{ background: "#e8f1fb", borderLeft: `4px solid ${AZUL}`, padding: "10px 14px", marginBottom: 16, fontSize: 13, lineHeight: 1.6 }}>
           {(r.marcas || []).length ? r.marcas.map((mk, k) => <div key={k}>{textoMarca(mk)}</div>) : <span style={{ color: "#777" }}>Sin marcas guardadas.</span>}
           {r.editadoEnOficina && <div style={{ color: "#8a6d00", fontWeight: 700, marginTop: 4 }}>Horas ajustadas en oficina.</div>}
         </div>
 
-        <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
+        <div style={{ display: "flex", gap: 12, marginBottom: 8 }}>
           {[["entrada", "Entrada"], ["salida", "Salida"]].map(([k, t]) => (
             <label key={k} style={{ flex: 1, fontSize: 13, fontWeight: 700, color: "#777" }}>{t}
-              <input type="time" value={edicion[k]} onChange={(e) => setEdicion({ ...edicion, [k]: e.target.value })}
-                style={{ width: "100%", padding: "11px 12px", border: "2px solid #222", borderRadius: 0, fontSize: 14, boxSizing: "border-box", marginTop: 6 }} />
+              <input type="time" value={edicion[k]} disabled={!esAdmin} onChange={(e) => setEdicion({ ...edicion, [k]: e.target.value })}
+                style={{ width: "100%", padding: "11px 12px", border: "2px solid #222", borderRadius: 0, fontSize: 14, boxSizing: "border-box", marginTop: 6, background: esAdmin ? "#fff" : "#f3f3f3", color: esAdmin ? "#111" : "#666" }} />
             </label>
           ))}
         </div>
+        {!esAdmin && <div style={{ fontSize: 12, color: "#999", marginBottom: 12 }}>🔒 Solo un administrador puede cambiar la hora que marcó el operador.</div>}
 
-        <div style={{ fontSize: 12.5, color: "#666", marginBottom: 16 }}>
+        <div style={{ fontSize: 12.5, color: "#666", margin: "8px 0 16px" }}>
           En la asistencia este día: <b>{manual.estado === "A" ? "Asistió" : manual.estado === "F" ? "Falta" : "sin marcar"}</b>
           {(manual.entrada || manual.salida) ? ` · ${manual.entrada || "—"} a ${manual.salida || "—"}` : ""}
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "space-between" }}>
-          <button style={btn("#fff", "#b00020")} onClick={onBorrar}>Borrar lo del QR</button>
+          {esAdmin ? <button style={btn("#fff", "#b00020")} onClick={onBorrar}>Borrar lo del QR</button> : <span />}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button style={btn("#eee", "#111")} onClick={onCerrar}>Cerrar</button>
-            <button style={btn(VERDE)} onClick={() => onConfirmar(edicion)}>✓ Confirmar</button>
+            {puedeConfirmar && (
+              <button style={btn(VERDE)} onClick={() => onConfirmar(esAdmin ? edicion : { entrada: r.entrada || "", salida: r.salida || "" })}>
+                {solicitud ? "✓ Guardar y confirmar" : "✓ Confirmar"}
+              </button>
+            )}
           </div>
         </div>
       </div>

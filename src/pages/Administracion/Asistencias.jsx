@@ -14,7 +14,8 @@ import { DIAS, DIA_DESCANSO, lunesDeLaSemana, numeroDeSemana, formatoCorto, minu
 import HistorialAsistencias from "./HistorialAsistencias";
 import DetalleQR, { CeldaQR, AvisoPendientesQR, EtiquetaUsuarioQR } from "./AsistenciaQR";
 import CampoOperador from "../../components/CampoOperador";
-import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR } from "../../utils/operadoresQR";
+import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion } from "../../utils/operadoresQR";
+import { useAuth } from "../../contexts/AuthContext";
 import { IconoLapiz } from "../../components/Icons";
 import { useListaCompartida } from "../../hooks/useSharedTable";
 import EnviarCorreoModal from "../../components/EnviarCorreoModal";
@@ -219,6 +220,7 @@ function Asistencias() {
   const [registros, setRegistros] = useState({});
   const [registrosQR, setRegistrosQR] = useState({}); // lo que marcan los operadores desde el QR (tabla aparte)
   const [detalleQR, setDetalleQR] = useState(null); // { c, i }: día marcado por QR abierto
+  const { esAdminReal } = useAuth(); // solo un administrador cambia la hora que marcó el operador
   // operadores con NIP propio (va cifrado: solo se sabe que lo tienen)
   const [conNipPropio, setConNipPropio] = useState([]);
   useEffect(() => {
@@ -312,7 +314,8 @@ function Asistencias() {
   // Confirmar lo que marcó el operador por QR: queda como "Asistió" con su entrada y salida
   // (las observaciones se quedan) y el día del QR queda como confirmado.
   // lista: [{ id, i, r }] donde r trae la entrada/salida a guardar (la del QR o la ajustada en oficina)
-  const confirmarQR = (lista) => {
+  const confirmarQR = (todos) => {
+    const lista = todos.filter(({ id, i }) => esAdminReal || !pideCorreccion(qrDe(id, i)));
     if (!lista.length) return;
     escribirSemana((semana) => {
       lista.forEach(({ id, i, r }) => {
@@ -328,13 +331,16 @@ function Asistencias() {
         const prev = sem[id]?.[i];
         if (!prev) return;
         const ajustado = (prev.entrada || "") !== (r.entrada || "") || (prev.salida || "") !== (r.salida || "");
-        sem[id][i] = { ...prev, entrada: r.entrada || "", salida: r.salida || "", confirmado: true, confirmadoEn: cuando, ...(ajustado ? { editadoEnOficina: true } : {}) };
+        const { solicitudCorreccion, ...resto } = prev;
+        sem[id][i] = { ...resto, entrada: r.entrada || "", salida: r.salida || "", confirmado: true, confirmadoEn: cuando, ...(ajustado ? { editadoEnOficina: true } : {}),
+          ...(solicitudCorreccion ? { solicitudAtendida: { ...solicitudCorreccion, atendidaEn: cuando } } : {}) };
       });
       return sem;
     });
   };
 
   const borrarQR = (c, i) => {
+    if (!esAdminReal) return;
     if (!window.confirm(`¿Borrar lo que ${c.nombre} marcó por QR el ${DIAS[i].toLowerCase()}? La asistencia del día no se toca.`)) return;
     escribirQR((sem) => {
       if (sem[c.id]) delete sem[c.id][i];
@@ -738,13 +744,13 @@ function Asistencias() {
           </div>
 
           {/* PESTAÑAS */}
-          <div className="panel">
+          <div className="panel" style={{ minHeight: 0, padding: "12px 20px", marginBottom: "-6px" }}>
             <div
               style={{
                 display: "flex",
                 gap: "10px",
                 justifyContent: "center",
-                marginBottom: "25px"
+                flexWrap: "wrap"
               }}
             >
               <button style={tab(pestana === "semanal")} onClick={() => setPestana("semanal")}>
@@ -1025,10 +1031,15 @@ function Asistencias() {
                 </p>
 
                 {(() => {
-                  const pendientes = colaboradores.flatMap((c) => DIAS.map((_, i) => ({ id: c.id, i, r: qrDe(c.id, i) }))).filter((x) => pendienteQR(x.r));
+                  const conQR = colaboradores.flatMap((c) => DIAS.map((_, i) => ({ id: c.id, nombre: c.nombre, i, r: qrDe(c.id, i) })));
+                  // "Confirmar todos" no toca lo que pidió corrección: eso lo ajusta un administrador uno por uno
+                  const pendientes = conQR.filter((x) => pendienteQR(x.r) && !pideCorreccion(x.r));
+                  const solicitudes = conQR.filter((x) => pideCorreccion(x.r)).map((x) => ({ nombre: x.nombre, dia: DIAS[x.i].toLowerCase() }));
                   return (
                     <AvisoPendientesQR
                       pendientes={pendientes.length}
+                      solicitudes={solicitudes}
+                      esAdmin={esAdminReal}
                       nipGeneral={NIP_GENERAL_QR}
                       onConfirmarTodos={() => {
                         if (window.confirm(`Se confirmarán ${pendientes.length} día(s) marcados por QR: quedan como "Asistió" con su entrada y salida.\n\n¿Continuar?`)) confirmarQR(pendientes);
@@ -1269,6 +1280,7 @@ function Asistencias() {
 
                                     <CeldaQR
                                       r={qr}
+                                      esAdmin={esAdminReal}
                                       onAbrir={() => setDetalleQR({ c, i })}
                                       onConfirmar={() => confirmarQR([{ id: c.id, i, r: qr }])}
                                     />
@@ -1346,6 +1358,7 @@ function Asistencias() {
           fecha={formatoCorto(fechasSemana[detalleQR.i])}
           r={qrDe(detalleQR.c.id, detalleQR.i)}
           manual={obtenerDia(detalleQR.c.id, detalleQR.i)}
+          esAdmin={esAdminReal}
           onConfirmar={(horas) => { confirmarQR([{ id: detalleQR.c.id, i: detalleQR.i, r: horas }]); setDetalleQR(null); }}
           onBorrar={() => borrarQR(detalleQR.c, detalleQR.i)}
           onCerrar={() => setDetalleQR(null)}

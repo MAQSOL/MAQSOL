@@ -23,7 +23,9 @@ export const mismoNombre = (a, b) => {
   return !!n(a) && n(a) === n(b);
 };
 
-// Asistencia por QR (tabla asistencias_qr): un día con marcas y si la oficina ya lo confirmó
-export const tieneQR = (r) => !!(r && (r.entrada || r.salida));
-export const pendienteQR = (r) => tieneQR(r) && r.confirmado !== true;
+// Asistencia por QR (tabla asistencias_qr): un día con marcas y si la oficina ya lo confirmó.
+// pideCorreccion: el operador dio "Contactar a soporte" (solo un administrador lo ajusta y confirma).
+export const pideCorreccion = (r) => !!(r && r.solicitudCorreccion);
+export const tieneQR = (r) => !!(r && (r.entrada || r.salida || r.solicitudCorreccion));
+export const pendienteQR = (r) => tieneQR(r) && (r.confirmado !== true || pideCorreccion(r));
 export const puedeEntrarQR = (c) => c.esOperador === true && !!(c.usuarioQR || "").trim();
