@@ -2,6 +2,8 @@ import { useState } from "react";
 import { DIAS } from "../../utils/semanas";
 import { tieneQR, pendienteQR, pideCorreccion, puedeEntrarQR } from "../../utils/operadoresQR";
 import { IconoCandado } from "../../components/Icons";
+import { supabase } from "../../supabaseClient";
+import { CAUSAS_FUERA, imprimirReporteOperacion, textoWhatsAppReporte } from "../../utils/reporteOperacion";
 
 /*
  * Asistencia por QR dentro de la pestaña Semanal.
@@ -145,29 +147,81 @@ const textoMarca = (mk) => {
 };
 
 // Reporte del día que llenó el operador (comida, horas, diésel, fuera de servicio, encargado, trabajos)
-function ReporteDelDia({ rep }) {
-  if (!rep) return <div style={{ fontSize: 12.5, color: "#999", marginBottom: 16 }}>El operador todavía no llena su reporte del día.</div>;
+const NOMBRES_ARCHIVO = { fotoHoroInicial: "Horómetro inicial", fotoHoroFinal: "Horómetro final", firmaOperador: "Firma del operador", firmaSupervisor: "Firma del supervisor", firmaCliente: "Firma del cliente" };
+
+// Reporte de Operación que llenó el operador (con fotos del horómetro y firmas)
+function ReporteDelDia({ rep, colaboradorId }) {
+  const [archivos, setArchivos] = useState(null); // null = cargando
+  const [grande, setGrande] = useState("");
+  const clave = rep ? colaboradorId + "|" + rep.fecha + "|" + (rep.archivos || []).join(",") + "|" + rep.guardadoEn : "";
+  const [cargado, setCargado] = useState("");
+  if (rep && clave !== cargado) {
+    setCargado(clave);
+    setArchivos(null);
+    const iso = (rep.fecha || "").split("/").reverse().join("-");
+    supabase.from("reporte_qr_archivos").select("data").eq("data->>colaborador", colaboradorId).eq("data->>fecha", iso)
+      .then(({ data }) => setArchivos(Object.fromEntries((data || []).map((x) => [x.data.tipo, x.data.contenido]))));
+  }
+  if (!rep) return <div style={{ fontSize: 12.5, color: "#999", marginBottom: 16 }}>El operador todavía no llena su reporte de operación.</div>;
+
+  const fechaC = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+  const h = (x) => (x ? x + " h" : "—");
   const filas = [
-    ["Comida", rep.comidaInicio ? `${rep.comidaInicio} a ${rep.comidaFin}` : "—"],
-    ["Horas trabajadas", rep.horasTrabajadas ? rep.horasTrabajadas + " h" : "—"],
-    ["Diésel", rep.diesel ? <b style={{ color: "#8a4b00" }}>{rep.litros} L · {rep.fechaDiesel ? rep.fechaDiesel.split("-").reverse().join("/") : ""} · cargó {rep.cargoDiesel}</b> : "No"],
-    ["Fuera de servicio", rep.fueraServicio ? <b style={{ color: ROJO }}>{rep.horasFuera} h{rep.motivoFuera ? " · " + rep.motivoFuera : ""}</b> : "No"],
-    ["A su cargo", rep.encargado || "—"],
+    ["Cliente / obra", [rep.cliente, rep.obra].filter(Boolean).join(" · ") || "—"],
+    ["Contacto", rep.contacto || "—"],
+    ["Ubicación", rep.ubicacion || "—"],
+    ["Jornada", `${rep.inicioTrabajos || "—"} a ${rep.finJornada || "—"}`],
+    ["Comida", rep.comidaInicio ? `${rep.comidaInicio} a ${rep.comidaFin}` : "Sin comida"],
+    ["Horas trabajadas", h(rep.horasTrabajadas) + (rep.tiempoExtra ? " · extra " + h(rep.tiempoExtra) : "")],
+    ["Fuera de servicio", rep.fueraServicio ? <b style={{ color: ROJO }}>{h(rep.horasFuera)}{rep.causaFuera ? " · " + CAUSAS_FUERA[rep.causaFuera] : ""}{rep.motivoFuera ? " · " + rep.motivoFuera : ""}</b> : "No"],
+    ["Horómetro", `${rep.horometroInicial || "—"} → ${rep.horometroFinal || "—"}`],
+    ["Diésel", rep.diesel ? <b style={{ color: "#8a4b00" }}>{rep.litros} L · {fechaC(rep.fechaDiesel)}{rep.horaDiesel ? " " + rep.horaDiesel : ""}{rep.horometroDiesel ? " · horómetro " + rep.horometroDiesel : ""} · cargó {rep.cargoDiesel}</b> : "No"],
+    ["Servicio mecánico", rep.servicioMecanico ? <span><b>Falla:</b> {rep.fallaReportada || "—"}<br /><b>Solución:</b> {rep.solucion || "—"}</span> : "No"],
+    ["Refacciones", rep.refacciones || "—"],
     ["Trabajos realizados", rep.trabajos || "—"],
-    ["Observaciones", rep.observaciones || "—"]
+    ["Observaciones", rep.observaciones || "—"],
+    ["Supervisor de obra", rep.encargado || "—"],
+    ["Cliente (firma)", rep.nombreCliente || "—"]
   ];
+  const lista = Object.entries(archivos || {});
+  const boton = { background: "#fff", color: "#111", border: "2px solid #111", borderRadius: 0, padding: "8px 12px", fontWeight: 800, fontSize: 12.5, cursor: "pointer", fontFamily: "'Montserrat',sans-serif", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 };
   return (
     <div style={{ border: "1px solid #e3e3e3", marginBottom: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, background: "#111", color: "#fff", padding: "7px 12px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6 }}>
-        <span>REPORTE DEL DÍA</span>
-        <span style={{ fontWeight: 600, opacity: 0.75 }}>{rep.equipo ? rep.equipo + " · " : ""}guardado {rep.guardadoEn}</span>
+        <span>REPORTE DE OPERACIÓN{rep.folio ? " · " + rep.folio : ""}</span>
+        <span style={{ fontWeight: 600, opacity: 0.75 }}>guardado {rep.guardadoEn}</span>
       </div>
       {filas.map(([k, v]) => (
-        <div key={k} style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 10, padding: "7px 12px", borderTop: "1px solid #f0f0f0", fontSize: 13, lineHeight: 1.45 }}>
+        <div key={k} style={{ display: "grid", gridTemplateColumns: "130px 1fr", gap: 10, padding: "6px 12px", borderTop: "1px solid #f0f0f0", fontSize: 13, lineHeight: 1.45 }}>
           <span style={{ color: "#888", fontWeight: 700 }}>{k}</span>
           <span style={{ whiteSpace: "pre-wrap", color: "#222" }}>{v}</span>
         </div>
       ))}
+      <div style={{ padding: "8px 12px 12px", borderTop: "1px solid #f0f0f0" }}>
+        {archivos === null ? (
+          <span style={{ fontSize: 12.5, color: "#999" }}>Cargando fotos y firmas…</span>
+        ) : lista.length === 0 ? (
+          <span style={{ fontSize: 12.5, color: "#999" }}>Sin fotos ni firmas.</span>
+        ) : (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {lista.map(([k, src]) => (
+              <button key={k} type="button" onClick={() => setGrande(src)} title="Ver grande" style={{ border: "1px solid #ddd", background: "#fafafa", padding: 4, cursor: "zoom-in", textAlign: "center" }}>
+                <img src={src} alt={NOMBRES_ARCHIVO[k] || k} style={{ width: 96, height: 72, objectFit: "contain", display: "block", background: "#fff" }} />
+                <span style={{ fontSize: 10.5, fontWeight: 700, color: "#555" }}>{NOMBRES_ARCHIVO[k] || k}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+          <button type="button" style={boton} disabled={archivos === null} onClick={() => imprimirReporteOperacion(rep, archivos || {})}>Imprimir / PDF</button>
+          <a style={{ ...boton, borderColor: "#1faa55", color: "#137a3c" }} href={"https://wa.me/?text=" + encodeURIComponent(textoWhatsAppReporte(rep))} target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
+        </div>
+      </div>
+      {grande && (
+        <div onClick={(e) => { e.stopPropagation(); setGrande(""); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.8)", zIndex: 2100, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, cursor: "zoom-out" }}>
+          <img src={grande} alt="Foto" style={{ maxWidth: "100%", maxHeight: "100%", background: "#fff" }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -180,7 +234,7 @@ export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar
   const puedeConfirmar = esAdmin || !solicitud;
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2000, padding: 16 }} onClick={onCerrar}>
-      <div style={{ background: "#fff", width: "100%", maxWidth: 540, padding: 26, border: "3px solid #111", boxShadow: "8px 8px 0 #111", textAlign: "left" }} onClick={(e) => e.stopPropagation()}>
+      <div style={{ background: "#fff", width: "100%", maxWidth: 600, maxHeight: "92vh", overflowY: "auto", boxSizing: "border-box", padding: 26, border: "3px solid #111", boxShadow: "8px 8px 0 #111", textAlign: "left" }} onClick={(e) => e.stopPropagation()}>
         <h3 style={{ margin: "0 0 2px", textAlign: "left" }}>{c.nombre}</h3>
         <p style={{ color: "#888", margin: "0 0 16px", fontSize: 14 }}>
           {DIAS[i]} {fecha} · marcado por QR · {solicitud ? <b style={{ color: ROJO }}>pide corrección</b> : r.confirmado ? <b style={{ color: VERDE }}>confirmado</b> : <b style={{ color: "#b26a00" }}>por confirmar</b>}
@@ -198,7 +252,7 @@ export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar
           {r.editadoEnOficina && <div style={{ color: "#8a6d00", fontWeight: 700, marginTop: 4 }}>Horas ajustadas en oficina.</div>}
         </div>
 
-        <ReporteDelDia rep={r.reporte} />
+        <ReporteDelDia rep={r.reporte} colaboradorId={c.id} />
 
         <div style={{ display: "flex", gap: 12, marginBottom: 8 }}>
           {[["entrada", "Entrada"], ["salida", "Salida"]].map(([k, t]) => (
