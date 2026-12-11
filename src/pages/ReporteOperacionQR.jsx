@@ -73,10 +73,12 @@ const hora12 = (h) => {
   return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "a. m." : "p. m."}`;
 };
 // qué está mal entre la hora de inicio y la final (o "" si está bien)
+// las horas salen de su entrada y salida del QR; si están mal, solo la oficina las corrige
 function problemaJornada(inicio, fin) {
   if (!inicio || !fin || fin > inicio) return "";
-  if (fin === inicio) return `La hora de inicio y la final son la misma (${hora12(inicio)}). Corrige la HORA FINAL DE LA JORNADA.`;
-  return `La hora final (${hora12(fin)}) quedó antes que la de inicio (${hora12(inicio)}). Revisa si es a. m. o p. m. en la HORA FINAL DE LA JORNADA.`;
+  const avisa = " Avisa a la oficina con «Contactar a soporte por WhatsApp» (arriba) para que la corrija; después vuelve a abrir el QR y ya podrás guardar.";
+  if (fin === inicio) return `Tu entrada y tu salida quedaron a la misma hora (${hora12(inicio)}).` + avisa;
+  return `Tu salida (${hora12(fin)}) quedó antes que tu entrada (${hora12(inicio)}).` + avisa;
 }
 
 function FotoHorometro({ valor, onCambio, deshabilitado }) {
@@ -166,7 +168,10 @@ export default function ReporteOperacionQR({ token, sesion, eq: eqQR, onGuardado
   const pendiente = (k) => (v) => setFirmasPendientes((p) => ({ ...p, [k]: v }));
   const set = (k, v) => { setRep((r) => ({ ...r, [k]: v })); setRes(null); };
   const setArch = (k, v) => { setArchivos((a) => ({ ...a, [k]: v })); setCambiosArch((c) => ({ ...c, [k]: v })); setRes(null); };
-  const sugeridas = horasSugeridas(rep.inicioTrabajos || sesion.entrada, rep.finJornada || sesion.salida, rep.comidaInicio, rep.comidaFin);
+  // si la oficina ya editó el reporte, mandan sus horas; si no, las de la entrada y salida del QR
+  const inicioFijo = rep.editadoEn ? rep.inicioTrabajos : sesion.entrada || "";
+  const finFijo = rep.editadoEn ? rep.finJornada : sesion.salida || "";
+  const sugeridas = horasSugeridas(inicioFijo, finFijo, rep.comidaInicio, rep.comidaFin);
   const bloqueado = !!sesion.confirmado;
   const hoy = aISO(sesion.fecha);
   const hace7 = (() => { const d = new Date(hoy + "T12:00:00"); d.setDate(d.getDate() - 7); return d.toISOString().slice(0, 10); })();
@@ -177,12 +182,12 @@ export default function ReporteOperacionQR({ token, sesion, eq: eqQR, onGuardado
     if (comidaOk === null) return setRes({ ok: false, error: "Contesta si tu hora de comida fue de 1:00 a 2:00." });
     if (Object.values(firmasPendientes).some(Boolean)) return setRes({ ok: false, error: "Hay una firma sin guardar: toca «Guardar firma» o bórrala." });
     if (rep.diesel && !rep.fechaDiesel) return setRes({ ok: false, error: "Pon la fecha de la carga de diésel." });
-    if (problemaJornada(rep.inicioTrabajos, rep.finJornada)) {
+    if (problemaJornada(inicioFijo, finFijo)) {
       document.getElementById("campo-fin-jornada")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return setRes({ ok: false, error: problemaJornada(rep.inicioTrabajos, rep.finJornada) });
+      return setRes({ ok: false, error: problemaJornada(inicioFijo, finFijo) });
     }
     setEnviando(true);
-    const { data, error } = await supabase.rpc("guardar_reporte_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip, p_reporte: { ...rep, archivos: cambiosArch } });
+    const { data, error } = await supabase.rpc("guardar_reporte_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip, p_reporte: { ...rep, inicioTrabajos: inicioFijo, finJornada: finFijo, archivos: cambiosArch } });
     setEnviando(false);
     if (error) return setRes({ ok: false, error: error.code === "PGRST202" ? "El reporte todavía no está activado. Avisa a la oficina de MAQSOL." : "No se pudo guardar. Revisa tu señal e intenta de nuevo." });
     if (!data.ok) return setRes(data);
@@ -227,10 +232,15 @@ export default function ReporteOperacionQR({ token, sesion, eq: eqQR, onGuardado
   );
   const hayAsignacion = ["cliente", "contacto", "obra", "ubicacion", "supervisor", "equipoId"].some(asignado);
   const numero = (k, ph = "") => <input style={{ ...campo, marginTop: 4 }} inputMode="decimal" placeholder={ph} value={rep[k]} onChange={(e) => set(k, soloNumero(e.target.value))} />;
-  const malJornada = problemaJornada(rep.inicioTrabajos, rep.finJornada);
-  const hora = (k, id) => (
-    <input id={id} type="time" value={rep[k]} onChange={(e) => set(k, e.target.value)}
-      style={{ ...campo, marginTop: 4, ...(malJornada && (k === "inicioTrabajos" || k === "finJornada") ? { borderColor: "#c62828", background: "#fdecec" } : {}) }} />
+  const malJornada = problemaJornada(inicioFijo, finFijo);
+  const hora = (k) => <input type="time" style={{ ...campo, marginTop: 4 }} value={rep[k]} onChange={(e) => set(k, e.target.value)} />;
+  // hora fija (no se puede cambiar): se ve como campo gris con candado
+  const horaFija = (valor, vacio, id) => (
+    <div id={id} style={{ ...campo, marginTop: 4, display: "flex", justifyContent: "space-between", alignItems: "center",
+      background: malJornada ? "#fdecec" : "#f5f5f5", borderColor: malJornada ? "#c62828" : undefined, color: valor ? "#222" : "#999" }}>
+      <span>{valor ? hora12(valor) : vacio}</span>
+      <span aria-hidden="true" style={{ color: "#c62828", fontSize: 13 }}>🔒</span>
+    </div>
   );
   const guardado = sesion.reporte;
   const guardadoActual = () => ({ ...guardado, operador: guardado.operador || sesion.nombre });
@@ -280,9 +290,10 @@ export default function ReporteOperacionQR({ token, sesion, eq: eqQR, onGuardado
         <Seccion>JORNADA DE TRABAJO</Seccion>
         <Pregunta>
           <div style={dos}>
-            <Campo texto="HORA DE INICIO DE LOS TRABAJOS">{hora("inicioTrabajos")}</Campo>
-            <Campo texto="HORA FINAL DE LA JORNADA">{hora("finJornada", "campo-fin-jornada")}</Campo>
+            <Campo texto="HORA DE INICIO DE LOS TRABAJOS">{horaFija(inicioFijo, "Marca tu entrada")}</Campo>
+            <Campo texto="HORA FINAL DE LA JORNADA">{horaFija(finFijo, "Se llena al marcar tu salida", "campo-fin-jornada")}</Campo>
           </div>
+          {!malJornada && <div style={{ marginTop: 8, color: "#888", fontSize: 12.5 }}>{rep.editadoEn ? "Horas corregidas por la oficina." : "Salen de tu entrada y salida del QR. Si están mal, avisa a la oficina con «Contactar a soporte por WhatsApp»."}</div>}
           {malJornada && <div style={{ marginTop: 8, color: "#c62828", fontWeight: 700, fontSize: 13 }}>{malJornada}</div>}
         </Pregunta>
         <Pregunta titulo="Tu hora de comida fue de 1:00 a 2:00 p. m. ¿Es correcto?">

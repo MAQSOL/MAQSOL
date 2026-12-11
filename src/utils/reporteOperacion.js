@@ -1,6 +1,6 @@
 // Reporte de Operación del operador (el mismo formato de la hoja en papel):
 // texto para WhatsApp y formato para imprimir / guardar en PDF.
-import { abrirDocPDF, encabezadoDoc, pieDoc, esc, EMPRESA, cssDoc, htmlAPdfBlob } from "./pdfFormato";
+import { abrirDocPDF, encabezadoDoc, esc, EMPRESA, cssDoc, htmlAPdfBlob } from "./pdfFormato";
 
 export const CAUSAS_FUERA = { falla: "Falla mecánica", internos: "Problemas internos", admon: "Problemas admón." };
 
@@ -40,7 +40,7 @@ function hojaReporte(r, archivos = {}) {
   const cuerpo = `
     ${encabezadoDoc("REPORTE DE OPERACIÓN", [EMPRESA, "Tels. 998 214 2209 · 998 215 7262"], { folio: r.folio || "" })}
     <table class="f">
-      <tr>${celda("CLIENTE", v(r.cliente), 3)}${celda("OBRA", v(r.obra))}</tr>
+      <tr>${celda("CLIENTE", v(r.cliente))}${celda("OBRA", v(r.obra), 3)}</tr>
       <tr>${celda("CONTACTO", v(r.contacto), 3)}${celda("FECHA", v(r.fecha))}</tr>
       <tr>${celda("UBICACIÓN DE LA OBRA", v(r.ubicacion), 5)}</tr>
       ${barra("DATOS DE LA MÁQUINA Y EL EQUIPO ARRENDADO")}
@@ -71,25 +71,36 @@ function hojaReporte(r, archivos = {}) {
       ${firma("firmaSupervisor", r.encargado, "Nombre y firma del supervisor de obra")}
       ${firma("firmaCliente", r.nombreCliente, "Nombre y firma del cliente o de su representante")}
     </tr></table>
-    ${pieDoc("Reporte de operación " + (r.folio || "") + " · lo llenó el operador desde el QR del equipo a las " + (r.guardadoEn || ""))}`;
+    <script>
+      // al imprimir, si no cabe en una hoja carta (8 mm de margen), se reduce para que salga en una sola
+      window.addEventListener("beforeprint", function () {
+        document.body.style.zoom = "";
+        var disponible = (11 * 96) - (16 / 25.4 * 96) - 4, alto = document.body.scrollHeight;
+        if (alto > disponible) document.body.style.zoom = String(disponible / alto);
+      });
+      window.addEventListener("afterprint", function () { document.body.style.zoom = ""; });
+    </script>`;
 
   const css = `
-    table.f{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:6px}
-    table.f td,table.f th{border:1px solid #444;padding:5px 7px;vertical-align:top}
+    @page{size:letter portrait;margin:8mm}
+    body{padding:8mm 10mm!important}
+    @media print{body{padding:0!important}}
+    table.f{width:100%;border-collapse:collapse;font-size:10px;margin-top:4px}
+    table.f td,table.f th{border:1px solid #444;padding:3px 6px;vertical-align:top}
     table.f td.e{background:#f2f2f2;font-weight:700;font-size:9px;letter-spacing:.3px;width:15%}
-    table.f th.barra{background:#bdbdbd;font-size:11px;letter-spacing:.6px;padding:4px;text-align:center}
-    table.f td.alto{height:44px;white-space:pre-wrap}
-    .fotos{display:flex;gap:12px;margin-top:10px}
-    .fotos figure{margin:0;flex:1;border:1px solid #444;padding:4px;text-align:center}
-    .fotos img{max-width:100%;max-height:200px;object-fit:contain}
-    .fotos figcaption{font-size:9.5px;font-weight:700;margin-top:3px}
-    .leyenda{font-size:8.5px;text-align:center;margin:10px 40px;line-height:1.4}
+    table.f th.barra{background:#111;color:#fff;font-weight:800;font-size:11px;letter-spacing:.6px;padding:5px 4px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    table.f td.alto{height:30px;white-space:pre-wrap}
+    .fotos{display:flex;gap:10px;margin-top:6px}
+    .fotos figure{margin:0;flex:1;border:1px solid #444;padding:3px;text-align:center}
+    .fotos img{max-width:100%;max-height:120px;object-fit:contain}
+    .fotos figcaption{font-size:9px;font-weight:700;margin-top:2px}
+    .leyenda{font-size:8px;text-align:center;margin:6px 30px;line-height:1.35}
     table.firmas{width:100%;border-collapse:collapse}
-    table.firmas td{border:1px solid #444;width:33.3%;text-align:center;vertical-align:bottom;padding:6px}
-    .firma .caja{height:70px;display:flex;align-items:center;justify-content:center}
-    .firma .caja img{max-height:66px;max-width:100%}
+    table.firmas td{border:1px solid #444;width:33.3%;text-align:center;vertical-align:top;padding:6px}
+    .firma .caja{height:56px;display:flex;align-items:center;justify-content:center}
+    .firma .caja img{max-height:52px;max-width:100%}
     .firma .nom{font-size:10.5px;font-weight:700;border-top:1px solid #999;padding-top:3px;min-height:14px}
-    .firma .etq{font-size:8.5px;color:#555;letter-spacing:.3px;text-transform:uppercase}`;
+    .firma .etq{font-size:8.5px;color:#555;letter-spacing:.3px;text-transform:uppercase;line-height:1.3;min-height:22px}`;
 
   return { nombre: `Reporte de operación ${r.folio || ""} ${r.operador || ""}`.trim(), cuerpo, css };
 }
@@ -103,7 +114,7 @@ export function imprimirReporteOperacion(r, archivos = {}) {
 export async function reporteOperacionPdf(r, archivos = {}) {
   const { nombre, cuerpo, css } = hojaReporte(r, archivos);
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(nombre)}</title><style>${cssDoc({ extra: css })}</style></head><body>${cuerpo}</body></html>`;
-  const blob = await htmlAPdfBlob(html);
+  const blob = await htmlAPdfBlob(html, { unaHoja: true });
   const archivo = (`Reporte de operacion ${r.folio || ""} ${r.operador || ""}`.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w .-]/g, "") || "Reporte de operacion") + ".pdf";
   return new File([blob], archivo, { type: "application/pdf" });
 }

@@ -100,7 +100,8 @@ export function abrirDocPDF({ nombre, cuerpo, hoja = "auto", css = "", archivar 
  * Convierte un HTML del sistema en un PDF (imagen por hoja, tamaño carta) sin abrir nada:
  * se dibuja en un iframe oculto con html2canvas y se reparte en hojas con jsPDF.
  */
-export async function htmlAPdfBlob(html, { horizontal = false } = {}) {
+// unaHoja: si no cabe, se reduce para que quede todo en una sola hoja (en vez de partirlo en dos)
+export async function htmlAPdfBlob(html, { horizontal = false, unaHoja = false } = {}) {
   const ancho = horizontal ? 1056 : 816; // carta a 96 dpi
   const iframe = document.createElement("iframe");
   iframe.setAttribute("aria-hidden", "true");
@@ -118,6 +119,12 @@ export async function htmlAPdfBlob(html, { horizontal = false } = {}) {
     const W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
     const pxPorPt = canvas.width / W;
     const altoHoja = Math.floor(H * pxPorPt);
+    if (unaHoja) {
+      const k = Math.min(1, altoHoja / canvas.height);
+      const w = W * k, h = (canvas.height / pxPorPt) * k;
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", (W - w) / 2, 0, w, h);
+      return pdf.output("blob");
+    }
     for (let y = 0, hoja = 0; y < canvas.height; y += altoHoja, hoja++) {
       const trozo = document.createElement("canvas");
       trozo.width = canvas.width;

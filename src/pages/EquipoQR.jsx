@@ -213,8 +213,9 @@ function PanelMecanico({ token, eq, onGuardado }) {
                 fontSize: 16,
                 fontWeight: 700,
                 cursor: "pointer",
-                // Correctivo en amarillo, Preventivo con el color de acento
-                border: form.tipoMantto === t ? "2px solid " + (t === "Correctivo" ? "#e0a800" : "var(--acento)") : "1px solid #d8d8d8",
+                // los dos con el mismo formato al escogerlos (borde negro y sombra); Correctivo en amarillo, Preventivo con el color de acento
+                border: form.tipoMantto === t ? "2px solid #111" : "1px solid #d8d8d8",
+                boxShadow: form.tipoMantto === t ? "0 5px 0 #111" : "none",
                 background: form.tipoMantto === t ? (t === "Correctivo" ? "#ffc107" : "var(--acento)") : "#fff",
                 color: form.tipoMantto === t ? (t === "Correctivo" ? "#111" : "#fff") : "#333"
               }}
