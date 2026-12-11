@@ -66,6 +66,18 @@ const Seccion = ({ children }) => (
 );
 
 const Campo = ({ texto, children }) => <label style={etiqueta}>{texto}{children}</label>;
+// "17:05" → "5:05 p. m." (en el celular el reloj sale en a. m. / p. m.)
+const hora12 = (h) => {
+  const [hh, mm] = String(h || "").split(":").map(Number);
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return h;
+  return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "a. m." : "p. m."}`;
+};
+// qué está mal entre la hora de inicio y la final (o "" si está bien)
+function problemaJornada(inicio, fin) {
+  if (!inicio || !fin || fin > inicio) return "";
+  if (fin === inicio) return `La hora de inicio y la final son la misma (${hora12(inicio)}). Corrige la HORA FINAL DE LA JORNADA.`;
+  return `La hora final (${hora12(fin)}) quedó antes que la de inicio (${hora12(inicio)}). Revisa si es a. m. o p. m. en la HORA FINAL DE LA JORNADA.`;
+}
 
 function FotoHorometro({ valor, onCambio, deshabilitado }) {
   const [cargando, setCargando] = useState(false);
@@ -165,6 +177,10 @@ export default function ReporteOperacionQR({ token, sesion, eq: eqQR, onGuardado
     if (comidaOk === null) return setRes({ ok: false, error: "Contesta si tu hora de comida fue de 1:00 a 2:00." });
     if (Object.values(firmasPendientes).some(Boolean)) return setRes({ ok: false, error: "Hay una firma sin guardar: toca «Guardar firma» o bórrala." });
     if (rep.diesel && !rep.fechaDiesel) return setRes({ ok: false, error: "Pon la fecha de la carga de diésel." });
+    if (problemaJornada(rep.inicioTrabajos, rep.finJornada)) {
+      document.getElementById("campo-fin-jornada")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return setRes({ ok: false, error: problemaJornada(rep.inicioTrabajos, rep.finJornada) });
+    }
     setEnviando(true);
     const { data, error } = await supabase.rpc("guardar_reporte_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip, p_reporte: { ...rep, archivos: cambiosArch } });
     setEnviando(false);
@@ -211,7 +227,11 @@ export default function ReporteOperacionQR({ token, sesion, eq: eqQR, onGuardado
   );
   const hayAsignacion = ["cliente", "contacto", "obra", "ubicacion", "supervisor", "equipoId"].some(asignado);
   const numero = (k, ph = "") => <input style={{ ...campo, marginTop: 4 }} inputMode="decimal" placeholder={ph} value={rep[k]} onChange={(e) => set(k, soloNumero(e.target.value))} />;
-  const hora = (k) => <input type="time" style={{ ...campo, marginTop: 4 }} value={rep[k]} onChange={(e) => set(k, e.target.value)} />;
+  const malJornada = problemaJornada(rep.inicioTrabajos, rep.finJornada);
+  const hora = (k, id) => (
+    <input id={id} type="time" value={rep[k]} onChange={(e) => set(k, e.target.value)}
+      style={{ ...campo, marginTop: 4, ...(malJornada && (k === "inicioTrabajos" || k === "finJornada") ? { borderColor: "#c62828", background: "#fdecec" } : {}) }} />
+  );
   const guardado = sesion.reporte;
   const guardadoActual = () => ({ ...guardado, operador: guardado.operador || sesion.nombre });
 
@@ -261,8 +281,9 @@ export default function ReporteOperacionQR({ token, sesion, eq: eqQR, onGuardado
         <Pregunta>
           <div style={dos}>
             <Campo texto="HORA DE INICIO DE LOS TRABAJOS">{hora("inicioTrabajos")}</Campo>
-            <Campo texto="HORA FINAL DE LA JORNADA">{hora("finJornada")}</Campo>
+            <Campo texto="HORA FINAL DE LA JORNADA">{hora("finJornada", "campo-fin-jornada")}</Campo>
           </div>
+          {malJornada && <div style={{ marginTop: 8, color: "#c62828", fontWeight: 700, fontSize: 13 }}>{malJornada}</div>}
         </Pregunta>
         <Pregunta titulo="Tu hora de comida fue de 1:00 a 2:00 p. m. ¿Es correcto?">
           <SiNo valor={comidaOk} onCambio={(v) => {
