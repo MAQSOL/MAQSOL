@@ -40,6 +40,19 @@ function FilaHora({ texto, hora, color }) {
   );
 }
 
+// Etiquetitas del reporte dentro de la celda: reporte, diésel, fuera de servicio
+function MarcasReporte({ rep }) {
+  if (!rep) return null;
+  const chip = (texto, fondo, color) => <span style={{ fontSize: 8.5, fontWeight: 800, letterSpacing: 0.3, background: fondo, color, padding: "1px 5px", borderRadius: 3, whiteSpace: "nowrap" }}>{texto}</span>;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginTop: 4 }}>
+      {chip("REPORTE", "#e8f1fb", AZUL)}
+      {rep.diesel && chip("DIÉSEL " + rep.litros + " L", "#fff1e0", "#8a4b00")}
+      {rep.fueraServicio && chip("FUERA " + rep.horasFuera + " h", "#fdecec", ROJO)}
+    </div>
+  );
+}
+
 // Lo que marcó por QR, dentro de la celda del día
 export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar }) {
   if (!tieneQR(r)) return null;
@@ -51,6 +64,7 @@ export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar }) {
         style={{ display: "inline-flex", alignItems: "center", gap: 5, margin: "6px auto 0", border: "1px solid #cfe8d5", background: "#f1f9f3", borderRadius: 20, cursor: "pointer", fontSize: 10.5, fontWeight: 800, color: VERDE, padding: "3px 9px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
         <span style={{ fontSize: 8.5, letterSpacing: 0.6, opacity: 0.8 }}>QR ✓</span>
         {r.entrada || "—"} – {r.salida || "—"}
+        {r.reporte && <span title="Llenó su reporte del día" style={{ fontSize: 8.5, background: VERDE, color: "#fff", borderRadius: 8, padding: "0 5px" }}>R</span>}
       </button>
     );
   }
@@ -67,6 +81,7 @@ export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar }) {
         </div>
         <FilaHora texto="Entrada" hora={r.entrada} color="#1b6e3d" />
         <FilaHora texto="Salida" hora={r.salida} color="#333" />
+        <MarcasReporte rep={r.reporte} />
       </button>
       {solicitud ? (
         esAdmin ? (
@@ -129,6 +144,34 @@ const textoMarca = (mk) => {
   return <><b>{mk.tipo === "entrada" ? "Entrada" : "Salida"} {mk.hora}</b> · {mk.equipo}{mk.horometro ? " · horómetro " + mk.horometro : ""}</>;
 };
 
+// Reporte del día que llenó el operador (comida, horas, diésel, fuera de servicio, encargado, trabajos)
+function ReporteDelDia({ rep }) {
+  if (!rep) return <div style={{ fontSize: 12.5, color: "#999", marginBottom: 16 }}>El operador todavía no llena su reporte del día.</div>;
+  const filas = [
+    ["Comida", rep.comidaInicio ? `${rep.comidaInicio} a ${rep.comidaFin}` : "—"],
+    ["Horas trabajadas", rep.horasTrabajadas ? rep.horasTrabajadas + " h" : "—"],
+    ["Diésel", rep.diesel ? <b style={{ color: "#8a4b00" }}>{rep.litros} L · {rep.fechaDiesel ? rep.fechaDiesel.split("-").reverse().join("/") : ""} · cargó {rep.cargoDiesel}</b> : "No"],
+    ["Fuera de servicio", rep.fueraServicio ? <b style={{ color: ROJO }}>{rep.horasFuera} h{rep.motivoFuera ? " · " + rep.motivoFuera : ""}</b> : "No"],
+    ["A su cargo", rep.encargado || "—"],
+    ["Trabajos realizados", rep.trabajos || "—"],
+    ["Observaciones", rep.observaciones || "—"]
+  ];
+  return (
+    <div style={{ border: "1px solid #e3e3e3", marginBottom: 16 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, background: "#111", color: "#fff", padding: "7px 12px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6 }}>
+        <span>REPORTE DEL DÍA</span>
+        <span style={{ fontWeight: 600, opacity: 0.75 }}>{rep.equipo ? rep.equipo + " · " : ""}guardado {rep.guardadoEn}</span>
+      </div>
+      {filas.map(([k, v]) => (
+        <div key={k} style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 10, padding: "7px 12px", borderTop: "1px solid #f0f0f0", fontSize: 13, lineHeight: 1.45 }}>
+          <span style={{ color: "#888", fontWeight: 700 }}>{k}</span>
+          <span style={{ whiteSpace: "pre-wrap", color: "#222" }}>{v}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Detalle de un día marcado por QR: ver marcas, (admin) ajustar la hora, y confirmar
 export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar, onBorrar, onCerrar }) {
   const [edicion, setEdicion] = useState({ entrada: r.entrada || "", salida: r.salida || "" });
@@ -154,6 +197,8 @@ export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar
           {(r.marcas || []).length ? r.marcas.map((mk, k) => <div key={k}>{textoMarca(mk)}</div>) : <span style={{ color: "#777" }}>Sin marcas guardadas.</span>}
           {r.editadoEnOficina && <div style={{ color: "#8a6d00", fontWeight: 700, marginTop: 4 }}>Horas ajustadas en oficina.</div>}
         </div>
+
+        <ReporteDelDia rep={r.reporte} />
 
         <div style={{ display: "flex", gap: 12, marginBottom: 8 }}>
           {[["entrada", "Entrada"], ["salida", "Salida"]].map(([k, t]) => (

@@ -308,7 +308,7 @@ function PanelOperador({ token, horometroActual, equipo }) {
   const [activo, setActivo] = useState(undefined); // undefined = cargando, false = función no activada
   const [usuario, setUsuario] = useState(leerOperador);
   const [nip, setNip] = useState("");
-  const [sesion, setSesion] = useState(null); // { id, nip, nombre, puesto, fecha, entrada, salida, solicitud }
+  const [sesion, setSesion] = useState(null); // { id, nip, nombre, puesto, fecha, entrada, salida, solicitud, confirmado, reporte }
   const [horo, setHoro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [res, setRes] = useState(null);
@@ -336,7 +336,7 @@ function PanelOperador({ token, horometroActual, equipo }) {
       return setRes(data);
     }
     try { localStorage.setItem("qr_usuario", u); } catch { /* sin almacenamiento */ }
-    setSesion({ id: data.id, nip, nombre: data.nombre, puesto: data.puesto || "", fecha: data.fecha, entrada: data.entrada, salida: data.salida, solicitud: data.solicitud || "" });
+    setSesion({ id: data.id, nip, nombre: data.nombre, puesto: data.puesto || "", fecha: data.fecha, entrada: data.entrada, salida: data.salida, solicitud: data.solicitud || "", confirmado: !!data.confirmado, reporte: data.reporte || null });
     setNip("");
   }
 
@@ -355,7 +355,7 @@ function PanelOperador({ token, horometroActual, equipo }) {
     setRes(data);
     if (data.ok) {
       setHoro("");
-      setSesion((s) => ({ ...s, [tipo]: data.hora, fecha: data.fecha }));
+      setSesion((s) => ({ ...s, [tipo]: data.hora, fecha: data.fecha, confirmado: false }));
     } else if (/NIP|intentos|no encontrado|usuario/i.test(data.error || "")) {
       setSesion(null); // el NIP cambió o lo dieron de baja: que vuelva a iniciar sesión
     }
@@ -460,7 +460,155 @@ function PanelOperador({ token, horometroActual, equipo }) {
           </a>
         </div>
       </div>
+      <ReporteDia key={sesion.id} token={token} sesion={sesion} onGuardado={(reporte) => setSesion((s) => ({ ...s, reporte }))} />
     </>
+  );
+}
+
+// ---------- Reporte del día del operador (supabase/asistencia_qr_reporte.sql) ----------
+// Comida, horas, diésel, fuera de servicio, encargado, trabajos y observaciones de HOY.
+// Lo puede corregir mientras la oficina no confirme su día; el diésel cae solo en Cargas de Diésel.
+const REPORTE_VACIO = {
+  comidaInicio: "", comidaFin: "", horasTrabajadas: "", fueraServicio: false, horasFuera: "", motivoFuera: "",
+  diesel: false, litros: "", fechaDiesel: "", cargoDiesel: "", encargado: "", trabajos: "", observaciones: ""
+};
+const aISO = (ddmmyyyy) => { const [d, m, y] = (ddmmyyyy || "").split("/"); return y ? `${y}-${m}-${d}` : ""; };
+const minutos = (h) => { const [a, b] = (h || "").split(":").map(Number); return isNaN(a) || isNaN(b) ? null : a * 60 + b; };
+
+// horas entre entrada y salida, menos la comida (para sugerirlas)
+function horasSugeridas(entrada, salida, ini, fin) {
+  const e = minutos(entrada), s = minutos(salida);
+  if (e === null || s === null || s <= e) return "";
+  const ci = minutos(ini), cf = minutos(fin);
+  const comida = ci !== null && cf !== null && cf > ci ? Math.max(0, Math.min(cf, s) - Math.max(ci, e)) : 0;
+  return String(Math.round(((s - e - comida) / 60) * 10) / 10);
+}
+
+function SiNo({ valor, onCambio }) {
+  const b = (activo, color) => ({ flex: 1, padding: "11px 0", border: "2px solid " + (activo ? color : "#d8d8d8"), background: activo ? color : "#fff", color: activo ? "#fff" : "#555", fontWeight: 800, fontSize: 15, cursor: "pointer", borderRadius: 0 });
+  return (
+    <div style={{ display: "flex", gap: 8, maxWidth: 260 }}>
+      <button type="button" style={b(valor === true, "#1f8b4c")} onClick={() => onCambio(true)}>Sí</button>
+      <button type="button" style={b(valor === false, "#555")} onClick={() => onCambio(false)}>No</button>
+    </div>
+  );
+}
+
+function Pregunta({ titulo, children }) {
+  return (
+    <div style={{ padding: "14px 0", borderTop: "1px solid #eee" }}>
+      <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 10, color: "#222" }}>{titulo}</div>
+      {children}
+    </div>
+  );
+}
+
+function ReporteDia({ token, sesion, onGuardado }) {
+  const [rep, setRep] = useState(() => ({ ...REPORTE_VACIO, ...(sesion.reporte || {}) }));
+  const [enviando, setEnviando] = useState(false);
+  const [res, setRes] = useState(null);
+  const set = (k, v) => { setRep((r) => ({ ...r, [k]: v })); setRes(null); };
+  const sugeridas = horasSugeridas(sesion.entrada, sesion.salida, rep.comidaInicio, rep.comidaFin);
+  const bloqueado = !!sesion.confirmado;
+  const hoy = aISO(sesion.fecha);
+  const hace7 = (() => { const d = new Date(hoy + "T12:00:00"); d.setDate(d.getDate() - 7); return d.toISOString().slice(0, 10); })();
+
+  async function guardar(e) {
+    e.preventDefault();
+    setRes(null);
+    if (rep.diesel && !rep.fechaDiesel) return setRes({ ok: false, error: "Pon la fecha de la carga de diésel." });
+    setEnviando(true);
+    const { data, error } = await supabase.rpc("guardar_reporte_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip, p_reporte: rep });
+    setEnviando(false);
+    if (error) return setRes({ ok: false, error: error.code === "PGRST202" ? "El reporte todavía no está activado. Avisa a la oficina de MAQSOL." : "No se pudo guardar. Revisa tu señal e intenta de nuevo." });
+    if (!data.ok) return setRes(data);
+    setRep({ ...REPORTE_VACIO, ...data.reporte });
+    onGuardado(data.reporte);
+    setRes({ ok: true, hora: data.hora });
+  }
+
+  if (!sesion.entrada) {
+    return (
+      <div style={tarjeta}>
+        <h3 style={{ margin: "0 0 6px" }}>Reporte del día</h3>
+        <p style={{ color: "#777", margin: 0, fontSize: 14 }}>Marca tu entrada para llenar el reporte del día.</p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={guardar} style={tarjeta}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
+        <h3 style={{ margin: 0 }}>Reporte del día</h3>
+        {sesion.reporte?.guardadoEn && <span style={{ fontSize: 12.5, fontWeight: 700, color: "#1f8b4c" }}>Guardado a las {sesion.reporte.guardadoEn}</span>}
+      </div>
+      <p style={{ color: "#777", fontSize: 14, margin: "0 0 6px" }}>
+        {bloqueado ? "La oficina ya confirmó tu día; el reporte ya no se puede cambiar." : "Llénalo antes de irte. Puedes corregirlo hoy mientras la oficina no confirme tu día."}
+      </p>
+
+      <fieldset disabled={bloqueado || enviando} style={{ border: "none", padding: 0, margin: 0 }}>
+        <Pregunta titulo="Hora de comida">
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <label style={etiqueta}>DE<input type="time" style={{ ...campo, marginTop: 4 }} value={rep.comidaInicio} onChange={(e) => set("comidaInicio", e.target.value)} /></label>
+            <label style={etiqueta}>A<input type="time" style={{ ...campo, marginTop: 4 }} value={rep.comidaFin} onChange={(e) => set("comidaFin", e.target.value)} /></label>
+          </div>
+        </Pregunta>
+
+        <Pregunta titulo="¿Cuántas horas trabajaste?">
+          <input style={{ ...campo, maxWidth: 200 }} inputMode="decimal" placeholder="ej. 8" value={rep.horasTrabajadas} onChange={(e) => set("horasTrabajadas", e.target.value.replace(/[^\d.,]/g, ""))} />
+          {sugeridas && sugeridas !== rep.horasTrabajadas && !bloqueado && (
+            <button type="button" onClick={() => set("horasTrabajadas", sugeridas)} style={{ display: "block", marginTop: 8, border: "none", background: "none", padding: 0, color: "#1565c0", fontWeight: 700, fontSize: 13.5, cursor: "pointer", textAlign: "left" }}>
+              Según tu entrada, salida y comida: {sugeridas} h · usar
+            </button>
+          )}
+        </Pregunta>
+
+        <Pregunta titulo="¿Hubo carga de diésel?">
+          <SiNo valor={rep.diesel} onCambio={(v) => setRep((r) => ({ ...r, diesel: v, fechaDiesel: v && !r.fechaDiesel ? hoy : r.fechaDiesel }))} />
+          {rep.diesel && (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, marginTop: 12 }}>
+              <label style={etiqueta}>LITROS<input style={{ ...campo, marginTop: 4 }} inputMode="decimal" placeholder="ej. 120" value={rep.litros} onChange={(e) => set("litros", e.target.value.replace(/[^\d.,]/g, ""))} /></label>
+              <label style={etiqueta}>FECHA<input type="date" style={{ ...campo, marginTop: 4 }} min={hace7} max={hoy} value={rep.fechaDiesel} onChange={(e) => set("fechaDiesel", e.target.value)} /></label>
+              <label style={etiqueta}>¿QUIÉN TE LO CARGÓ?<input style={{ ...campo, marginTop: 4 }} maxLength={120} placeholder="Nombre" value={rep.cargoDiesel} onChange={(e) => set("cargoDiesel", e.target.value)} /></label>
+            </div>
+          )}
+        </Pregunta>
+
+        <Pregunta titulo="¿El equipo estuvo fuera de servicio?">
+          <SiNo valor={rep.fueraServicio} onCambio={(v) => set("fueraServicio", v)} />
+          {rep.fueraServicio && (
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(120px, 160px) 1fr", gap: 10, marginTop: 12 }}>
+              <label style={etiqueta}>HORAS<input style={{ ...campo, marginTop: 4 }} inputMode="decimal" placeholder="ej. 2" value={rep.horasFuera} onChange={(e) => set("horasFuera", e.target.value.replace(/[^\d.,]/g, ""))} /></label>
+              <label style={etiqueta}>¿POR QUÉ?<input style={{ ...campo, marginTop: 4 }} maxLength={300} placeholder="ej. llanta ponchada" value={rep.motivoFuera} onChange={(e) => set("motivoFuera", e.target.value)} /></label>
+            </div>
+          )}
+        </Pregunta>
+
+        <Pregunta titulo="¿Quién estuvo a tu cargo en los trabajos?">
+          <input style={campo} maxLength={120} placeholder="Encargado o supervisor" value={rep.encargado} onChange={(e) => set("encargado", e.target.value)} />
+        </Pregunta>
+
+        <Pregunta titulo="¿Qué trabajos realizaste y cuánto avanzaste?">
+          <textarea style={{ ...campo, minHeight: 96, resize: "vertical", fontFamily: "inherit" }} maxLength={1500} placeholder="ej. Se acomodaron 40 tarimas en el nivel 3, faltan 10" value={rep.trabajos} onChange={(e) => set("trabajos", e.target.value)} />
+        </Pregunta>
+
+        <Pregunta titulo="Observaciones">
+          <textarea style={{ ...campo, minHeight: 80, resize: "vertical", fontFamily: "inherit" }} maxLength={1500} placeholder="Algo que la oficina deba saber" value={rep.observaciones} onChange={(e) => set("observaciones", e.target.value)} />
+        </Pregunta>
+
+        {!bloqueado && (
+          <button type="submit" style={{ ...botonGrande, background: "#111", color: "#fff", marginTop: 6, opacity: enviando ? 0.6 : 1 }}>
+            {enviando ? "Guardando…" : sesion.reporte ? "Guardar cambios del reporte" : "Guardar reporte"}
+          </button>
+        )}
+      </fieldset>
+
+      {res && (res.ok ? (
+        <div style={{ marginTop: 14, padding: "14px 16px", background: "#eaf7ef", borderLeft: "5px solid #1f8b4c", fontWeight: 800, color: "#1b6e3d" }}>✓ Reporte guardado · {res.hora}</div>
+      ) : (
+        <div style={{ marginTop: 14, padding: "14px 16px", background: "#fdecec", borderLeft: "5px solid #c62828", color: "#a32020", fontWeight: 700 }}>{res.error}</div>
+      ))}
+    </form>
   );
 }
 

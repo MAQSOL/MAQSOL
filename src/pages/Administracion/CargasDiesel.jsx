@@ -464,7 +464,16 @@ export default function CargasDiesel() {
               ) : filtradas.map((c) => (
                 <tr key={c.id}>
                   <td style={{ ...S.td, cursor: "pointer" }} onClick={() => abrirEditar(c)}>{fFecha(c.fecha)}</td>
-                  <td style={{ ...S.td, fontWeight: 700, cursor: "pointer" }} onClick={() => abrirEditar(c)}>{c.maquina}</td>
+                  <td style={{ ...S.td, fontWeight: 700, cursor: "pointer" }} onClick={() => abrirEditar(c)}>
+                    {c.maquina}
+                    {c.origen === "qr" && (
+                      <span title={"Lo reportó el operador desde el QR" + (c.cargoPor ? " · cargó: " + c.cargoPor : "")}
+                        style={{ display: "inline-block", marginLeft: 8, fontSize: 10, fontWeight: 800, letterSpacing: 0.4, padding: "2px 7px", verticalAlign: "middle",
+                          background: num(c.precioLitro) > 0 ? "#e8f5e9" : "#fff8e1", color: num(c.precioLitro) > 0 ? "#2e7d32" : "#8a6d00", border: "1px solid " + (num(c.precioLitro) > 0 ? "#9fd3ad" : "#f1dc9c") }}>
+                        {num(c.precioLitro) > 0 ? "QR" : "QR · falta precio"}
+                      </span>
+                    )}
+                  </td>
                   <td style={S.td}>{c.serie || "—"}</td>
                   <td style={S.td}>{c.obra || "—"}</td>
                   <td style={S.td}>{c.operador || "—"}</td>
