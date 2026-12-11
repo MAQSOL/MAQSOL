@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DIAS } from "../../utils/semanas";
 import { tieneQR, pendienteQR, pideCorreccion, puedeEntrarQR } from "../../utils/operadoresQR";
+import { IconoCandado } from "../../components/Icons";
 
 /*
  * Asistencia por QR dentro de la pestaña Semanal.
@@ -162,7 +163,7 @@ export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar
             </label>
           ))}
         </div>
-        {!esAdmin && <div style={{ fontSize: 12, color: "#999", marginBottom: 12 }}>🔒 Solo un administrador puede cambiar la hora que marcó el operador.</div>}
+        {!esAdmin && <div style={{ fontSize: 12, color: "#999", marginBottom: 12, display: "flex", alignItems: "center", gap: 6 }}><IconoCandado style={{ width: 14, height: 14, flex: "0 0 auto" }} /> Solo un administrador puede cambiar la hora que marcó el operador.</div>}
 
         <div style={{ fontSize: 12.5, color: "#666", margin: "8px 0 16px" }}>
           En la asistencia este día: <b>{manual.estado === "A" ? "Asistió" : manual.estado === "F" ? "Falta" : "sin marcar"}</b>

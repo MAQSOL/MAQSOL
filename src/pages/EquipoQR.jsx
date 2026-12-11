@@ -7,6 +7,7 @@ import { conHoras } from "../utils/horometro";
 import CampoFecha from "../components/CampoFecha";
 import ContactoSoporte from "../components/ContactoSoporte";
 import { enlaceWhatsApp } from "../utils/contactoMaqsol";
+import { IconoCandado } from "../components/Icons";
 
 const fFecha = (f) => {
   if (!f) return "";
@@ -423,7 +424,7 @@ function PanelOperador({ token, horometroActual, equipo }) {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
           {[["entrada", "ENTRADA DE HOY"], ["salida", "SALIDA DE HOY"]].map(([k, t]) => (
             <div key={k} style={{ padding: "12px 14px", background: sesion[k] ? "#eaf7ef" : "#f6f6f6", borderLeft: "4px solid " + (sesion[k] ? "#1f8b4c" : "#ccc") }}>
-              <span style={etiqueta}>{t}{sesion[k] && " · 🔒"}</span>
+              <span style={{ ...etiqueta, display: "flex", alignItems: "center", gap: 6 }}>{t}{sesion[k] && <span title="Hora fija: ya no se puede cambiar" style={{ display: "inline-flex" }}><IconoCandado aria-label="Hora fija" style={{ width: 13, height: 13, strokeWidth: 2.4, color: "#1f8b4c" }} /></span>}</span>
               <div style={{ fontSize: 22, fontWeight: 800, color: sesion[k] ? "#1b6e3d" : "#aaa" }}>{sesion[k] || "—"}</div>
             </div>
           ))}
