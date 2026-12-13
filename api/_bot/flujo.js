@@ -1,0 +1,224 @@
+// Plática del bot de WhatsApp con el operador: entrada, salida y reporte de operación.
+// No habla directo con WhatsApp ni con la base de datos: todo llega en `d`, así se prueba con
+// mensajes simulados (scripts de prueba) y en producción lo conecta api/whatsapp.js.
+//
+// Para gastar lo menos posible (Meta cobra por mensaje que manda el bot después de 1,000 al mes),
+// cada respuesta junta lo más que puede: la foto con el número en el mismo mensaje, una sola
+// pregunta con botones para comida e incidencias, y el PDF con el botón de corregir.
+//
+// msg: { de, tipo: "text" | "image" | "interactive" | "audio" | "otro", texto, boton, imagenId, caption }
+// d:   { db: { operador, estado, guardarEstado, marcar, guardarFoto, guardarReporte, archivos },
+//        wa: { texto, botones, documento }, media(imagenId) → dataURL, pdf(reporte, archivos) → { nombre, bytes } }
+
+export const B = {
+  NORMAL: "todo_normal", OTRA_COMIDA: "otra_comida", INCIDENCIA: "incidencia",
+  SIN_INCIDENCIA: "sin_incidencia", COMIDA_OK: "comida_ok", CORREGIR: "corregir", VER: "ver_reporte"
+};
+
+const sinAcentos = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const primerNombre = (n) => String(n || "").trim().split(/\s+/)[0] || "";
+const minutos = (h) => { const [a, b] = String(h || "").split(":").map(Number); return a * 60 + (b || 0); };
+export const hora12 = (h) => {
+  const [hh, mm] = String(h || "").split(":").map(Number);
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return h || "";
+  return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "a. m." : "p. m."}`;
+};
+
+// "5764.5", "Horómetro 5,764.5 hrs" → "5764.5"
+export function leerNumero(texto) {
+  const t = String(texto || "").replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2");
+  const m = t.match(/\d{1,7}(?:\.\d{1,2})?/);
+  return m ? m[0] : "";
+}
+
+// "1:30 a 2:30", "13 a 14", "de 2 a 3 pm", "no comí" → { inicio, fin } (las horas de 1 a 6 son de la tarde)
+export function leerComida(texto) {
+  const t = sinAcentos(texto);
+  if (/\bno\s*(comi|hubo|tuve)|sin comida|^no$/.test(t)) return { inicio: "", fin: "" };
+  const m = t.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:hrs?|h)?\s*(?:a|-|al|hasta|y)\s*(\d{1,2})(?:[:.](\d{2}))?/);
+  if (!m) return null;
+  const hora = (h, mm) => { let x = Number(h); if (x >= 1 && x <= 6) x += 12; return x <= 23 && Number(mm || 0) <= 59 ? `${String(x).padStart(2, "0")}:${String(mm || "00").padStart(2, "0")}` : null; };
+  const inicio = hora(m[1], m[2]), fin = hora(m[3], m[4]);
+  if (!inicio || !fin || fin <= inicio) return null;
+  return { inicio, fin };
+}
+
+// horas trabajadas = de la entrada a la salida, menos la comida (con un decimal)
+export function horasTrabajadas(entrada, salida, comidaInicio, comidaFin) {
+  if (!entrada || !salida) return "";
+  const comida = comidaInicio && comidaFin ? minutos(comidaFin) - minutos(comidaInicio) : 0;
+  const h = Math.max(0, (minutos(salida) - minutos(entrada) - comida) / 60);
+  return String(Math.round(h * 10) / 10);
+}
+
+const ERRORES = {
+  sin_maquina: "No tienes máquina asignada. Pide a la oficina que te la asigne y vuelve a escribirme.",
+  sin_registro: "Hola 👋 Este número no está dado de alta como operador de MAQSOL. Pide a la oficina que lo registren.",
+  repetido: "Tu número está registrado dos veces en la oficina. Avísales para que lo corrijan."
+};
+const textoError = (e) => ERRORES[e] || e || "Algo falló. Intenta de nuevo en un momento.";
+
+export async function procesar(msg, d) {
+  const tel = msg.de;
+  const decir = (t) => d.wa.texto(tel, t);
+  const botones = (t, bs) => d.wa.botones(tel, t, bs);
+
+  let op = await d.db.operador(tel);
+  if (!op?.ok) return decir(textoError(op?.error || "sin_registro"));
+
+  // el estado de la plática es solo del día de hoy
+  let est = (await d.db.estado(tel)) || {};
+  if (est.fecha !== op.fechaISO) est = { fecha: op.fechaISO };
+  const guardar = () => d.db.guardarEstado(tel, est);
+  const nombre = primerNombre(op.nombre);
+  const texto = String(msg.texto || "").trim();
+  const t = sinAcentos(texto);
+  const boton = msg.boton || "";
+
+  const preguntaGeneral = (encabezado = "") => {
+    est.paso = "pregunta"; est.datos = {};
+    return botones(`${encabezado}¿Tu comida fue de 1:00 a 2:00 y no hubo ninguna incidencia?`,
+      [{ id: B.NORMAL, title: "Sí, todo normal" }, { id: B.OTRA_COMIDA, title: "Otra hora de comida" }, { id: B.INCIDENCIA, title: "Hubo incidencia" }]);
+  };
+  const preguntarTrabajos = () => { est.paso = "trabajos"; return decir("¿Qué hiciste hoy en la obra? Escríbelo en un mensaje."); };
+
+  async function mandarPdf(reporte, botonCorregir = true) {
+    const archivos = await d.db.archivos(op.id, op.fechaISO);
+    const pdf = await d.pdf(reporte, archivos);
+    const pie = botonCorregir ? "Ya le llegó a la oficina. Si algo está mal, toca *Corregir*." : "";
+    const caption = `📄 Reporte de operación *${reporte.folio}*\n${reporte.fecha} · ${reporte.horasTrabajadas || "0"} h trabajadas\n${pie}`.trim();
+    return d.wa.documento(tel, pdf, caption, botonCorregir && !op.confirmado ? [{ id: B.CORREGIR, title: "Corregir" }] : []);
+  }
+
+  async function terminarReporte() {
+    const x = est.datos || {};
+    const comidaInicio = x.comida ? x.comida.inicio : "13:00";
+    const comidaFin = x.comida ? x.comida.fin : "14:00";
+    const r = await d.db.guardarReporte(op.id, {
+      inicioTrabajos: op.entrada, finJornada: op.salida, comidaInicio, comidaFin,
+      horasTrabajadas: horasTrabajadas(op.entrada, op.salida, comidaInicio, comidaFin), tiempoExtra: "",
+      horometroInicial: op.horoEntrada, horometroFinal: op.horoSalida,
+      trabajos: x.trabajos || "", observaciones: x.incidencia ? "Incidencia: " + x.incidencia : "",
+      fueraServicio: false, diesel: false, servicioMecanico: false, archivos: {}
+    });
+    if (!r?.ok) return decir(textoError(r?.error));
+    est = { fecha: op.fechaISO, paso: "listo" };
+    op = { ...op, reporte: r.reporte };
+    return mandarPdf(r.reporte);
+  }
+
+  // marcar entrada o salida con el número del horómetro (la foto ya se guardó)
+  async function marcar(tipo, horo) {
+    if (tipo === "salida" && op.horoEntrada && Number(horo) < Number(op.horoEntrada)) {
+      est.paso = "salida_num";
+      return decir(`El número (${horo}) es menor que el de tu entrada (${op.horoEntrada}). Revisa el horómetro y escribe el número correcto.`);
+    }
+    const r = await d.db.marcar(op.id, tipo, horo);
+    if (!r?.ok) { est = { fecha: op.fechaISO }; return decir(textoError(r?.error)); }
+    op = await d.db.operador(tel);
+    if (tipo === "entrada") {
+      est = { fecha: op.fechaISO };
+      return decir(`✓ Entrada marcada a las *${hora12(r.hora)}*\n${op.equipo}${op.obra ? " · " + op.obra : ""}\nHorómetro: ${horo}\n\nAl terminar tu jornada mándame la *foto del horómetro* con el número escrito en el mensaje.`);
+    }
+    return preguntaGeneral(`✓ Salida marcada a las *${hora12(r.hora)}* · horómetro ${horo}\n\nAhora tu reporte:\n`);
+  }
+
+  try {
+    // ---- comandos que sirven en cualquier momento ----
+    if (t === "cancelar" || t === "reiniciar") {
+      est = { fecha: op.fechaISO };
+      return decir("Listo, empezamos de nuevo. Escríbeme *hola* para ver cómo va tu día.");
+    }
+    if (boton === B.VER || /^(ver|mi)?\s*(reporte|pdf)$/.test(t)) {
+      if (!op.reporte) return decir("Todavía no tienes reporte hoy. Se hace cuando marcas tu salida.");
+      return mandarPdf(op.reporte, false);
+    }
+    if (msg.tipo === "audio") return decir("Todavía no puedo escuchar audios 🙏 Escríbelo, por favor.");
+
+    // ---- foto del horómetro: marca entrada o salida según cómo va su día ----
+    if (msg.tipo === "image") {
+      if (op.confirmado) return decir("Tu día de hoy ya lo confirmó la oficina ✓");
+      const tipo = !op.entrada ? "entrada" : !op.salida ? "salida" : null;
+      if (!tipo) return decir("Ya marcaste tu entrada y tu salida de hoy ✓");
+      if (!op.equipoId) return decir(textoError("sin_maquina"));
+      const foto = await d.media(msg.imagenId);
+      const g = foto ? await d.db.guardarFoto(op.id, tipo === "entrada" ? "fotoHoroInicial" : "fotoHoroFinal", foto) : { ok: false };
+      const avisoFoto = g?.ok ? "" : "(No pude guardar la foto, pero sigo con tu registro.)\n";
+      const horo = leerNumero(msg.caption);
+      if (horo) return await marcar(tipo, horo);
+      est.paso = tipo + "_num";
+      return decir(`${avisoFoto}📸 Recibí la foto. ¿Qué número marca el horómetro?`);
+    }
+
+    // ---- según el paso en que va ----
+    switch (est.paso) {
+      case "entrada_num":
+      case "salida_num": {
+        const horo = leerNumero(texto);
+        if (!horo) return decir("Escribe solo el número del horómetro, por ejemplo *5764.5*.");
+        return await marcar(est.paso === "entrada_num" ? "entrada" : "salida", horo);
+      }
+      case "pregunta": {
+        if (boton === B.NORMAL || /^(si|sí|todo normal|normal|ok)/.test(t)) {
+          est.datos = { comida: { inicio: "13:00", fin: "14:00" }, incidencia: "" };
+          return preguntarTrabajos();
+        }
+        if (boton === B.OTRA_COMIDA) { est.paso = "comida_hora"; return decir("¿De qué hora a qué hora fue tu comida? Ejemplo: *1:30 a 2:30*. Si no comiste, escribe *no comí*."); }
+        if (boton === B.INCIDENCIA) { est.paso = "incidencia"; return decir("¿Qué pasó? Escríbelo en un mensaje."); }
+        return preguntaGeneral("Toca uno de los botones 👇\n");
+      }
+      case "comida_hora": {
+        const c = leerComida(texto);
+        if (!c) return decir("No entendí la hora. Escríbela así: *1:30 a 2:30*, o *no comí*.");
+        est.datos = { ...est.datos, comida: c };
+        if ("incidencia" in est.datos) return preguntarTrabajos();
+        est.paso = "pregunta_incidencia";
+        return botones("¿Hubo alguna incidencia en el día?", [{ id: B.SIN_INCIDENCIA, title: "No, ninguna" }, { id: B.INCIDENCIA, title: "Sí, hubo" }]);
+      }
+      case "pregunta_incidencia": {
+        if (boton === B.SIN_INCIDENCIA || /^no/.test(t)) { est.datos = { ...est.datos, incidencia: "" }; return preguntarTrabajos(); }
+        if (boton === B.INCIDENCIA || /^si/.test(t)) { est.paso = "incidencia"; return decir("¿Qué pasó? Escríbelo en un mensaje."); }
+        return botones("Toca uno de los botones 👇\n¿Hubo alguna incidencia en el día?", [{ id: B.SIN_INCIDENCIA, title: "No, ninguna" }, { id: B.INCIDENCIA, title: "Sí, hubo" }]);
+      }
+      case "incidencia": {
+        if (!texto) return decir("Escribe qué pasó en un mensaje.");
+        est.datos = { ...est.datos, incidencia: texto.slice(0, 600) };
+        if (est.datos.comida) return preguntarTrabajos();
+        est.paso = "pregunta_comida";
+        return botones("¿Tu comida fue de 1:00 a 2:00?", [{ id: B.COMIDA_OK, title: "Sí, de 1 a 2" }, { id: B.OTRA_COMIDA, title: "Otra hora" }]);
+      }
+      case "pregunta_comida": {
+        if (boton === B.COMIDA_OK || /^si/.test(t)) { est.datos = { ...est.datos, comida: { inicio: "13:00", fin: "14:00" } }; return preguntarTrabajos(); }
+        if (boton === B.OTRA_COMIDA || /^no/.test(t)) { est.paso = "comida_hora"; return decir("¿De qué hora a qué hora fue tu comida? Ejemplo: *1:30 a 2:30*. Si no comiste, escribe *no comí*."); }
+        const c = leerComida(texto);
+        if (c) { est.datos = { ...est.datos, comida: c }; return preguntarTrabajos(); }
+        return botones("Toca uno de los botones 👇\n¿Tu comida fue de 1:00 a 2:00?", [{ id: B.COMIDA_OK, title: "Sí, de 1 a 2" }, { id: B.OTRA_COMIDA, title: "Otra hora" }]);
+      }
+      case "trabajos": {
+        if (texto.length < 3) return decir("Escribe en un mensaje qué hiciste hoy en la obra.");
+        est.datos = { ...est.datos, trabajos: texto.slice(0, 1500) };
+        return await terminarReporte();
+      }
+      default: break;
+    }
+
+    // ---- corregir el reporte (desde el botón del PDF) ----
+    if (boton === B.CORREGIR) {
+      if (op.confirmado) return decir("La oficina ya confirmó tu día; ya no se puede corregir. Si algo está mal, avísales.");
+      if (!op.salida) return decir("Primero marca tu salida.");
+      return preguntaGeneral("Vamos de nuevo con tu reporte:\n");
+    }
+
+    // ---- cualquier otra cosa: cómo va su día ----
+    if (op.confirmado) return op.reporte
+      ? botones(`Hola ${nombre}. Tu día de hoy ya lo confirmó la oficina ✓`, [{ id: B.VER, title: "Ver mi reporte" }])
+      : decir(`Hola ${nombre}. Tu día de hoy ya lo confirmó la oficina ✓`);
+    if (!op.equipoId) return decir(`Hola ${nombre} 👋\n${textoError("sin_maquina")}`);
+    if (!op.entrada) return decir(`Hola ${nombre} 👋\nHoy: ${op.equipo}${op.obra ? " · " + op.obra : ""}\n\nPara marcar tu *entrada* mándame la *foto del horómetro* con el número escrito en el mensaje de la foto.`);
+    if (!op.salida) return decir(`Hola ${nombre}. Ya marcaste tu entrada a las ${hora12(op.entrada)} ✓\n\nAl terminar tu jornada mándame la *foto del horómetro* con el número para marcar tu *salida*.`);
+    if (!op.reporte) return preguntaGeneral("Te falta tu reporte de hoy:\n");
+    return botones(`Hola ${nombre}. Tu reporte de hoy es el *${op.reporte.folio}* ✓`, [{ id: B.VER, title: "Ver mi reporte" }, { id: B.CORREGIR, title: "Corregir" }]);
+  } finally {
+    await guardar();
+  }
+}

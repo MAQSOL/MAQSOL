@@ -3,6 +3,7 @@ import { supabase } from "../../supabaseClient";
 import { ReporteDelDia } from "./AsistenciaQR";
 import { CAUSAS_FUERA, reporteOperacionPdf, descargarArchivo } from "../../utils/reporteOperacion";
 import { IconoCandado } from "../../components/Icons";
+import { pareceOperador } from "../../utils/operadoresQR";
 
 /*
  * Apartado "Reportes de operador" en Asistencias: todos los Reportes de Operación que llenan
@@ -169,6 +170,8 @@ function EditarReporte({ item, onCerrar, onGuardado }) {
 }
 
 const nombreEquipo = (e) => [e.data?.tipo, e.data?.marca, e.data?.modelo].filter(Boolean).join(" ") + (e.data?.serie ? " · " + e.data.serie : "");
+const tel10 = (t) => String(t || "").replace(/\D/g, "").slice(-10);
+const telBonito = (t) => { const d = tel10(t); return d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : ""; };
 const CAMPOS_ASIGNACION = [["cliente", "Cliente", 120], ["contacto", "Contacto", 120], ["obra", "Obra", 150], ["ubicacion", "Ubicación de la obra", 200], ["supervisor", "Supervisor de la obra", 120]];
 
 // La oficina le asigna a cada operador su obra y su máquina; su reporte sale con esos datos.
@@ -186,7 +189,7 @@ function AsignacionesOperadores({ esAdmin }) {
       supabase.from("equipos_internos").select("id, data")
     ]);
     setDatos({
-      operadores: (cols || []).filter((c) => c.data?.esOperador === true && !c.data?.baja).sort((a, b) => (a.data.nombre || "").localeCompare(b.data.nombre || "")),
+      operadores: (cols || []).filter((c) => (c.data?.esOperador === true || pareceOperador(c.data?.puesto) || c.data?.telefonoWA) && !c.data?.baja).sort((a, b) => (a.data.nombre || "").localeCompare(b.data.nombre || "")),
       equipos: (eqs || []).filter((e) => e.data && !e.data.baja).map((e) => ({ id: e.id, nombre: nombreEquipo(e) })).sort((a, b) => a.nombre.localeCompare(b.nombre))
     });
   };
@@ -194,12 +197,17 @@ function AsignacionesOperadores({ esAdmin }) {
   const equipoNombre = (id) => datos?.equipos.find((e) => e.id === id)?.nombre || "";
 
   async function guardar(quitar = false) {
+    const tel = String(f.telefonoWA || "").replace(/\D/g, "");
+    if (tel && tel10(tel).length !== 10) { setError("El WhatsApp debe tener 10 dígitos (ej. 998 123 4567)."); return; }
+    const otro = tel && datos.operadores.find((c) => c.id !== editando.id && tel10(c.data.telefonoWA) === tel10(tel));
+    if (otro) { setError(`Ese WhatsApp ya lo tiene ${otro.data.nombre}.`); return; }
     setEnviando(true); setError("");
     try {
       const { data: fila, error: e1 } = await supabase.from("colaboradores").select("data").eq("id", editando.id).maybeSingle();
       if (e1 || !fila) throw new Error();
       const data = { ...fila.data };
-      const limpio = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, String(v || "").trim()]).filter(([, v]) => v));
+      if (tel) data.telefonoWA = tel10(tel); else delete data.telefonoWA;
+      const limpio = Object.fromEntries(Object.entries(f).filter(([k]) => k !== "telefonoWA").map(([k, v]) => [k, String(v || "").trim()]).filter(([, v]) => v));
       if (quitar || Object.keys(limpio).length === 0) delete data.asignacionQR;
       else data.asignacionQR = { ...limpio, asignadoEn: new Date().toLocaleString("es-MX") };
       const { error: e2 } = await supabase.from("colaboradores").upsert({ id: editando.id, data, updated_at: new Date().toISOString() });
@@ -231,12 +239,14 @@ function AsignacionesOperadores({ esAdmin }) {
                   const a = c.data.asignacionQR;
                   return (
                     <tr key={c.id} style={{ borderBottom: "1px solid #eee" }}>
-                      <td style={{ padding: "9px 6px", fontWeight: 800, whiteSpace: "nowrap" }}>{c.data.nombre}</td>
+                      <td style={{ padding: "9px 6px", fontWeight: 800, whiteSpace: "nowrap" }}>{c.data.nombre}
+                        <div style={{ fontWeight: 500, fontSize: 11.5, color: c.data.telefonoWA ? "#1b7f3b" : "#aaa" }}>{c.data.telefonoWA ? "WhatsApp " + telBonito(c.data.telefonoWA) : "Sin WhatsApp"}</div>
+                      </td>
                       <td style={{ padding: "9px 6px" }}>{a?.equipoId ? equipoNombre(a.equipoId) || "Equipo ya no existe" : <span style={{ color: "#aaa" }}>La del QR que escanee</span>}</td>
                       <td style={{ padding: "9px 6px" }}>{a && (a.cliente || a.obra) ? [a.cliente, a.obra].filter(Boolean).join(" · ") : <span style={{ color: "#aaa" }}>Sin obra asignada</span>}</td>
                       <td style={{ padding: "9px 6px", textAlign: "right" }}>
                         {esAdmin ? (
-                          <button onClick={() => { setEditando(c); setF({ equipoId: "", ...(a || {}) }); setError(""); }} style={{ background: "#fff", color: "#1565c0", border: "1.5px solid #1565c0", padding: "4px 10px", fontWeight: 800, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>
+                          <button onClick={() => { setEditando(c); setF({ equipoId: "", ...(a || {}), telefonoWA: telBonito(c.data.telefonoWA) }); setError(""); }} style={{ background: "#fff", color: "#1565c0", border: "1.5px solid #1565c0", padding: "4px 10px", fontWeight: 800, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>
                             {a ? "Cambiar" : "Asignar"}
                           </button>
                         ) : <IconoCandado style={{ width: 13, height: 13, color: ROJO }} />}
@@ -255,6 +265,10 @@ function AsignacionesOperadores({ esAdmin }) {
           <div style={{ background: "#fff", width: "100%", maxWidth: 520, maxHeight: "92vh", overflowY: "auto", boxSizing: "border-box", padding: 24, border: "3px solid #111", boxShadow: "8px 8px 0 #111", textAlign: "left" }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: 0, textAlign: "left" }}>Obra y máquina de {editando.data.nombre}</h3>
             <p style={{ color: "#888", margin: "2px 0 14px", fontSize: 13 }}>Su Reporte de Operación sale con estos datos y él ya no los puede cambiar. Lo que dejes vacío lo llena él.</p>
+            <label style={{ ...etq, marginBottom: 10 }}>WHATSAPP DEL OPERADOR (PARA EL BOT)
+              <input style={{ ...campo, marginTop: 3 }} inputMode="tel" maxLength={20} placeholder="998 123 4567" value={f.telefonoWA || ""} onChange={(e) => setF((x) => ({ ...x, telefonoWA: e.target.value }))} />
+              <span style={{ display: "block", fontWeight: 500, letterSpacing: 0, color: "#999", marginTop: 3 }}>Con este número el bot lo reconoce; marca su entrada, su salida y llena su reporte por WhatsApp. Necesita máquina asignada.</span>
+            </label>
             <label style={etq}>MÁQUINA
               <select style={{ ...campo, marginTop: 3 }} value={f.equipoId || ""} onChange={(e) => setF((x) => ({ ...x, equipoId: e.target.value }))}>
                 <option value="">La del QR que escanee</option>

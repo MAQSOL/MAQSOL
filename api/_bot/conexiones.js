@@ -1,0 +1,96 @@
+/* global process, Buffer */
+// Conexiones reales del bot: WhatsApp Cloud API de Meta y la base de datos de Supabase.
+// (Las pruebas usan otras de mentiras con la misma forma.)
+
+const API = () => `https://graph.facebook.com/${process.env.WHATSAPP_API_VERSION || "v23.0"}`;
+const TOKEN = () => process.env.WHATSAPP_TOKEN;
+const PHONE_ID = () => process.env.WHATSAPP_PHONE_ID;
+
+async function graph(ruta, opciones = {}) {
+  const r = await fetch(`${API()}/${ruta}`, { ...opciones, headers: { Authorization: `Bearer ${TOKEN()}`, ...(opciones.headers || {}) } });
+  const cuerpo = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`WhatsApp ${r.status}: ${cuerpo?.error?.message || "error"}`);
+  return cuerpo;
+}
+const enviar = (to, mensaje) => graph(`${PHONE_ID()}/messages`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to, ...mensaje })
+});
+// los botones de WhatsApp aceptan máximo 20 letras
+const botonesWA = (bs) => bs.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id, title: b.title.slice(0, 20) } }));
+
+export const wa = {
+  texto: (to, body) => enviar(to, { type: "text", text: { body: body.slice(0, 4096), preview_url: false } }),
+  botones: (to, body, bs) => enviar(to, { type: "interactive", interactive: { type: "button", body: { text: body.slice(0, 1024) }, action: { buttons: botonesWA(bs) } } }),
+  // sube el PDF a WhatsApp y lo manda; si trae botones, va como mensaje con botones y el PDF arriba
+  async documento(to, { nombre, bytes }, caption, bs = []) {
+    const form = new FormData();
+    form.append("messaging_product", "whatsapp");
+    form.append("type", "application/pdf");
+    form.append("file", new Blob([bytes], { type: "application/pdf" }), nombre);
+    const { id } = await graph(`${PHONE_ID()}/media`, { method: "POST", body: form });
+    if (bs.length) {
+      return enviar(to, { type: "interactive", interactive: { type: "button", header: { type: "document", document: { id, filename: nombre } },
+        body: { text: caption.slice(0, 1024) }, action: { buttons: botonesWA(bs) } } });
+    }
+    return enviar(to, { type: "document", document: { id, filename: nombre, caption: caption.slice(0, 1024) } });
+  }
+};
+
+// foto que mandó el operador → "data:image/jpeg;base64,..."
+export async function bajarImagen(mediaId) {
+  try {
+    const { url, mime_type } = await graph(mediaId);
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN()}` } });
+    if (!r.ok) return null;
+    const tipo = /png/.test(mime_type || "") ? "image/png" : "image/jpeg";
+    return `data:${tipo};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+// ---- Supabase con la llave del servidor (service_role): solo vive en Vercel, nunca en la página ----
+const SB = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const SB_KEY = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
+async function sb(ruta, opciones = {}) {
+  const r = await fetch(`${SB()}/rest/v1/${ruta}`, {
+    ...opciones,
+    headers: { apikey: SB_KEY(), Authorization: `Bearer ${SB_KEY()}`, "Content-Type": "application/json", ...(opciones.headers || {}) }
+  });
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return r.status === 204 ? null : r.json();
+}
+const rpc = (fn, args) => sb(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) });
+
+// db para un mensaje: guarda los ids ya atendidos (Meta a veces manda el mismo dos veces)
+export function crearDb() {
+  let vistos = [];
+  const leerFila = async (tel) => (await sb(`whatsapp_bot?id=eq.${encodeURIComponent(tel)}&select=data`))[0]?.data || {};
+  const escribir = (tel, data) => sb("whatsapp_bot", {
+    method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ id: tel, data, updated_at: new Date().toISOString() })
+  });
+  return {
+    // true si ya se había atendido este mensaje; si no, lo apunta
+    async yaVisto(tel, msgId) {
+      const fila = await leerFila(tel);
+      vistos = Array.isArray(fila._vistos) ? fila._vistos : [];
+      if (vistos.includes(msgId)) return true;
+      vistos = [...vistos, msgId].slice(-30);
+      await escribir(tel, { ...fila, _vistos: vistos });
+      return false;
+    },
+    operador: (tel) => rpc("bot_operador", { p_tel: tel }),
+    async estado(tel) { const { _vistos, ...resto } = await leerFila(tel); void _vistos; return resto; },
+    guardarEstado: (tel, est) => escribir(tel, { ...est, _vistos: vistos }),
+    marcar: (colab, tipo, horo) => rpc("bot_marcar", { p_colaborador: colab, p_tipo: tipo, p_horometro: horo }),
+    guardarFoto: (colab, tipo, contenido) => rpc("bot_guardar_foto", { p_colaborador: colab, p_tipo: tipo, p_contenido: contenido }),
+    guardarReporte: (colab, reporte) => rpc("bot_guardar_reporte", { p_colaborador: colab, p_reporte: reporte }),
+    async archivos(colab, fechaISO) {
+      const filas = await sb(`reporte_qr_archivos?select=data&data->>colaborador=eq.${encodeURIComponent(colab)}&data->>fecha=eq.${fechaISO}`);
+      return Object.fromEntries(filas.map((f) => [f.data.tipo, f.data.contenido]));
+    }
+  };
+}
