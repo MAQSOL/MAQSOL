@@ -14,7 +14,7 @@ import CampoFecha from "../../components/CampoFecha";
 import CartaResponsivaModal from "../../components/CartaResponsivaModal";
 import EnviarFichaModal from "../../components/EnviarFichaModal";
 import CampoOperador from "../../components/CampoOperador";
-import { NIP_GENERAL_QR, errorUsuarioQR, mismoNombre, sugerirUsuario } from "../../utils/operadoresQR";
+import { NIP_GENERAL_QR, errorUsuarioQR, mismoNombre, sugerirUsuario, pareceOperador } from "../../utils/operadoresQR";
 
 const BUCKET = "personal";
 const MAX_MB = 15;
@@ -116,7 +116,7 @@ export default function PersonalNuevo() {
     if (esOperador) alert(`Listo. ${c.nombre} entra al QR del equipo con:\nUsuario: ${usuarioQR}\nNIP: ${conNipPropio.includes(c.id) ? "su NIP propio" : NIP_GENERAL_QR}`);
   };
   const abrirAAsistencias = (p) => {
-    const op = /operador/i.test(p.puesto || "");
+    const op = pareceOperador(p.puesto);
     setAAsistencias({ persona: p, esOperador: op ? true : null, usuarioQR: op ? sugerirUsuario(p.nombre) : "" });
   };
   const agregarAAsistencias = () => {

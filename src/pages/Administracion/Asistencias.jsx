@@ -14,7 +14,7 @@ import { DIAS, DIA_DESCANSO, lunesDeLaSemana, numeroDeSemana, formatoCorto, minu
 import HistorialAsistencias from "./HistorialAsistencias";
 import DetalleQR, { CeldaQR, AvisoPendientesQR, EtiquetaUsuarioQR } from "./AsistenciaQR";
 import CampoOperador from "../../components/CampoOperador";
-import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion } from "../../utils/operadoresQR";
+import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion, pareceOperador } from "../../utils/operadoresQR";
 import { useAuth } from "../../contexts/AuthContext";
 import { IconoLapiz } from "../../components/Icons";
 import { useListaCompartida } from "../../hooks/useSharedTable";
@@ -1208,7 +1208,7 @@ function Asistencias() {
                                 )}
                                 <br />
                                 <small style={{ color: "#999" }}>{c.puesto}</small>
-                                {(c.esOperador === true || /operador/i.test(c.puesto || "")) && !c.baja && (
+                                {(c.esOperador === true || pareceOperador(c.puesto)) && !c.baja && (
                                   <>
                                     <br />
                                     <EtiquetaUsuarioQR

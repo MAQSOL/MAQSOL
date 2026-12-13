@@ -29,3 +29,6 @@ export const pideCorreccion = (r) => !!(r && r.solicitudCorreccion);
 export const tieneQR = (r) => !!(r && (r.entrada || r.salida || r.solicitudCorreccion));
 export const pendienteQR = (r) => tieneQR(r) && (r.confirmado !== true || pideCorreccion(r));
 export const puedeEntrarQR = (c) => c.esOperador === true && !!(c.usuarioQR || "").trim();
+
+// ¿el puesto es de operador? ("Operador", "Op. de maquinaria", "Operador de maquinaria"…)
+export const pareceOperador = (puesto) => /operador|^\s*op\b|maquinaria/i.test(puesto || "");

@@ -37,6 +37,19 @@ function listaReportes(registrosQR) {
   return lista.sort((a, b) => numFolio(b.rep.folio) - numFolio(a.rep.folio) || aFecha(b.rep.fecha).localeCompare(aFecha(a.rep.fecha)));
 }
 
+// "2026-S50" → 202650 (para ordenar) y "Semana 50 · 07/12 al 13/12"
+const ordenSemana = (s) => { const m = /^(\d{4})-S(\d+)$/.exec(s || ""); return m ? Number(m[1]) * 100 + Number(m[2]) : 0; };
+function nombreSemana(semana, fecha) {
+  const num = (/-S(\d+)$/.exec(semana || "") || [])[1] || "?";
+  const [d, m, a] = String(fecha || "").split("/").map(Number);
+  if (!d || !m || !a) return "Semana " + num;
+  const lunes = new Date(a, m - 1, d); lunes.setDate(lunes.getDate() - ((lunes.getDay() + 6) % 7));
+  const domingo = new Date(lunes); domingo.setDate(lunes.getDate() + 6);
+  const dm = (x) => String(x.getDate()).padStart(2, "0") + "/" + String(x.getMonth() + 1).padStart(2, "0");
+  return `Semana ${num} · ${dm(lunes)} al ${dm(domingo)}`;
+}
+const sumaHoras = (items) => items.reduce((s, { rep }) => s + (parseFloat(rep.horasTrabajadas) || 0), 0);
+
 const CAMPOS_EDITAR = [
   ["DATOS DE LA OBRA", [["cliente", "Cliente"], ["contacto", "Contacto"], ["obra", "Obra"], ["ubicacion", "Ubicación de la obra"]]],
   ["JORNADA", [["inicioTrabajos", "Hora de inicio", "time"], ["finJornada", "Hora final", "time"], ["comidaInicio", "Comida de", "time"], ["comidaFin", "Comida a", "time"], ["horasTrabajadas", "Horas trabajadas", "num"], ["tiempoExtra", "Tiempo extra (h)", "num"]]],
@@ -285,6 +298,31 @@ export default function ReportesOperador({ registrosQR, esAdmin, onCambio }) {
     return todos.filter(({ rep }) => [rep.folio, rep.operador, rep.equipo, rep.cliente, rep.obra, rep.fecha].join(" ").toLowerCase().includes(b));
   }, [todos, buscar]);
 
+  // por operador (A→Z) y dentro por semana (la más nueva primero); los días de la semana en orden
+  const grupos = useMemo(() => {
+    const ops = new Map();
+    for (const it of lista) {
+      if (!ops.has(it.colab)) ops.set(it.colab, { colab: it.colab, nombre: it.rep.operador || "Sin nombre", semanas: new Map(), total: 0 });
+      const g = ops.get(it.colab);
+      g.total++;
+      if (!g.semanas.has(it.semana)) g.semanas.set(it.semana, []);
+      g.semanas.get(it.semana).push(it);
+    }
+    return [...ops.values()]
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+      .map((g) => ({
+        ...g,
+        semanas: [...g.semanas.entries()]
+          .sort((a, b) => ordenSemana(b[0]) - ordenSemana(a[0]))
+          .map(([semana, items]) => ({ semana, items: items.sort((a, b) => aFecha(a.rep.fecha).localeCompare(aFecha(b.rep.fecha))) }))
+      }));
+  }, [lista]);
+  // abierto/cerrado: lo que el usuario tocó; si no, al buscar se abre todo, y si no, solo la semana más nueva
+  const [abiertos, setAbiertos] = useState({});
+  const alternar = (k, actual) => setAbiertos((a) => ({ ...a, [k]: !actual }));
+  const opAbierto = (g) => abiertos[g.colab] ?? (!!buscar.trim() || grupos.length === 1);
+  const semAbierta = (g, s, i) => abiertos[g.colab + "|" + s.semana] ?? (!!buscar.trim() || i === 0);
+
   async function pdf(item) {
     setOcupado("pdf" + item.rep.folio);
     try { descargarArchivo(await reporteOperacionPdf(item.rep, await archivosDe(item.colab, item.rep))); }
@@ -335,19 +373,43 @@ export default function ReportesOperador({ registrosQR, esAdmin, onCambio }) {
           {todos.length ? "Ningún reporte coincide con la búsqueda." : "Todavía no hay reportes. Aparecen aquí cuando un operador llena su Reporte de Operación desde el QR."}
         </div>
       ) : (
-        <div style={{ overflowX: "auto", width: 0, minWidth: "100%" }}>{/* no ensancha la página: se desplaza dentro */}
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr>{["FOLIO", "FECHA", "OPERADOR", "EQUIPO", "CLIENTE / OBRA", "HORAS", "HORÓMETRO", "NOTAS", "ESTADO", ""].map((h) => <th key={h} style={th}>{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {lista.map((item) => {
+        <div style={{ display: "grid", gap: 12 }}>
+          {grupos.map((g) => {
+            const abierto = opAbierto(g);
+            return (
+              <div key={g.colab} style={{ border: "1px solid #e3e3e3" }}>
+                <button onClick={() => alternar(g.colab, abierto)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, background: abierto ? "#111" : "#fafafa", color: abierto ? "#fff" : "#111", border: "none", padding: "12px 14px", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+                  <span style={{ fontWeight: 900, fontSize: 15 }}>{g.nombre}</span>
+                  <span style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.8, whiteSpace: "nowrap" }}>
+                    {g.total} {g.total === 1 ? "reporte" : "reportes"} · {g.semanas.length} {g.semanas.length === 1 ? "semana" : "semanas"} {abierto ? "▲" : "▼"}
+                  </span>
+                </button>
+                {abierto && (
+                  <div style={{ padding: "8px 10px 12px", display: "grid", gap: 8 }}>
+                    {g.semanas.map((s, i) => {
+                      const sa = semAbierta(g, s, i);
+                      const horas = sumaHoras(s.items);
+                      return (
+                        <div key={s.semana} style={{ border: "1px solid #eee" }}>
+                          <button onClick={() => alternar(g.colab + "|" + s.semana, sa)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, background: "#f2f2f2", border: "none", borderLeft: `4px solid ${VINO}`, padding: "9px 12px", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+                            <span style={{ fontWeight: 800, fontSize: 13.5 }}>{nombreSemana(s.semana, s.items[0]?.rep.fecha)}</span>
+                            <span style={{ fontSize: 12, color: "#555", fontWeight: 700, whiteSpace: "nowrap" }}>
+                              {s.items.length} {s.items.length === 1 ? "reporte" : "reportes"}{horas ? ` · ${Math.round(horas * 10) / 10} h` : ""} <span style={{ color: VINO }}>{sa ? "▲" : "▼"}</span>
+                            </span>
+                          </button>
+                          {sa && (
+                            <div style={{ overflowX: "auto", width: 0, minWidth: "100%" }}>{/* no ensancha la página: se desplaza dentro */}
+                              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                                <thead>
+                                  <tr>{["FOLIO", "FECHA", "EQUIPO", "CLIENTE / OBRA", "HORAS", "HORÓMETRO", "NOTAS", "ESTADO", ""].map((h) => <th key={h} style={th}>{h}</th>)}</tr>
+                                </thead>
+                                <tbody>
+                                  {s.items.map((item) => {
                 const { rep, reg } = item;
                 return (
                   <tr key={item.semana + item.colab + item.dia}>
                     <td style={{ ...td, fontWeight: 900, color: VINO, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>{rep.folio}</td>
                     <td style={{ ...td, whiteSpace: "nowrap" }}>{rep.fecha}</td>
-                    <td style={{ ...td, fontWeight: 700 }}>{rep.operador}</td>
                     <td style={td}>{rep.equipo}</td>
                     <td style={td}>{[rep.cliente, rep.obra].filter(Boolean).join(" · ") || "—"}</td>
                     <td style={{ ...td, whiteSpace: "nowrap" }}>{rep.horasTrabajadas ? rep.horasTrabajadas + " h" : "—"}</td>
@@ -371,9 +433,19 @@ export default function ReportesOperador({ registrosQR, esAdmin, onCambio }) {
                     </td>
                   </tr>
                 );
-              })}
-            </tbody>
-          </table>
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
