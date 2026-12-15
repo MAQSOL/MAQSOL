@@ -88,11 +88,15 @@
 .ind-card.con-dibujo > div:not(.dibujo):not(.datos) { grid-column: 1; grid-row: 1; align-self: start; }
 .ind-card.con-dibujo .datos { grid-column: 1; grid-row: 2; align-self: end; }
 .ind-card .dibujo { grid-column: 2; grid-row: 1 / span 2; position: relative; display: grid; place-items: center; padding: 18px 0 6px; animation: indAparece 1.1s var(--suave) both; animation-delay: calc(var(--i, 0) * 70ms + 150ms); }
-.ind-card .dibujo img { position: relative; width: 100%; max-width: 380px; height: auto; display: block; animation: indAlmacen 6s ease-in-out infinite; transition: transform .7s var(--suave); transform-origin: 50% 80%; }
+.ind-card .dibujo .escena { position: relative; width: 100%; max-width: 380px; animation: indAlmacen 6s ease-in-out infinite; transition: transform .7s var(--suave); transform-origin: 50% 80%; }
+.ind-card .dibujo .escena img { width: 100%; height: auto; display: block; }
+.ind-card .dibujo .escena .montacargas { position: absolute; inset: 0; animation: indMontacargas 9s ease-in-out infinite; }
 .ind-card .dibujo .sombra { position: absolute; left: 14%; right: 14%; bottom: 0; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .16), transparent); animation: indSombra 6s ease-in-out infinite; }
 .ind-card.con-dibujo .flecha { z-index: 2; box-shadow: 0 2px 8px rgba(0, 0, 0, .08); }
-.ind-card.con-dibujo:hover .dibujo img { transform: scale(1.06) rotate(-1deg); }
+.ind-card.con-dibujo:hover .dibujo .escena { transform: scale(1.06) rotate(-1deg); }
 @keyframes indAlmacen { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+/* el montacargas avanza un poquito, se espera y regresa */
+@keyframes indMontacargas { 0%, 14% { translate: 0 0; } 40%, 58% { translate: -1.6% 0; } 84%, 100% { translate: 0 0; } }
 @keyframes indSombra { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.82); opacity: .55; } }
 @keyframes indAparece { from { opacity: 0; transform: translateY(26px) scale(.94); } to { opacity: 1; transform: none; } }
 @media (max-width: 640px) {
@@ -101,7 +105,7 @@
   .ind-card.con-dibujo > div:not(.dibujo):not(.datos) { grid-row: 2; }
   .ind-card.con-dibujo .datos { grid-row: 3; }
 }
-@media (prefers-reduced-motion: reduce) { .ind-card .dibujo, .ind-card .dibujo img, .ind-card .dibujo .sombra { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ind-card .dibujo, .ind-card .dibujo .escena, .ind-card .dibujo .montacargas, .ind-card .dibujo .sombra { animation: none; } }
 .ind-card .barra { width: 36px; height: 4px; border-radius: 4px; background: var(--amarillo); margin-bottom: 18px; }
 .ind-card h3 { font-size: 21px; font-weight: 700; line-height: 1.15; }
 .ind-card .nota { color: var(--gris); font-size: 13.5px; margin-top: 6px; line-height: 1.4; }
