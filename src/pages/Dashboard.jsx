@@ -775,7 +775,6 @@ function Dashboard() {
               {/* portal de inventarios INDECO (discreto) */}
               <Link to="/indeco" className="acceso-indeco" title="Portal INDECO · Inventarios">
                 <img src={logoIndeco} alt="INDECO" />
-                <span>Inventarios</span>
               </Link>
             </div>
             {/* acceso directo: abre Recepción con el formulario de checklist nuevo */}
