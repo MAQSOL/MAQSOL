@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import DeleteButton from "../components/DeleteButton";
 import UserMenu from "../components/UserMenu";
+import logoIndeco from "../assets/indeco-logo.png";
 import Contador from "../components/Contador";
 import { useSharedTable } from "../hooks/useSharedTable";
 import { useCotizaciones } from "../hooks/useCotizaciones";
@@ -769,7 +770,14 @@ function Dashboard() {
           </div>
 
           <div className="header-derecha" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "14px" }}>
-            <UserMenu />
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+              <UserMenu />
+              {/* portal de inventarios INDECO (discreto) */}
+              <Link to="/indeco" className="acceso-indeco" title="Portal INDECO · Inventarios">
+                <img src={logoIndeco} alt="INDECO" />
+                <span>Inventarios</span>
+              </Link>
+            </div>
             {/* acceso directo: abre Recepción con el formulario de checklist nuevo */}
             <button
               type="button"

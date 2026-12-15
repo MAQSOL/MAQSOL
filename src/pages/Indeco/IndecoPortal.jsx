@@ -30,8 +30,8 @@ export default function IndecoPortal() {
     <div className="indeco">
       <header className="ind-top">
         <Link to="/indeco" title="Inventarios"><img src={logo} alt="INDECO Attachment Solutions" className="ind-logo" /></Link>
+        <Link to="/" className="ind-volver" style={{ marginLeft: "auto" }}>← MAQSISTEM</Link>
         <nav><Link to="/indeco" className="activo">Inventarios</Link></nav>
-        <Link to="/" className="ind-volver">← MAQSISTEM</Link>
       </header>
       <main className="ind-main">
         {invId
@@ -71,8 +71,6 @@ function Tablero({ inventarios, articulos }) {
           <h1>Inventarios.</h1>
           <p>Cada pieza con su número de parte, dónde está, quién autorizó su salida y su entrada, y su ficha con QR para pegarla.</p>
           <div className="ind-cifras">
-            <div><b>{lista.length}</b><span>Inventarios</span></div>
-            <div><b>{articulos.registros.length}</b><span>Números de parte</span></div>
             <div><b>{fmt(resumen.piezas)}</b><span>Piezas en existencia</span></div>
             <div><b>{resumen.movMes}</b><span>Movimientos este mes</span></div>
           </div>

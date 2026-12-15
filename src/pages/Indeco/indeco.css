@@ -36,7 +36,7 @@
 }
 .ind-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--amarillo); }
 .ind-top .ind-logo { height: 30px; display: block; }
-.ind-top nav { display: flex; gap: 6px; flex: 1; }
+.ind-top nav { display: flex; gap: 6px; }
 .ind-top nav a { color: var(--tinta); text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; transition: background .3s var(--suave); }
 .ind-top nav a.activo { background: var(--tinta); color: #fff; }
 .ind-top nav a:not(.activo):hover { background: rgba(0, 0, 0, .05); }

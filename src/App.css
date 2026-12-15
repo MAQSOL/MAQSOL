@@ -712,14 +712,12 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 .acceso-checklist{min-width:0;max-width:100%}
 }
 
-/* botón del portal INDECO en el menú */
-.sidebar a.btn-indeco{
-  display:flex; flex-direction:column; align-items:center; gap:6px;
-  margin:4px 22px 18px; padding:12px 12px 10px;
-  background:#fff; border:2px solid #111; border-left:7px solid #f9b800;
-  box-shadow:4px 4px 0 #111; text-decoration:none; color:#111;
-  transition:transform .18s ease, box-shadow .18s ease;
+/* acceso discreto al portal INDECO, abajo del saludo del Panel Ejecutivo */
+a.acceso-indeco{
+  display:inline-flex; align-items:center; gap:8px; padding:4px 10px 4px 8px;
+  border-radius:999px; text-decoration:none; color:#888; opacity:.75;
+  border-left:3px solid #f9b800; transition:opacity .2s, background .2s;
 }
-.sidebar a.btn-indeco:hover{ transform:translate(-2px,-2px); box-shadow:6px 6px 0 #f9b800; background:#fff; }
-.sidebar a.btn-indeco img{ width:100%; max-width:170px; height:auto; display:block; }
-.sidebar a.btn-indeco span{ font-size:11px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:#555; }
+a.acceso-indeco:hover{ opacity:1; background:rgba(249,184,0,.1); color:#333; }
+a.acceso-indeco img{ height:13px; width:auto; display:block; }
+a.acceso-indeco span{ font-size:10.5px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
