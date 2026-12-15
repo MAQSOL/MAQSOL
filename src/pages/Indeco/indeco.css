@@ -109,7 +109,9 @@
 .ind-btn.chico { padding: 7px 13px; font-size: 12.5px; }
 
 /* ---- vista de un inventario ---- */
-.ind-migas { font-size: 13px; color: var(--gris); margin-bottom: 10px; }
+.ind-migas { font-size: 13px; color: var(--gris); margin-bottom: 10px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.indeco .ind-migas a.ind-regresar { display: inline-flex; align-items: center; padding: 7px 16px; border-radius: 999px; background: #fff; color: var(--tinta); font-weight: 600; font-size: 13.5px; box-shadow: inset 0 0 0 1px var(--linea); transition: background .2s, transform .2s var(--suave); }
+.indeco .ind-migas a.ind-regresar:hover { background: var(--amarillo); color: var(--tinta); transform: translateX(-2px); }
 .ind-migas a { color: var(--gris); text-decoration: none; }
 .ind-migas a:hover { color: var(--tinta); }
 .ind-titulo { display: flex; justify-content: space-between; align-items: end; gap: 18px; flex-wrap: wrap; margin-bottom: 26px; }

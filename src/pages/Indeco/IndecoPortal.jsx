@@ -225,7 +225,10 @@ function VistaInventario({ invId, inventarios, articulos }) {
 
   return (
     <>
-      <div className="ind-migas ind-sube"><Link to="/indeco">Inventarios</Link> &nbsp;/&nbsp; {inv.nombre}</div>
+      <div className="ind-migas ind-sube">
+        <Link to="/indeco" className="ind-regresar">← Regresar</Link>
+        <span><Link to="/indeco">Inventarios</Link> &nbsp;/&nbsp; {inv.nombre}</span>
+      </div>
       <div className="ind-titulo ind-sube" style={{ "--i": 1 }}>
         <div>
           <h1>{inv.nombre}</h1>
