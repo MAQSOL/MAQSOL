@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import logo from "../assets/logo.png";
+import logoIndeco from "../assets/indeco-logo.png";
 import RailNav from "./RailNav";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -41,6 +42,11 @@ function Sidebar() {
           />
 
           <h2>MAQSISTEM</h2>
+        </Link>
+
+        <Link to="/indeco" onClick={cerrar} className="btn-indeco" title="Portal INDECO · Inventarios">
+          <img src={logoIndeco} alt="INDECO" />
+          <span>Inventarios →</span>
         </Link>
 
         <div className="menu-section">

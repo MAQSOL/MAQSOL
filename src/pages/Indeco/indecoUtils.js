@@ -1,0 +1,88 @@
+// Ayudas del portal INDECO: QR de cada pieza, fichas para imprimir y fotos.
+import { urlBase, nuevoToken, qrDataUrl } from "../../utils/qrEquipo";
+
+export const MAX_FOTOS = 6;
+export const urlPieza = (token) => `${urlBase()}/i/${token}`;
+export { nuevoToken };
+
+export const hoyISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+export const fechaCorta = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
+export const nuevoId = (pre) => `${pre}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+export const numero = (v) => { const n = Number(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
+
+// la última salida y la última entrada de una pieza (para las columnas de la tabla)
+export function ultimos(art) {
+  const movs = [...(art.movimientos || [])].sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "") || (b.en || "").localeCompare(a.en || ""));
+  return { salida: movs.find((m) => m.tipo === "salida"), entrada: movs.find((m) => m.tipo === "entrada"), movs };
+}
+
+// foto del celular → JPEG ligero (fondo blanco: las PNG transparentes no salen negras)
+export async function fotoLigera(archivo, ladoMax = 1400) {
+  const url = URL.createObjectURL(archivo);
+  try {
+    const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => mal(new Error("No se pudo leer la foto.")); i.src = url; });
+    let lado = ladoMax;
+    for (let intento = 0; intento < 5; intento++) {
+      const e = Math.min(1, lado / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * e); c.height = Math.round(img.height * e);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      const dato = c.toDataURL("image/jpeg", 0.72);
+      if (dato.length <= 450000) return dato;
+      lado = Math.round(lado * 0.75);
+    }
+    throw new Error("La foto es muy pesada.");
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// foto chiquita (para la lista), a partir de una foto ya comprimida
+export async function miniatura(dataUrl, lado = 160) {
+  if (!dataUrl) return "";
+  const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = dataUrl; });
+  const e = lado / Math.max(img.width, img.height);
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * Math.min(1, e)); c.height = Math.round(img.height * Math.min(1, e));
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.7);
+}
+
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// Fichas para pegar en la pieza: QR, N. de parte y Uso en. Hoja carta, 3 por renglón, con línea para recortar.
+export async function imprimirFichas(articulos) {
+  const v = window.open("", "_blank");
+  if (!v) { alert("El navegador bloqueó la ventana. Permite ventanas emergentes para imprimir."); return; }
+  v.document.write("<p style='font-family:system-ui;padding:24px'>Preparando fichas…</p>");
+  const qrs = await Promise.all(articulos.map((a) => qrDataUrl(urlPieza(a.qrToken), 360)));
+  const fichas = articulos.map((a, i) => `
+    <div class="ficha">
+      <img src="${qrs[i]}" alt="QR">
+      <div class="txt">
+        <small>N. DE PARTE</small><b>${esc(a.numParte || "—")}</b>
+        <small>USO EN</small><span>${esc(a.usoEn || "—")}</span>
+      </div>
+    </div>`).join("");
+  v.document.open();
+  v.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Fichas INDECO</title><style>
+    @page { size: letter portrait; margin: 10mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, "Segoe UI", Arial, sans-serif; color: #111; }
+    .hoja { display: grid; grid-template-columns: repeat(3, 64mm); gap: 3mm; justify-content: center; }
+    .ficha { width: 64mm; height: 32mm; border: 0.3mm dashed #bbb; border-left: 2.2mm solid #f9b800; display: flex; align-items: center; gap: 2.5mm; padding: 2mm 2.5mm; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ficha img { width: 27mm; height: 27mm; flex: none; }
+    .txt { min-width: 0; display: flex; flex-direction: column; }
+    small { font-size: 5.5pt; font-weight: 700; color: #777; letter-spacing: .08em; }
+    b { font-size: 11.5pt; line-height: 1.1; margin: .3mm 0 1.8mm; word-break: break-all; }
+    span { font-size: 8.5pt; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .aviso { text-align: center; font-size: 11px; color: #888; margin: 0 0 4mm; }
+    @media print { .aviso { display: none; } }
+  </style></head><body>
+    <p class="aviso">${articulos.length} ficha${articulos.length === 1 ? "" : "s"} · recorta por la línea punteada y pégala en la pieza</p>
+    <div class="hoja">${fichas}</div>
+    <script>window.onload = () => setTimeout(() => window.print(), 300);</script>
+  </body></html>`);
+  v.document.close();
+}

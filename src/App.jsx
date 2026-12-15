@@ -34,6 +34,8 @@ import CargasDiesel from "./pages/Administracion/CargasDiesel";
 import PersonalNuevo from "./pages/Administracion/PersonalNuevo";
 import Archivos from "./pages/Administracion/Archivos";
 import Tareas from "./pages/Operaciones/Tareas";
+import IndecoPortal from "./pages/Indeco/IndecoPortal";
+import IndecoPieza from "./pages/Indeco/IndecoPieza";
 
 // al cambiar de apartado, la página nueva empieza arriba (no donde se quedó la anterior)
 function ArribaAlNavegar() {
@@ -52,6 +54,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/e/:token" element={<EquipoQR />} />
         <Route path="/fotos/:token" element={<FotosChecklist />} />
+        <Route path="/i/:token" element={<IndecoPieza />} />
 
         <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
 
@@ -78,6 +81,8 @@ function App() {
         <Route path="/personal" element={<ProtectedRoute><PersonalNuevo /></ProtectedRoute>} />
         <Route path="/archivos" element={<ProtectedRoute><Archivos /></ProtectedRoute>} />
         <Route path="/tareas" element={<ProtectedRoute><Tareas /></ProtectedRoute>} />
+        <Route path="/indeco" element={<ProtectedRoute><IndecoPortal /></ProtectedRoute>} />
+        <Route path="/indeco/:invId" element={<ProtectedRoute><IndecoPortal /></ProtectedRoute>} />
 
       </Routes>
       {/* chat del equipo y actividad en vivo: se muestra solo con sesión iniciada */}
