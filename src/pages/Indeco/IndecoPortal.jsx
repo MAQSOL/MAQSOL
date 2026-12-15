@@ -9,14 +9,17 @@ import { useAuth } from "../../contexts/AuthContext";
 import OtpInput from "../../components/OtpInput";
 import logo from "../../assets/indeco-logo.png";
 import martillo from "../../assets/indeco-martillo.png";
-import almacenCancun from "../../assets/indeco-almacen-cancun.png";
-import montacargasCancun from "../../assets/indeco-montacargas-cancun.png";
+import cancunFondo from "../../assets/indeco-cancun-fondo.png";
+import cancunMontacargas from "../../assets/indeco-cancun-montacargas.png";
+import cancunPalmaIzq from "../../assets/indeco-cancun-palma-izq.png";
+import cancunPalmaDer from "../../assets/indeco-cancun-palma-der.png";
+import cancunMar from "../../assets/indeco-cancun-mar.png";
 import { MAX_FOTOS, hoyISO, fechaCorta, nuevoId, nuevoToken, numero, ultimos, miniatura, fotoLigera, imprimirFichas } from "./indecoUtils";
 import "./indeco.css";
 
 const sinId = ({ id, ...resto }) => { void id; return resto; };
 // ilustración según la ciudad del inventario
-const ilustracion = (nombre = "") => (/canc[uú]n/i.test(nombre) ? { fondo: almacenCancun, montacargas: montacargasCancun } : null);
+const ilustracion = (nombre = "") => (/canc[uú]n/i.test(nombre) ? { fondo: cancunFondo, montacargas: cancunMontacargas, palmaIzq: cancunPalmaIzq, palmaDer: cancunPalmaDer, mar: cancunMar } : null);
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""));
 
 // la clave se revisa en el servidor; en esta pestaña se recuerda hasta cerrar el navegador
@@ -160,7 +163,10 @@ function Tablero({ inventarios, articulos }) {
                     <span className="sombra" />
                     <div className="escena">
                       <img src={dibujo.fondo} alt="" />
+                      <span className="mar" style={{ WebkitMaskImage: `url(${dibujo.mar})`, maskImage: `url(${dibujo.mar})` }} />
                       <img src={dibujo.montacargas} alt="" className="montacargas" />
+                      <img src={dibujo.palmaIzq} alt="" className="palma izq" />
+                      <img src={dibujo.palmaDer} alt="" className="palma der" />
                     </div>
                   </div>
                 )}
