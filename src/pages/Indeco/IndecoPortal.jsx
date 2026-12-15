@@ -9,10 +9,13 @@ import { useAuth } from "../../contexts/AuthContext";
 import OtpInput from "../../components/OtpInput";
 import logo from "../../assets/indeco-logo.png";
 import martillo from "../../assets/indeco-martillo.png";
+import almacenCancun from "../../assets/indeco-almacen-cancun.png";
 import { MAX_FOTOS, hoyISO, fechaCorta, nuevoId, nuevoToken, numero, ultimos, miniatura, fotoLigera, imprimirFichas } from "./indecoUtils";
 import "./indeco.css";
 
 const sinId = ({ id, ...resto }) => { void id; return resto; };
+// ilustración según la ciudad del inventario
+const ilustracion = (nombre = "") => (/canc[uú]n/i.test(nombre) ? almacenCancun : null);
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""));
 
 // la clave se revisa en el servidor; en esta pestaña se recuerda hasta cerrar el navegador
@@ -147,9 +150,16 @@ function Tablero({ inventarios, articulos }) {
         <div className="ind-grid">
           {lista.map((inv, i) => {
             const r = resumen.porInv[inv.id] || { partes: 0, piezas: 0, ultimo: "" };
+            const dibujo = ilustracion(inv.nombre);
             return (
-              <button key={inv.id} className="ind-card ind-sube" style={{ "--i": i + 3 }} onClick={() => navigate(`/indeco/${inv.id}`)}>
+              <button key={inv.id} className={"ind-card ind-sube" + (dibujo ? " con-dibujo" : "")} style={{ "--i": i + 3 }} onClick={() => navigate(`/indeco/${inv.id}`)}>
                 <span className="flecha">→</span>
+                {dibujo && (
+                  <div className="dibujo" aria-hidden="true">
+                    <span className="sombra" />
+                    <img src={dibujo} alt="" />
+                  </div>
+                )}
                 <div>
                   <div className="barra" />
                   <h3>{inv.nombre}</h3>
