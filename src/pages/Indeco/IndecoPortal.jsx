@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../../supabaseClient";
 import { useSharedTable } from "../../hooks/useSharedTable";
 import { useAuth } from "../../contexts/AuthContext";
+import OtpInput from "../../components/OtpInput";
 import logo from "../../assets/indeco-logo.png";
 import martillo from "../../assets/indeco-martillo.png";
 import { MAX_FOTOS, hoyISO, fechaCorta, nuevoId, nuevoToken, numero, ultimos, miniatura, fotoLigera, imprimirFichas } from "./indecoUtils";
@@ -14,10 +15,20 @@ import "./indeco.css";
 const sinId = ({ id, ...resto }) => { void id; return resto; };
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""));
 
+// la clave se revisa en el servidor; en esta pestaña se recuerda hasta cerrar el navegador
+const MARCA_ACCESO = "indeco_acceso";
+
 export default function IndecoPortal() {
   const { invId } = useParams();
-  const inventarios = useSharedTable("indeco_inventarios");
-  const articulos = useSharedTable("indeco_articulos");
+  const [acceso, setAcceso] = useState(() => (sessionStorage.getItem(MARCA_ACCESO) === "1" ? "revisando" : "pedir"));
+
+  useEffect(() => {
+    if (acceso !== "revisando") return;
+    supabase.rpc("indeco_tiene_acceso").then(({ data }) => {
+      if (data === true) setAcceso("ok");
+      else { sessionStorage.removeItem(MARCA_ACCESO); setAcceso("pedir"); }
+    });
+  }, [acceso]);
 
   useEffect(() => {
     const antes = document.title;
@@ -34,10 +45,57 @@ export default function IndecoPortal() {
         <nav><Link to="/indeco" className="activo">Inventarios</Link></nav>
       </header>
       <main className="ind-main">
-        {invId
-          ? <VistaInventario key={invId} invId={invId} inventarios={inventarios} articulos={articulos} />
-          : <Tablero inventarios={inventarios} articulos={articulos} />}
+        {acceso === "ok" ? <Contenido invId={invId} />
+          : acceso === "pedir" ? <PedirClave onEntrar={() => { sessionStorage.setItem(MARCA_ACCESO, "1"); setAcceso("ok"); }} />
+          : <div className="ind-vacio">Cargando…</div>}
       </main>
+    </div>
+  );
+}
+
+function Contenido({ invId }) {
+  const inventarios = useSharedTable("indeco_inventarios");
+  const articulos = useSharedTable("indeco_articulos");
+  return invId
+    ? <VistaInventario key={invId} invId={invId} inventarios={inventarios} articulos={articulos} />
+    : <Tablero inventarios={inventarios} articulos={articulos} />;
+}
+
+/* ================= clave para entrar ================= */
+function PedirClave({ onEntrar }) {
+  const [clave, setClave] = useState("");
+  const [estado, setEstado] = useState("idle"); // idle | success | error
+  const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  async function revisar(codigo) {
+    if (enviando) return;
+    setEnviando(true); setError("");
+    const { data, error: e } = await supabase.rpc("entrar_indeco", { p_clave: codigo });
+    setEnviando(false);
+    if (!e && data?.ok) {
+      setEstado("success");
+      setTimeout(onEntrar, 450);
+      return;
+    }
+    setEstado("error");
+    setError(data?.error || "No se pudo revisar la clave. Intenta de nuevo.");
+    setTimeout(() => { setEstado("idle"); setClave(""); document.querySelector(".ind-clave .otpinput-slot")?.focus(); }, 600);
+  }
+
+  return (
+    <div className="ind-clave ind-sube">
+      <div className="candado" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7.5a4 4 0 0 1 8 0V11" /></svg>
+      </div>
+      <h1>Portal de inventarios</h1>
+      <p>Escribe la clave para entrar.</p>
+      <div className="casillas">
+        <OtpInput length={6} value={clave} status={estado} autoFocus disabled={enviando} onChange={setClave} onComplete={revisar} />
+      </div>
+      <div className={"aviso" + (estado === "success" ? " bien" : "")}>
+        {estado === "success" ? "✓ Bienvenido" : enviando ? "Revisando…" : error}
+      </div>
     </div>
   );
 }

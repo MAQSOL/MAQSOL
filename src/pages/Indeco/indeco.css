@@ -191,6 +191,18 @@
 .ind-mov .tipo.entrada { background: #e4f8ea; color: #1a7f37; }
 .ind-mov small { color: var(--gris); display: block; }
 
+/* ---- clave para entrar ---- */
+.ind-clave { max-width: 440px; margin: clamp(30px, 8vh, 90px) auto 0; background: #fff; border-radius: 28px; padding: 44px 32px 34px; text-align: center; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 20px 60px rgba(0, 0, 0, .08); }
+.ind-clave .candado { width: 60px; height: 60px; border-radius: 50%; margin: 0 auto 18px; display: grid; place-items: center; background: var(--amarillo); color: var(--tinta); box-shadow: 0 8px 24px rgba(249, 184, 0, .4); }
+.ind-clave h1 { font-size: 28px; font-weight: 700; }
+.ind-clave p { color: var(--gris); margin: 8px 0 26px; font-size: 15px; }
+.ind-clave .casillas { display: flex; justify-content: center; }
+.ind-clave .aviso { min-height: 22px; margin-top: 16px; font-size: 13.5px; font-weight: 600; color: #d70015; }
+.ind-clave .aviso.bien { color: #1a7f37; }
+.indeco .otpinput-slot { border: 0; background: var(--fondo); border-radius: 12px; font-family: inherit !important; }
+.indeco .otpinput-slot:focus { box-shadow: 0 0 0 2px var(--amarillo); }
+@media (max-width: 420px) { .indeco .otpinput-slot { width: 40px; height: 50px; } .ind-clave { padding: 36px 18px 28px; } }
+
 @media (max-width: 760px) {
   .ind-top { gap: 12px; }
   .ind-top .ind-logo { height: 24px; }
