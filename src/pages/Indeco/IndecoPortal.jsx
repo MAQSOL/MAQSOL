@@ -20,6 +20,18 @@ import "./indeco.css";
 const sinId = ({ id, ...resto }) => { void id; return resto; };
 // ilustración según la ciudad del inventario
 const ilustracion = (nombre = "") => (/canc[uú]n/i.test(nombre) ? { fondo: cancunFondo, montacargas: cancunMontacargas, palmaIzq: cancunPalmaIzq, palmaDer: cancunPalmaDer, mar: cancunMar } : null);
+// ojo para "ver la pieza" (dibujado aquí: contorno, iris amarillo y un brillo)
+function IconoOjo({ tam = 20 }) {
+  return (
+    <svg viewBox="0 0 24 24" width={tam} height={tam} aria-hidden="true" className="ojo">
+      <path d="M1.8 12C4.3 7.4 7.9 5 12 5s7.7 2.4 10.2 7c-2.5 4.6-6.1 7-10.2 7S4.3 16.6 1.8 12Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle className="iris" cx="12" cy="12" r="3.9" />
+      <circle cx="12" cy="12" r="1.7" fill="currentColor" />
+      <circle cx="13.5" cy="10.5" r="0.9" fill="#fff" />
+    </svg>
+  );
+}
+
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""));
 
 // la clave se revisa en el servidor; en esta pestaña se recuerda hasta cerrar el navegador
@@ -293,7 +305,13 @@ function VistaInventario({ invId, inventarios, articulos }) {
                   return (
                     <tr key={a.id} onClick={() => setVerId(a.id)} style={{ animationDelay: `${Math.min(i, 20) * 25}ms` }}>
                       <td onClick={(e) => e.stopPropagation()}><input type="checkbox" className="ind-check" checked={sel.has(a.id)} onChange={() => alternar(a.id)} /></td>
-                      <td>{a.miniatura ? <img src={a.miniatura} alt="" className="mini" /> : <span className="mini vacia">▢</span>}</td>
+                      <td>
+                        <button type="button" className={"ind-ver" + (a.miniatura ? " con-foto" : "")} title="Ver pieza" aria-label={`Ver pieza ${a.numParte || a.pz || ""}`}
+                          onClick={(e) => { e.stopPropagation(); setVerId(a.id); }}>
+                          {a.miniatura && <img src={a.miniatura} alt="" className="mini" />}
+                          <span className="ind-ver-ojo"><IconoOjo /></span>
+                        </button>
+                      </td>
                       <td className="num">{a.pz}</td>
                       <td><span className={"ind-cant num" + (cant <= 0 ? " cero" : "")}>{fmt(cant)}</span></td>
                       <td className="parte">{a.numParte || <span className="gris">—</span>}</td>

@@ -176,6 +176,18 @@
 .ind-tabla .parte { font-weight: 700; white-space: nowrap; }
 .ind-tabla .mini { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; background: var(--fondo); display: block; }
 .ind-tabla .mini.vacia { display: grid; place-items: center; color: #c7c7cc; font-size: 16px; }
+/* botón "ver pieza": ojo (sobre la foto si la hay) */
+.ind-ver { position: relative; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; background: var(--fondo); color: #8e8e93; cursor: pointer; display: grid; place-items: center; overflow: hidden; transition: background .3s var(--suave), color .3s var(--suave), transform .3s var(--suave), box-shadow .3s var(--suave); }
+.ind-ver .mini { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.ind-ver-ojo { position: relative; display: grid; place-items: center; }
+.ind-ver .ojo .iris { fill: transparent; stroke: currentColor; stroke-width: 1.2; transition: fill .3s var(--suave), stroke .3s var(--suave); }
+.ind-ver.con-foto .ind-ver-ojo { width: 100%; height: 100%; background: rgba(29, 29, 31, .45); color: #fff; opacity: 0; transition: opacity .3s var(--suave); }
+.ind-ver:hover, .ind-ver:focus-visible { background: var(--amarillo); color: var(--tinta); transform: scale(1.08); box-shadow: 0 6px 16px rgba(249, 184, 0, .35); outline: none; }
+.ind-ver:hover .ojo .iris, .ind-ver:focus-visible .ojo .iris { fill: #fff; stroke: var(--tinta); }
+.ind-ver.con-foto:hover .ind-ver-ojo, .ind-ver.con-foto:focus-visible .ind-ver-ojo { opacity: 1; }
+.ind-ver.con-foto:hover .ojo .iris { fill: var(--amarillo); stroke: #fff; }
+.ind-ver:hover .ojo { animation: indParpadeo .5s var(--suave); }
+@keyframes indParpadeo { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(.15); } }
 .ind-tabla td.texto { white-space: normal; min-width: 200px; max-width: 320px; }
 .ind-tabla .gris { color: var(--gris-claro); }
 .ind-cant { display: inline-block; min-width: 34px; text-align: center; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--amarillo-suave); }

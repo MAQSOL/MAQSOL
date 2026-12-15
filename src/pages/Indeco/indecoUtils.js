@@ -61,7 +61,7 @@ export async function imprimirFichas(articulos) {
     <div class="ficha">
       <img src="${qrs[i]}" alt="QR">
       <div class="txt">
-        <small>N. DE PARTE</small><b>${esc(a.numParte || "—")}</b>
+        <small class="parte">N. DE PARTE</small><b>${esc(a.numParte || "—")}</b>
         <small>USO EN</small><span>${esc(a.usoEn || "—")}</span>
       </div>
     </div>`).join("");
@@ -72,17 +72,29 @@ export async function imprimirFichas(articulos) {
     body { margin: 0; font-family: -apple-system, "Segoe UI", Arial, sans-serif; color: #111; }
     .hoja { display: grid; grid-template-columns: repeat(3, 64mm); gap: 3mm; justify-content: center; }
     .ficha { width: 64mm; height: 32mm; border: 0.3mm dashed #bbb; border-left: 2.2mm solid #f9b800; display: flex; align-items: center; gap: 2.5mm; padding: 2mm 2.5mm; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .ficha img { width: 27mm; height: 27mm; flex: none; }
-    .txt { min-width: 0; display: flex; flex-direction: column; }
+    .ficha img { width: 25mm; height: 25mm; flex: none; }
+    .txt { min-width: 0; flex: 1; display: flex; flex-direction: column; }
     small { font-size: 5.5pt; font-weight: 700; color: #777; letter-spacing: .08em; }
-    b { font-size: 11.5pt; line-height: 1.1; margin: .3mm 0 1.8mm; word-break: break-all; }
+    small.parte { font-size: 7.5pt; color: #444; }
+    b { font-size: 20pt; line-height: 1.05; margin: .4mm 0 1.6mm; white-space: nowrap; letter-spacing: -.01em; }
+    b.largo { white-space: normal; word-break: break-all; }
     span { font-size: 8.5pt; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .aviso { text-align: center; font-size: 11px; color: #888; margin: 0 0 4mm; }
     @media print { .aviso { display: none; } }
   </style></head><body>
     <p class="aviso">${articulos.length} ficha${articulos.length === 1 ? "" : "s"} · recorta por la línea punteada y pégala en la pieza</p>
     <div class="hoja">${fichas}</div>
-    <script>window.onload = () => setTimeout(() => window.print(), 300);</script>
+    <script>
+      // el N. de parte lo más grande que quepa en la ficha (de 20 pt hasta 10 pt; si aún no cabe, se parte en dos renglones)
+      function ajustar() {
+        document.querySelectorAll(".txt b").forEach((b) => {
+          let t = 20;
+          while (b.scrollWidth > b.clientWidth && t > 10) { t -= 0.5; b.style.fontSize = t + "pt"; }
+          if (b.scrollWidth > b.clientWidth) b.classList.add("largo");
+        });
+      }
+      window.onload = () => { ajustar(); setTimeout(() => window.print(), 300); };
+    </script>
   </body></html>`);
   v.document.close();
 }
