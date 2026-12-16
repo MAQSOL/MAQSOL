@@ -339,25 +339,31 @@ yBloques = dibujarTablaDatos(
 
 let yTabla = yBloques;
 
-const colX = {
+// anchos de columna (mm). Suman 186: de x=12 a x=198. P. UNIT. y TOTAL caben hasta $9,999,999.99
+const anchoTabla = {
   cantidad: 12,
   parte: 26,
-  descripcion: 56,
-  entrega: 112,
-  uso: 136,
-  precio: 158,
-  total: 182
+  descripcion: 54,
+  entrega: 18,
+  uso: 24,
+  precio: 26,
+  total: 26
 };
 
-const anchoTabla = {
-  cantidad: 14,
-  parte: 30,
-  descripcion: 56,
-  entrega: 24,
-  uso: 22,
-  precio: 24,
-  total: 16
+const colX = {};
+Object.keys(anchoTabla).reduce((x, col) => { colX[col] = x; return x + anchoTabla[col]; }, 12);
+
+// escribe un texto en una celda; si no cabe, achica la letra (hasta 5.5) para que no se encime con la de al lado
+const textoEnCelda = (texto, col, y, align = "center") => {
+  const ancho = anchoTabla[col] - 3;
+  let tam = 8;
+  doc.setFontSize(tam);
+  while (doc.getTextWidth(texto) > ancho && tam > 5.5) { tam -= 0.5; doc.setFontSize(tam); }
+  const x = align === "right" ? colX[col] + anchoTabla[col] - 1.5 : colX[col] + anchoTabla[col] / 2;
+  doc.text(texto, x, y, { align });
+  doc.setFontSize(8);
 };
+const dinero = (n) => `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const dibujarEncabezadoTabla = () => {
 
@@ -419,23 +425,13 @@ refacciones.forEach((item) => {
 
   doc.setFontSize(8);
 
-  doc.text(String(item.cantidad || ""), colX.cantidad + anchoTabla.cantidad / 2, yTabla + 5, { align: "center" });
-  doc.text(String(item.referencia || ""), colX.parte + anchoTabla.parte / 2, yTabla + 5, { align: "center" });
+  textoEnCelda(String(item.cantidad || ""), "cantidad", yTabla + 5);
+  textoEnCelda(String(item.referencia || ""), "parte", yTabla + 5);
   doc.text(descripcionLineas, colX.descripcion + 2, yTabla + 5, { lineHeightFactor: 1.35 });
-  doc.text(String(item.tiempoEntrega || ""), colX.entrega + anchoTabla.entrega / 2, yTabla + 5, { align: "center" });
-  doc.text(String(item.usoEn || ""), colX.uso + anchoTabla.uso / 2, yTabla + 5, { align: "center" });
-  doc.text(
-    `$${Number(item.precioUnitario || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-    colX.precio + anchoTabla.precio - 2,
-    yTabla + 5,
-    { align: "right" }
-  );
-  doc.text(
-    `$${Number(item.total || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-    colX.total + anchoTabla.total - 2,
-    yTabla + 5,
-    { align: "right" }
-  );
+  textoEnCelda(String(item.tiempoEntrega || ""), "entrega", yTabla + 5);
+  textoEnCelda(String(item.usoEn || ""), "uso", yTabla + 5);
+  textoEnCelda(dinero(item.precioUnitario), "precio", yTabla + 5, "right");
+  textoEnCelda(dinero(item.total), "total", yTabla + 5, "right");
 
   yTabla += altoFila;
 
