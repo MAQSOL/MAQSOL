@@ -1,5 +1,6 @@
 // Ayudas del portal INDECO: QR de cada pieza, fichas para imprimir y fotos.
 import QRCode from "qrcode";
+import logoIndeco from "../../assets/indeco-logo.png";
 import { urlBase, nuevoToken } from "../../utils/qrEquipo";
 
 export const MAX_FOTOS = 6;
@@ -71,15 +72,18 @@ export function qrSvg(texto) {
 // Fichas para pegar en la pieza: QR, N. de parte y Uso en. Hoja carta acostada, 3 por renglón, con línea para recortar.
 // Todo se arma antes de abrir la ventana (sin esperas), así la ventana nunca se queda en "Preparando…".
 export function imprimirFichas(articulos) {
+  // dirección completa del logo: la ventana de las fichas es nueva y no sabe de dónde viene la página
+  const logo = new URL(logoIndeco, window.location.href).href;
   let fichas;
   try {
     fichas = articulos.map((a) => `
     <div class="ficha">
       ${qrSvg(urlPieza(a.qrToken))}
       <div class="txt">
-        <small class="parte">N. DE PARTE</small><b>${esc(a.numParte || "—")}</b>
+        <small class="parte">N. DE PARTE</small><b>${esc(a.numParte || "—").replace(/([/-])/g, "$1<wbr>")}</b>
         <small>USO EN</small><span>${esc(a.usoEn || "—")}</span>
       </div>
+      <img class="logo" src="${logo}" alt="INDECO">
     </div>`).join("");
   } catch (e) {
     alert("No se pudieron preparar las fichas. Recarga la página (Ctrl + R) e intenta de nuevo.\n\n" + (e?.message || e));
@@ -93,16 +97,17 @@ export function imprimirFichas(articulos) {
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, "Segoe UI", Arial, sans-serif; color: #111; }
     .hoja { display: grid; grid-template-columns: repeat(3, 80mm); gap: 3mm; justify-content: center; }
-    .ficha { width: 80mm; height: 40mm; border: 0.3mm dashed #bbb; border-left: 2.75mm solid #f9b800; display: flex; align-items: center; gap: 3mm; padding: 2.5mm 3mm; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ficha { position: relative; width: 80mm; height: 40mm; border: 0.3mm dashed #bbb; border-left: 2.75mm solid #f9b800; display: flex; align-items: center; gap: 3mm; padding: 2.5mm 3mm; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .ficha svg { width: 31mm; height: 31mm; flex: none; display: block; }
     /* el texto empieza siempre a la misma altura: los números quedan en la misma línea en todas las fichas */
-    .txt { min-width: 0; flex: 1; align-self: stretch; display: flex; flex-direction: column; padding-top: 2.5mm; overflow: hidden; }
+    .txt { min-width: 0; flex: 1; align-self: stretch; display: flex; flex-direction: column; padding-top: 2.5mm; margin-bottom: 5.5mm; overflow: hidden; }
+    .logo { position: absolute; right: 3mm; bottom: 2.2mm; height: 4.6mm; width: auto; }
     .txt > * { flex: none; }
     small { font-size: 6.9pt; font-weight: 700; color: #777; letter-spacing: .08em; }
     small.parte { font-size: 9.4pt; color: #444; }
     b { font-size: 25pt; line-height: 1.05; margin: .5mm 0 2mm; white-space: nowrap; letter-spacing: -.01em; }
     b.largo { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    span { font-size: 10.6pt; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    span { font-size: 10.6pt; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .aviso { text-align: center; font-size: 11px; color: #888; margin: 0 0 4mm; }
     @media print { .aviso { display: none; } }
   </style></head><body>
