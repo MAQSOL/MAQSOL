@@ -68,7 +68,7 @@ export function qrSvg(texto) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2} ${n + 2}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${trazo}" fill="#111"/></svg>`;
 }
 
-// Fichas para pegar en la pieza: QR, N. de parte y Uso en. Hoja carta, 3 por renglón, con línea para recortar.
+// Fichas para pegar en la pieza: QR, N. de parte y Uso en. Hoja carta acostada, 3 por renglón, con línea para recortar.
 // Todo se arma antes de abrir la ventana (sin esperas), así la ventana nunca se queda en "Preparando…".
 export function imprimirFichas(articulos) {
   let fichas;
@@ -89,30 +89,44 @@ export function imprimirFichas(articulos) {
   if (!v) { alert("El navegador bloqueó la ventana. Permite ventanas emergentes para imprimir."); return; }
   v.document.open();
   v.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Fichas INDECO</title><style>
-    @page { size: letter portrait; margin: 10mm; }
+    @page { size: letter landscape; margin: 10mm; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, "Segoe UI", Arial, sans-serif; color: #111; }
-    .hoja { display: grid; grid-template-columns: repeat(3, 64mm); gap: 3mm; justify-content: center; }
-    .ficha { width: 64mm; height: 32mm; border: 0.3mm dashed #bbb; border-left: 2.2mm solid #f9b800; display: flex; align-items: center; gap: 2.5mm; padding: 2mm 2.5mm; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .ficha svg { width: 25mm; height: 25mm; flex: none; display: block; }
-    .txt { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-    small { font-size: 5.5pt; font-weight: 700; color: #777; letter-spacing: .08em; }
-    small.parte { font-size: 7.5pt; color: #444; }
-    b { font-size: 20pt; line-height: 1.05; margin: .4mm 0 1.6mm; white-space: nowrap; letter-spacing: -.01em; }
-    b.largo { white-space: normal; word-break: break-all; }
-    span { font-size: 8.5pt; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .hoja { display: grid; grid-template-columns: repeat(3, 80mm); gap: 3mm; justify-content: center; }
+    .ficha { width: 80mm; height: 40mm; border: 0.3mm dashed #bbb; border-left: 2.75mm solid #f9b800; display: flex; align-items: center; gap: 3mm; padding: 2.5mm 3mm; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ficha svg { width: 31mm; height: 31mm; flex: none; display: block; }
+    /* el texto empieza siempre a la misma altura: los números quedan en la misma línea en todas las fichas */
+    .txt { min-width: 0; flex: 1; align-self: stretch; display: flex; flex-direction: column; padding-top: 2.5mm; overflow: hidden; }
+    .txt > * { flex: none; }
+    small { font-size: 6.9pt; font-weight: 700; color: #777; letter-spacing: .08em; }
+    small.parte { font-size: 9.4pt; color: #444; }
+    b { font-size: 25pt; line-height: 1.05; margin: .5mm 0 2mm; white-space: nowrap; letter-spacing: -.01em; }
+    b.largo { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    span { font-size: 10.6pt; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .aviso { text-align: center; font-size: 11px; color: #888; margin: 0 0 4mm; }
     @media print { .aviso { display: none; } }
   </style></head><body>
     <p class="aviso">${articulos.length} ficha${articulos.length === 1 ? "" : "s"} · recorta por la línea punteada y pégala en la pieza</p>
     <div class="hoja">${fichas}</div>
     <script>
-      // el N. de parte lo más grande que quepa en la ficha (de 20 pt hasta 10 pt; si aún no cabe, se parte en dos renglones)
+      // el N. de parte del mismo tamaño en todas las fichas y en un solo renglón: el tamaño más grande
+      // (de 25 pt a 15 pt) en el que caben todos. El que es demasiado largo para un renglón no hace chicos
+      // a los demás: va del mismo tamaño partido hasta en 3 renglones (y solo si ni así cabe, se achica él).
       function ajustar() {
-        document.querySelectorAll(".txt b").forEach((b) => {
-          let t = 20;
-          while (b.scrollWidth > b.clientWidth && t > 10) { t -= 0.5; b.style.fontSize = t + "pt"; }
-          if (b.scrollWidth > b.clientWidth) b.classList.add("largo");
+        const bs = [...document.querySelectorAll(".txt b")];
+        const noCabe = (b) => b.scrollWidth > b.clientWidth;
+        const maximo = (b) => { for (let t = 25; t >= 15; t -= 0.5) { b.style.fontSize = t + "pt"; if (!noCabe(b)) return t; } return 0; };
+        const tams = bs.map(maximo);
+        const t = Math.min(25, ...tams.filter(Boolean));
+        bs.forEach((b, i) => {
+          b.style.fontSize = t + "pt";
+          if (tams[i]) return;
+          b.classList.add("largo");
+          const txt = b.parentElement;
+          let s = t;
+          // cortado = no le alcanzaron los 3 renglones (unos pixeles de más son solo el borde de las letras)
+          const cortado = () => b.scrollHeight - b.clientHeight > b.clientHeight / 6 || txt.scrollHeight > txt.clientHeight + 1;
+          while (s > 9 && cortado()) { s -= 0.5; b.style.fontSize = s + "pt"; }
         });
       }
       window.onload = () => { ajustar(); setTimeout(() => window.print(), 300); };
