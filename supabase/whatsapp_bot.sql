@@ -505,6 +505,8 @@ grant execute on function public.bot_guardar_foto(text, text, text) to service_r
 grant execute on function public.bot_guardar_reporte(text, jsonb) to service_role;
 grant all on table public.whatsapp_bot to service_role;
 grant select on table public.reporte_qr_archivos to service_role;
+-- el folio solo lo sacan las funciones de adentro; la página no lo necesita
+revoke all on function public.qr_siguiente_folio() from public, anon, authenticated;
 
 revoke all on function public.marcar_asistencia_qr(text, text, text, text, text) from public;
 grant execute on function public.marcar_asistencia_qr(text, text, text, text, text) to anon, authenticated;

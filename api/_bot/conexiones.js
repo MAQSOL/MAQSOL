@@ -83,6 +83,9 @@ export function crearDb() {
       return false;
     },
     operador: (tel) => rpc("bot_operador", { p_tel: tel }),
+    // Telegram: de qué teléfono es cada chat (se guarda cuando el operador comparte su número)
+    telDeChat: async (chatId) => (await leerFila(`tg:${chatId}`)).tel || "",
+    guardarChat: (chatId, tel) => escribir(`tg:${chatId}`, { tel, desde: new Date().toISOString() }),
     async estado(tel) { const { _vistos, ...resto } = await leerFila(tel); void _vistos; return resto; },
     guardarEstado: (tel, est) => escribir(tel, { ...est, _vistos: vistos }),
     marcar: (colab, tipo, horo) => rpc("bot_marcar", { p_colaborador: colab, p_tipo: tipo, p_horometro: horo }),

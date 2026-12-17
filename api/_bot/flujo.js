@@ -1,6 +1,6 @@
-// Plática del bot de WhatsApp con el operador: entrada, salida y reporte de operación.
-// No habla directo con WhatsApp ni con la base de datos: todo llega en `d`, así se prueba con
-// mensajes simulados (scripts de prueba) y en producción lo conecta api/whatsapp.js.
+// Plática del bot con el operador (WhatsApp o Telegram): entrada, salida y reporte de operación.
+// No habla directo con WhatsApp/Telegram ni con la base de datos: todo llega en `d`, así se prueba con
+// mensajes simulados (scripts de prueba) y en producción lo conectan api/whatsapp.js y api/telegram.js.
 //
 // Para gastar lo menos posible (Meta cobra por mensaje que manda el bot después de 1,000 al mes),
 // cada respuesta junta lo más que puede: la foto con el número en el mismo mensaje, una sola
@@ -56,7 +56,7 @@ const ERRORES = {
   sin_registro: "Hola 👋 Este número no está dado de alta como operador de MAQSOL. Pide a la oficina que lo registren.",
   repetido: "Tu número está registrado dos veces en la oficina. Avísales para que lo corrijan."
 };
-const textoError = (e) => ERRORES[e] || e || "Algo falló. Intenta de nuevo en un momento.";
+export const textoError = (e) => ERRORES[e] || e || "Algo falló. Intenta de nuevo en un momento.";
 
 export async function procesar(msg, d) {
   const tel = msg.de;
