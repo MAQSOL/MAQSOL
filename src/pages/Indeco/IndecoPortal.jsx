@@ -122,6 +122,7 @@ function PedirClave({ onEntrar }) {
 /* ================= tablero: todos los inventarios ================= */
 function Tablero({ inventarios, articulos }) {
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const [nuevo, setNuevo] = useState(false);
   const mes = hoyISO().slice(0, 7);
 
@@ -139,6 +140,13 @@ function Tablero({ inventarios, articulos }) {
     return { porInv, piezas, movMes };
   }, [articulos.registros, mes]);
   const lista = [...inventarios.registros].sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es"));
+
+  async function borrarInventario(inv) {
+    const partes = resumen.porInv[inv.id]?.partes || 0;
+    if (partes) { alert(`«${inv.nombre}» todavía tiene ${partes} pieza${partes === 1 ? "" : "s"}. Primero bórralas desde adentro del inventario.`); return; }
+    if (!window.confirm(`¿Eliminar el inventario «${inv.nombre}»? No se puede deshacer.`)) return;
+    await inventarios.eliminar(inv.id);
+  }
 
   return (
     <>
@@ -168,7 +176,15 @@ function Tablero({ inventarios, articulos }) {
             const r = resumen.porInv[inv.id] || { partes: 0, piezas: 0, ultimo: "" };
             const dibujo = ilustracion(inv.nombre);
             return (
-              <button key={inv.id} className={"ind-card ind-sube" + (dibujo ? " con-dibujo" : "")} style={{ "--i": i + 3 }} onClick={() => navigate(`/indeco/${inv.id}`)}>
+              <div key={inv.id} className={"ind-card-caja" + (dibujo ? " ancha" : "")}>
+              {isAdmin && (
+                <button type="button" className="ind-borrar" title="Eliminar inventario" aria-label={`Eliminar inventario ${inv.nombre}`} onClick={() => borrarInventario(inv)}>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7" />
+                  </svg>
+                </button>
+              )}
+              <button className={"ind-card ind-sube" + (dibujo ? " con-dibujo" : "")} style={{ "--i": i + 3 }} onClick={() => navigate(`/indeco/${inv.id}`)}>
                 <span className="flecha">→</span>
                 {dibujo && (
                   <div className="dibujo" aria-hidden="true">
@@ -193,6 +209,7 @@ function Tablero({ inventarios, articulos }) {
                   <div><b style={{ fontSize: 15, marginTop: 6 }}>{r.ultimo ? fechaCorta(r.ultimo) : "—"}</b><span>Último movimiento</span></div>
                 </div>
               </button>
+              </div>
             );
           })}
           <button className="ind-card nueva ind-sube" style={{ "--i": lista.length + 3 }} onClick={() => setNuevo(true)}>
