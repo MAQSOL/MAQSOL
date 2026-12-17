@@ -1,5 +1,6 @@
 // Ayudas del portal INDECO: QR de cada pieza, fichas para imprimir y fotos.
-import { urlBase, nuevoToken, qrDataUrl } from "../../utils/qrEquipo";
+import QRCode from "qrcode";
+import { urlBase, nuevoToken } from "../../utils/qrEquipo";
 
 export const MAX_FOTOS = 6;
 export const urlPieza = (token) => `${urlBase()}/i/${token}`;
@@ -51,20 +52,41 @@ export async function miniatura(dataUrl, lado = 160) {
 
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+// QR como dibujo (SVG) al instante, sin esperar nada: se imprime nítido a cualquier tamaño
+export function qrSvg(texto) {
+  const { size: n, data } = QRCode.create(texto, { errorCorrectionLevel: "M" }).modules;
+  let trazo = "";
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (!data[y * n + x]) continue;
+      let largo = 1;
+      while (x + largo < n && data[y * n + x + largo]) largo++;
+      trazo += `M${x + 1} ${y + 1}h${largo}v1h-${largo}z`;
+      x += largo - 1;
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2} ${n + 2}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${trazo}" fill="#111"/></svg>`;
+}
+
 // Fichas para pegar en la pieza: QR, N. de parte y Uso en. Hoja carta, 3 por renglón, con línea para recortar.
-export async function imprimirFichas(articulos) {
-  const v = window.open("", "_blank");
-  if (!v) { alert("El navegador bloqueó la ventana. Permite ventanas emergentes para imprimir."); return; }
-  v.document.write("<p style='font-family:system-ui;padding:24px'>Preparando fichas…</p>");
-  const qrs = await Promise.all(articulos.map((a) => qrDataUrl(urlPieza(a.qrToken), 360)));
-  const fichas = articulos.map((a, i) => `
+// Todo se arma antes de abrir la ventana (sin esperas), así la ventana nunca se queda en "Preparando…".
+export function imprimirFichas(articulos) {
+  let fichas;
+  try {
+    fichas = articulos.map((a) => `
     <div class="ficha">
-      <img src="${qrs[i]}" alt="QR">
+      ${qrSvg(urlPieza(a.qrToken))}
       <div class="txt">
         <small class="parte">N. DE PARTE</small><b>${esc(a.numParte || "—")}</b>
         <small>USO EN</small><span>${esc(a.usoEn || "—")}</span>
       </div>
     </div>`).join("");
+  } catch (e) {
+    alert("No se pudieron preparar las fichas. Recarga la página (Ctrl + R) e intenta de nuevo.\n\n" + (e?.message || e));
+    return;
+  }
+  const v = window.open("", "_blank");
+  if (!v) { alert("El navegador bloqueó la ventana. Permite ventanas emergentes para imprimir."); return; }
   v.document.open();
   v.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Fichas INDECO</title><style>
     @page { size: letter portrait; margin: 10mm; }
@@ -72,7 +94,7 @@ export async function imprimirFichas(articulos) {
     body { margin: 0; font-family: -apple-system, "Segoe UI", Arial, sans-serif; color: #111; }
     .hoja { display: grid; grid-template-columns: repeat(3, 64mm); gap: 3mm; justify-content: center; }
     .ficha { width: 64mm; height: 32mm; border: 0.3mm dashed #bbb; border-left: 2.2mm solid #f9b800; display: flex; align-items: center; gap: 2.5mm; padding: 2mm 2.5mm; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .ficha img { width: 25mm; height: 25mm; flex: none; }
+    .ficha svg { width: 25mm; height: 25mm; flex: none; display: block; }
     .txt { min-width: 0; flex: 1; display: flex; flex-direction: column; }
     small { font-size: 5.5pt; font-weight: 700; color: #777; letter-spacing: .08em; }
     small.parte { font-size: 7.5pt; color: #444; }
