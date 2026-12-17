@@ -85,7 +85,16 @@ export function crearDb() {
     operador: (tel) => rpc("bot_operador", { p_tel: tel }),
     // Telegram: de qué teléfono es cada chat (se guarda cuando el operador comparte su número)
     telDeChat: async (chatId) => (await leerFila(`tg:${chatId}`)).tel || "",
-    guardarChat: (chatId, tel) => escribir(`tg:${chatId}`, { tel, desde: new Date().toISOString() }),
+    guardarChat: async (chatId, tel) => escribir(`tg:${chatId}`, { ...(await leerFila(`tg:${chatId}`)), tel, desde: new Date().toISOString() }),
+    // todos los chats de Telegram ya ligados a un teléfono (para los mensajes de las 8 y las 6)
+    async chatsTelegram() {
+      const filas = await sb("whatsapp_bot?id=like.tg:*&select=id,data");
+      return filas.filter((f) => f.data?.tel).map((f) => ({ chatId: f.id.slice(3), tel: f.data.tel, avisos: f.data.avisos || {} }));
+    },
+    async apuntarAviso(chatId, tipo, fechaISO) {
+      const fila = await leerFila(`tg:${chatId}`);
+      return escribir(`tg:${chatId}`, { ...fila, avisos: { ...(fila.avisos || {}), [tipo]: fechaISO } });
+    },
     async estado(tel) { const { _vistos, ...resto } = await leerFila(tel); void _vistos; return resto; },
     guardarEstado: (tel, est) => escribir(tel, { ...est, _vistos: vistos }),
     marcar: (colab, tipo, horo) => rpc("bot_marcar", { p_colaborador: colab, p_tipo: tipo, p_horometro: horo }),

@@ -5,15 +5,16 @@
 //   TELEGRAM_BOT_TOKEN        la clave que da @BotFather al crear el bot
 //   TELEGRAM_WEBHOOK_SECRET   una palabra secreta inventada (solo letras, números, _ y -)
 //   SUPABASE_SERVICE_ROLE_KEY llave service_role de Supabase (Settings → API). Nunca va en la página.
+//   CRON_SECRET               otra palabra secreta: Vercel la usa para los mensajes de las 8 y las 6 (vercel.json → crons)
 //   (usa VITE_SUPABASE_URL, que ya existe)
 // Para conectarlo, una sola vez después de poner las variables, abrir en el navegador:
 //   https://maqsol.vercel.app/api/telegram?configurar=<TELEGRAM_WEBHOOK_SECRET>
 import crypto from "crypto";
-import { atenderTelegram, tg, bajarImagenTG } from "./_bot/telegram.js";
+import { atenderTelegram, avisarTelegram, tg, bajarImagenTG } from "./_bot/telegram.js";
 import { pdfReporteOperacion } from "./_bot/pdf.js";
 import { crearDb } from "./_bot/conexiones.js";
 
-export const config = { maxDuration: 30 };
+export const config = { maxDuration: 60 };
 
 const listo = () => ["TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "SUPABASE_SERVICE_ROLE_KEY"].every((k) => process.env[k]);
 
@@ -35,6 +36,13 @@ export default async function handler(req, res) {
   // conectar el bot con esta dirección (una sola vez)
   if (req.method === "GET") {
     const q = req.query || {};
+    // mensajes diarios: los manda Vercel (con CRON_SECRET) o a mano con ?avisar=entrada&clave=<TELEGRAM_WEBHOOK_SECRET>
+    if (q.avisar) {
+      if (!["entrada", "salida"].includes(q.avisar)) return res.status(400).json({ error: "avisar=entrada o avisar=salida" });
+      const deVercel = process.env.CRON_SECRET && igual(req.headers.authorization, `Bearer ${process.env.CRON_SECRET}`);
+      if (!deVercel && !igual(q.clave, process.env.TELEGRAM_WEBHOOK_SECRET)) return res.status(401).json({ error: "Clave incorrecta." });
+      return res.status(200).json(await avisarTelegram(q.avisar, { tg, db: crearDb() }));
+    }
     if (!q.configurar) return res.status(200).json({ ok: true, bot: "MAQSOL" });
     if (!igual(q.configurar, process.env.TELEGRAM_WEBHOOK_SECRET)) return res.status(403).json({ error: "Clave incorrecta." });
     const url = `https://${req.headers["x-forwarded-host"] || req.headers.host}/api/telegram`;

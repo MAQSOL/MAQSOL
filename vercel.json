@@ -1,3 +1,18 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/telegram?avisar=entrada",
+      "schedule": "0 13 * * 1-6"
+    },
+    {
+      "path": "/api/telegram?avisar=salida",
+      "schedule": "0 23 * * 1-6"
+    }
+  ]
 }

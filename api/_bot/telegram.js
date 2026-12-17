@@ -6,7 +6,7 @@
 // "Compartir mi número"; ese número (el mismo que la oficina captura en Reportes de operador)
 // se guarda junto con su chat y desde ahí ya lo reconoce.
 
-import { procesar, textoError } from "./flujo.js";
+import { procesar, textoError, hora12 } from "./flujo.js";
 
 const API = (metodo) => `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${metodo}`;
 
@@ -75,6 +75,48 @@ export async function bajarImagenTG(fileId) {
 export const telDe = (numero) => String(numero || "").replace(/\D/g, "");
 
 const BIENVENIDA = "Hola 👋 Soy el bot de *MAQSOL* para marcar tu entrada, tu salida y hacer tu reporte del día.\n\nPara reconocerte, toca el botón *Compartir mi número* 👇";
+
+// ---- mensajes que el bot manda solo (los programa vercel.json) ----
+// "entrada" (8:00 a. m.): a quien no ha marcado entrada → ¿ya estás en obra? manda la foto del horómetro.
+// "salida" (6:00 p. m.): a quien marcó entrada y no salida → foto del horómetro y lo que se le va a preguntar.
+//                        Si ya marcó salida pero no hizo su reporte, se lo recuerda.
+// Cada aviso se manda una sola vez al día por operador (aunque Vercel llame dos veces).
+const primerNombre = (n) => String(n || "").trim().split(/\s+/)[0] || "";
+
+export function textoAviso(tipo, op) {
+  const nombre = primerNombre(op.nombre);
+  const hoy = `${op.equipo}${op.obra ? " · " + op.obra : ""}`;
+  if (tipo === "entrada") {
+    if (op.entrada) return "";
+    return `Buenos días ${nombre} 👋 ¿Ya estás en obra?\nHoy: ${hoy}\n\nPara registrar tu *entrada* mándame la *foto del horómetro* con el número escrito en el mensaje de la foto. Se registra la hora en que la mandes.`;
+  }
+  if (!op.entrada) return "";
+  if (!op.salida) return `Hola ${nombre}, ¿ya terminaste tu jornada? 🏁\n\nPara registrar tu *salida* mándame la *foto del horómetro* con el número escrito en el mensaje.\n\nDespués te pregunto para tu reporte:\n1. Si tu comida fue de 1:00 a 2:00\n2. Si tuviste algún inconveniente en el día\n3. Qué trabajos hiciste`;
+  if (!op.reporte) return `Hola ${nombre}. Marcaste tu salida a las ${hora12(op.salida)} ✓ pero te falta tu reporte de hoy.\n\nEscríbeme *hola* y te hago las preguntas (comida, inconvenientes y trabajos).`;
+  return "";
+}
+
+export async function avisarTelegram(tipo, d) {
+  const cuenta = { tipo, chats: 0, enviados: 0, yaAvisados: 0, sinPendiente: 0, errores: 0 };
+  const chats = await d.db.chatsTelegram();
+  cuenta.chats = chats.length;
+  for (const c of chats) {
+    try {
+      const op = await d.db.operador(c.tel);
+      if (!op?.ok || !op.equipoId || op.confirmado) { cuenta.sinPendiente++; continue; }
+      if (c.avisos[tipo] === op.fechaISO) { cuenta.yaAvisados++; continue; }
+      const texto = textoAviso(tipo, op);
+      if (!texto) { cuenta.sinPendiente++; continue; }
+      await d.tg.texto(c.chatId, texto);
+      await d.db.apuntarAviso(c.chatId, tipo, op.fechaISO);
+      cuenta.enviados++;
+    } catch (e) {
+      cuenta.errores++;
+      console.error("Aviso Telegram", tipo, c.chatId, e?.message || e);
+    }
+  }
+  return cuenta;
+}
 
 // update de Telegram → plática del bot.
 // d: { tg, db (con telDeChat y guardarChat), media(fileId), pdf, procesar? }

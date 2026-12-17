@@ -165,7 +165,7 @@ export async function procesar(msg, d) {
         }
         if (boton === B.OTRA_COMIDA) { est.paso = "comida_hora"; return decir("¿De qué hora a qué hora fue tu comida? Ejemplo: *1:30 a 2:30*. Si no comiste, escribe *no comí*."); }
         if (boton === B.INCIDENCIA) { est.paso = "incidencia"; return decir("¿Qué pasó? Escríbelo en un mensaje."); }
-        return preguntaGeneral("Toca uno de los botones 👇\n");
+        return preguntaGeneral(/^(hola|buen|que tal|reporte)/.test(t) ? "Te falta tu reporte de hoy:\n" : "Toca uno de los botones 👇\n");
       }
       case "comida_hora": {
         const c = leerComida(texto);
