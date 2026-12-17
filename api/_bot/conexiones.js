@@ -57,7 +57,8 @@ const SB_KEY = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
 async function sb(ruta, opciones = {}) {
   const r = await fetch(`${SB()}/rest/v1/${ruta}`, {
     ...opciones,
-    headers: { apikey: SB_KEY(), Authorization: `Bearer ${SB_KEY()}`, "Content-Type": "application/json", ...(opciones.headers || {}) }
+    // llave nueva de Supabase (sb_secret_…): va solo en apikey. La vieja (service_role, eyJ…) también en Authorization.
+    headers: { apikey: SB_KEY(), ...(/^eyJ/.test(SB_KEY() || "") ? { Authorization: `Bearer ${SB_KEY()}` } : {}), "Content-Type": "application/json", ...(opciones.headers || {}) }
   });
   if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return r.status === 204 ? null : r.json();

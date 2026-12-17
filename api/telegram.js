@@ -4,7 +4,8 @@
 // Variables de entorno en Vercel (Settings → Environment Variables):
 //   TELEGRAM_BOT_TOKEN        la clave que da @BotFather al crear el bot
 //   TELEGRAM_WEBHOOK_SECRET   una palabra secreta inventada (solo letras, números, _ y -)
-//   SUPABASE_SERVICE_ROLE_KEY llave service_role de Supabase (Settings → API). Nunca va en la página.
+//   SUPABASE_SERVICE_ROLE_KEY llave secreta de Supabase (Settings → API Keys → Secret keys, sb_secret_…;
+//                             también sirve la vieja service_role). Nunca va en la página.
 //   CRON_SECRET               otra palabra secreta: Vercel la usa para los mensajes de las 8 y las 6 (vercel.json → crons)
 //   (usa VITE_SUPABASE_URL, que ya existe)
 // Para conectarlo, una sola vez después de poner las variables, abrir en el navegador:
