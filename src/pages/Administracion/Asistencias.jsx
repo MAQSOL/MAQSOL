@@ -21,6 +21,7 @@ import { useListaCompartida } from "../../hooks/useSharedTable";
 import EnviarCorreoModal from "../../components/EnviarCorreoModal";
 import { descargarAsistenciaPDF } from "../../utils/asistenciaPDF";
 import ReportesOperador from "./ReportesOperador";
+import ListaColaboradores from "./ListaColaboradores";
 
 const VINO = "var(--acento)";
 const VERDE = "#2e7d32";
@@ -109,6 +110,15 @@ function Asistencias() {
   const [nuevoNombre, setNuevoNombre] = useState("");
   const [nuevoPuesto, setNuevoPuesto] = useState("");
   const [nuevoOperador, setNuevoOperador] = useState({ esOperador: null, usuarioQR: "" });
+  // el alta va en una ventana que se abre con el botón "Agregar colaborador" (junto a Reportes de operador)
+  const [altaAbierta, setAltaAbierta] = useState(false);
+  const [listaAbierta, setListaAbierta] = useState(false);
+  const cerrarAlta = () => {
+    setAltaAbierta(false);
+    setNuevoNombre("");
+    setNuevoPuesto("");
+    setNuevoOperador({ esOperador: null, usuarioQR: "" });
+  };
 
   const agregarColaborador = () => {
     if (!nuevoNombre.trim()) {
@@ -136,9 +146,7 @@ function Asistencias() {
       }
     ]);
     if (nuevoOperador.esOperador) alert(`Listo. ${nuevoNombre.trim()} entra al QR del equipo con:\n\nUsuario: ${usuarioQR}\nNIP: ${NIP_GENERAL_QR}`);
-    setNuevoNombre("");
-    setNuevoPuesto("");
-    setNuevoOperador({ esOperador: null, usuarioQR: "" });
+    cerrarAlta();
   };
 
   const toggleBaja = (id) => {
@@ -769,8 +777,20 @@ function Asistencias() {
                 Historial
               </button>
             </div>
-            {/* en la esquina: los Reportes de Operación que llenan los operadores desde el QR */}
-            <div style={{ marginLeft: "auto" }}>
+            {/* en la esquina: dar de alta un colaborador y los Reportes de Operación que llenan los operadores desde el QR */}
+            <div style={{ marginLeft: "auto", display: "flex", gap: "10px", flexWrap: "wrap" }}>
+              <button
+                style={{ ...tab(false), background: VERDE, color: "#fff", padding: ".15rem 1.2rem", whiteSpace: "nowrap" }}
+                onClick={() => setAltaAbierta(true)}
+              >
+                <IconoMas />Agregar colaborador
+              </button>
+              <button
+                style={{ ...tab(false), padding: ".15rem 1.2rem", whiteSpace: "nowrap" }}
+                onClick={() => setListaAbierta(true)}
+              >
+                Colaboradores ({colaboradores.filter((c) => !c.baja).length})
+              </button>
               <button
                 style={{ ...tab(pestana === "reportes"), background: pestana === "reportes" ? "#f5f5f5" : VINO, color: pestana === "reportes" ? VINO : "#fff", padding: ".15rem 1.2rem", whiteSpace: "nowrap" }}
                 onClick={() => setPestana("reportes")}
@@ -835,70 +855,6 @@ function Asistencias() {
 
           {pestana === "semanal" && (
             <>
-
-              {/* ALTA */}
-              <div className="panel">
-                <h3 style={{ textAlign: "center", marginBottom: "20px" }}>
-                  Agregar Colaborador
-                </h3>
-
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "12px",
-                    flexWrap: "wrap",
-                    justifyContent: "center",
-                    maxWidth: "760px",
-                    margin: "0 auto"
-                  }}
-                >
-                  <input
-                    placeholder="Nombre completo"
-                    value={nuevoNombre}
-                    onChange={(e) => setNuevoNombre(e.target.value)}
-                    style={{ ...input, flex: "1 1 260px" }}
-                  />
-
-                  <input
-                    placeholder="Puesto (ej. Operador)"
-                    value={nuevoPuesto}
-                    onChange={(e) => setNuevoPuesto(e.target.value)}
-                    style={{ ...input, flex: "1 1 220px" }}
-                  />
-
-                  <button
-                    className="btn-sys"
-                    onClick={agregarColaborador}
-                    style={{
-                      background: VERDE,
-                      color: "#fff",
-                      border: "2px solid #111",
-                      borderRadius: 0,
-                      padding: "13px 30px",
-                      cursor: "pointer",
-                      fontWeight: "800",
-                      fontSize: "14px",
-                      whiteSpace: "nowrap",
-                      fontFamily: "'Montserrat',sans-serif"
-                    }}
-                  >
-                    <IconoMas />Agregar
-                  </button>
-
-                  <PuestosRapidos
-                    valor={nuevoPuesto}
-                    existentes={colaboradores.map((c) => c.puesto)}
-                    onElegir={setNuevoPuesto}
-                  />
-
-                  <CampoOperador
-                    esOperador={nuevoOperador.esOperador}
-                    usuario={nuevoOperador.usuarioQR}
-                    nombre={nuevoNombre}
-                    onCambio={setNuevoOperador}
-                  />
-                </div>
-              </div>
 
               {/* NAVEGACION */}
               <div className="panel">
@@ -1468,6 +1424,104 @@ function Asistencias() {
                 Guardar
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {listaAbierta && <ListaColaboradores colaboradores={colaboradores} onCerrar={() => setListaAbierta(false)} />}
+
+      {altaAbierta && (
+        <div
+          onClick={cerrarAlta}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,.5)",
+            zIndex: 2000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px"
+          }}
+        >
+          <div
+            role="dialog"
+            aria-label="Agregar colaborador"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => { if (e.key === "Escape") cerrarAlta(); }}
+            style={{
+              background: "#fff",
+              borderRadius: 0,
+              border: "2px solid #111",
+              padding: "30px",
+              width: "100%",
+              maxWidth: "760px",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "6px 6px 0 #111"
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
+              <h3 style={{ margin: 0 }}>Agregar colaborador</h3>
+              <button type="button" onClick={cerrarAlta} aria-label="Cerrar" style={{ background: "none", border: "none", fontSize: "22px", cursor: "pointer", lineHeight: 1 }}>✕</button>
+            </div>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "12px",
+                    flexWrap: "wrap",
+                    justifyContent: "center",
+                    maxWidth: "760px",
+                    margin: "0 auto"
+                  }}
+                >
+                  <input
+                    autoFocus
+                    placeholder="Nombre completo"
+                    value={nuevoNombre}
+                    onChange={(e) => setNuevoNombre(e.target.value)}
+                    style={{ ...input, flex: "1 1 260px" }}
+                  />
+
+                  <input
+                    placeholder="Puesto (ej. Operador)"
+                    value={nuevoPuesto}
+                    onChange={(e) => setNuevoPuesto(e.target.value)}
+                    style={{ ...input, flex: "1 1 220px" }}
+                  />
+
+                  <button
+                    className="btn-sys"
+                    onClick={agregarColaborador}
+                    style={{
+                      background: VERDE,
+                      color: "#fff",
+                      border: "2px solid #111",
+                      borderRadius: 0,
+                      padding: "13px 30px",
+                      cursor: "pointer",
+                      fontWeight: "800",
+                      fontSize: "14px",
+                      whiteSpace: "nowrap",
+                      fontFamily: "'Montserrat',sans-serif"
+                    }}
+                  >
+                    <IconoMas />Agregar
+                  </button>
+
+                  <PuestosRapidos
+                    valor={nuevoPuesto}
+                    existentes={colaboradores.map((c) => c.puesto)}
+                    onElegir={setNuevoPuesto}
+                  />
+
+                  <CampoOperador
+                    esOperador={nuevoOperador.esOperador}
+                    usuario={nuevoOperador.usuarioQR}
+                    nombre={nuevoNombre}
+                    onCambio={setNuevoOperador}
+                  />
+                </div>
           </div>
         </div>
       )}
