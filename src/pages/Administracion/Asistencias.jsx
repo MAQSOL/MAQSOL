@@ -734,49 +734,41 @@ function Asistencias() {
 
         <div className="ventas-container">
 
-          {/* ENCABEZADO */}
+          {/* ENCABEZADO: título a la izquierda y las pestañas a su lado */}
           <div className="panel">
             <div
               style={{
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: "25px"
+                gap: "20px",
+                flexWrap: "wrap"
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
                 <img src={logo} alt="MAQSISTEM" style={{ width: "70px" }} />
                 <h2 style={{ margin: 0, fontFamily: "'Montserrat',sans-serif", fontWeight: 800, fontSize: 24 }}>Lista de Asistencia</h2>
               </div>
-
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                <button style={tab(pestana === "semanal")} onClick={() => setPestana("semanal")}>
+                  Semanal
+                </button>
+                <button style={tab(pestana === "quincenal")} onClick={() => setPestana("quincenal")}>
+                  Quincenal
+                </button>
+                <button style={tab(pestana === "externo")} onClick={() => setPestana("externo")}>
+                  Personal externo
+                </button>
+                <button style={tab(pestana === "historial")} onClick={() => setPestana("historial")}>
+                  Historial
+                </button>
               </div>
+            </div>
           </div>
 
-          {/* PESTAÑAS */}
+          {/* BOTONES DE ACCIÓN */}
           <div className="panel" style={{ minHeight: 0, padding: "12px 20px", marginBottom: "-6px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-            <div
-              style={{
-                display: "flex",
-                gap: "10px",
-                justifyContent: "center",
-                flexWrap: "wrap",
-                flex: "1 1 auto"
-              }}
-            >
-              <button style={tab(pestana === "semanal")} onClick={() => setPestana("semanal")}>
-                Semanal
-              </button>
-              <button style={tab(pestana === "quincenal")} onClick={() => setPestana("quincenal")}>
-                Quincenal
-              </button>
-              <button style={tab(pestana === "externo")} onClick={() => setPestana("externo")}>
-                Personal externo
-              </button>
-              <button style={tab(pestana === "historial")} onClick={() => setPestana("historial")}>
-                Historial
-              </button>
-            </div>
             {/* en la esquina: dar de alta un colaborador y los Reportes de Operación que llenan los operadores desde el QR */}
             <div style={{ marginLeft: "auto", display: "flex", gap: "10px", flexWrap: "wrap" }}>
               <button
