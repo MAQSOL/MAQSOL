@@ -25,6 +25,8 @@ import ListaColaboradores from "./ListaColaboradores";
 
 const VINO = "var(--acento)";
 const VERDE = "#2e7d32";
+// botones de acción de arriba (Agregar colaborador, Colaboradores, Reportes de operador): estilo btn-sys
+const BOTON_ACCION = { display: "inline-flex", alignItems: "center", gap: "8px", minHeight: "42px", padding: "0 18px", fontSize: "14px", whiteSpace: "nowrap" };
 const ROJO = "#b00020";
 
 const esMismoDia = (a, b) =>
@@ -771,22 +773,22 @@ function Asistencias() {
             <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             {/* en la esquina: dar de alta un colaborador y los Reportes de Operación que llenan los operadores desde el QR */}
             <div style={{ marginLeft: "auto", display: "flex", gap: "10px", flexWrap: "wrap" }}>
-              <button
-                style={{ ...tab(false), background: VERDE, color: "#fff", padding: ".15rem 1.2rem", whiteSpace: "nowrap" }}
-                onClick={() => setAltaAbierta(true)}
-              >
+              <button className="btn-sys btn-excel" style={BOTON_ACCION} onClick={() => setAltaAbierta(true)}>
                 <IconoMas />Agregar colaborador
               </button>
-              <button
-                style={{ ...tab(false), padding: ".15rem 1.2rem", whiteSpace: "nowrap" }}
-                onClick={() => setListaAbierta(true)}
-              >
-                Colaboradores ({colaboradores.filter((c) => !c.baja).length})
+              <button className="btn-sys" style={BOTON_ACCION} onClick={() => setListaAbierta(true)}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" /></svg>
+                Colaboradores
+                <span style={{ background: "#111", color: "#fff", fontSize: "12px", lineHeight: 1, padding: "4px 7px", marginLeft: "2px" }}>
+                  {colaboradores.filter((c) => !c.baja).length}
+                </span>
               </button>
               <button
-                style={{ ...tab(pestana === "reportes"), background: pestana === "reportes" ? "#f5f5f5" : VINO, color: pestana === "reportes" ? VINO : "#fff", padding: ".15rem 1.2rem", whiteSpace: "nowrap" }}
+                className={"btn-sys " + (pestana === "reportes" ? "btn-activo" : "btn-pdf")}
+                style={BOTON_ACCION}
                 onClick={() => setPestana("reportes")}
               >
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" /></svg>
                 Reportes de operador
               </button>
             </div>
