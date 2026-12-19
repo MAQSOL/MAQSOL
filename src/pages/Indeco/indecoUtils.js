@@ -2,6 +2,7 @@
 import QRCode from "qrcode";
 import logoIndeco from "../../assets/indeco-logo.png";
 import { urlBase, nuevoToken } from "../../utils/qrEquipo";
+import { imprimirEnLaPagina } from "../../utils/pdfFormato";
 
 export const MAX_FOTOS = 6;
 export const urlPieza = (token) => `${urlBase()}/i/${token}`;
@@ -89,10 +90,7 @@ export function imprimirFichas(articulos) {
     alert("No se pudieron preparar las fichas. Recarga la página (Ctrl + R) e intenta de nuevo.\n\n" + (e?.message || e));
     return;
   }
-  const v = window.open("", "_blank");
-  if (!v) { alert("El navegador bloqueó la ventana. Permite ventanas emergentes para imprimir."); return; }
-  v.document.open();
-  v.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Fichas INDECO</title><style>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Fichas INDECO</title><style>
     @page { size: letter landscape; margin: 10mm; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, "Segoe UI", Arial, sans-serif; color: #111; }
@@ -136,6 +134,11 @@ export function imprimirFichas(articulos) {
       }
       window.onload = () => { ajustar(); setTimeout(() => window.print(), 300); };
     </script>
-  </body></html>`);
+  </body></html>`;
+  const v = window.open("", "_blank");
+  // Chrome bloqueó la pestaña nueva (ventanas emergentes): se imprimen aquí mismo
+  if (!v) { imprimirEnLaPagina(html); return; }
+  v.document.open();
+  v.document.write(html);
   v.document.close();
 }

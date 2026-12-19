@@ -148,13 +148,48 @@ export function abrirHtmlImprimible(html) {
   const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
   const w = window.open(url, "_blank");
   if (!w) {
+    // Chrome bloqueó la pestaña nueva (ventanas emergentes): se imprime aquí mismo, sin pedir permisos
     URL.revokeObjectURL(url);
-    alert("El navegador bloqueó la ventana. Permite ventanas emergentes para este sitio.");
+    imprimirEnLaPagina(html);
     return null;
   }
   // se libera después; la pestaña ya cargó su copia
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   return w;
+}
+
+/**
+ * Plan B cuando el navegador bloquea las ventanas emergentes: carga el HTML en un
+ * marco invisible de esta misma página y abre ahí la ventana de imprimir. El propio
+ * HTML ya trae su window.print(); si no lo trae, se lanza al terminar de cargar.
+ * Mientras se imprime, la página toma el <title> del documento para que Chrome lo
+ * proponga como nombre del PDF.
+ */
+export function imprimirEnLaPagina(html) {
+  const tituloAntes = document.title;
+  const tituloDoc = (html.match(/<title>([^<]*)<\/title>/i) || [])[1];
+  const marco = document.createElement("iframe");
+  marco.setAttribute("aria-hidden", "true");
+  marco.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
+  let listo = false;
+  const terminar = () => {
+    if (listo) return;
+    listo = true;
+    document.title = tituloAntes;
+    setTimeout(() => marco.remove(), 1000);
+  };
+  marco.onload = () => {
+    const v = marco.contentWindow;
+    if (!v) return;
+    if (tituloDoc) document.title = tituloDoc.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+    v.addEventListener("afterprint", terminar);
+    // si el HTML no se imprime solo, se lanza aquí
+    if (!/window\.print\(/.test(html)) setTimeout(() => v.print(), 300);
+    // por si el navegador no avisa "afterprint"
+    setTimeout(terminar, 5 * 60 * 1000);
+  };
+  marco.srcdoc = html;
+  document.body.appendChild(marco);
 }
 
 // ---------------------------------------------------------------- mismo diseño en jsPDF
