@@ -21,7 +21,7 @@ const DOM_BG    = [238, 242, 247];
 const DOM_TX    = [74, 111, 165];
 const TEXTO     = [68, 68, 68];
 
-export function descargarAsistenciaPDF({ titulo = "Lista de Asistencia", subtitulo = "", mes = "", semana = "", tarjetas = [], nombreArchivo = "ASISTENCIAS", descargar = true }) {
+export function descargarAsistenciaPDF({ titulo = "Lista de Asistencia", subtitulo = "", mes = "", semana = "", tarjetas = [], nombreArchivo = "ASISTENCIAS", descargar = true, etiqueta = "ASISTENCIAS SEMANA:" }) {
   const doc = new jsPDF({ unit: "mm", format: "letter" });
   const W = 216, M = 12, ancho = W - M * 2;
   const LIMITE = 252, PIE_Y = 263;
@@ -70,7 +70,7 @@ export function descargarAsistenciaPDF({ titulo = "Lista de Asistencia", subtitu
   const dibujarTarjeta = (t, x, y0) => {
     let yy = y0;
     // Encabezado vino
-    const enc = [mes, "ASISTENCIAS SEMANA:", String(semana), "ASISTENCIA"];
+    const enc = [mes, etiqueta, String(semana), "ASISTENCIA"];
     let xx = x;
     enc.forEach((txt, i) => {
       doc.setFillColor(...VINO);

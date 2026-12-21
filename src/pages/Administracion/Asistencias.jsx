@@ -14,7 +14,7 @@ import { DIAS, DIA_DESCANSO, lunesDeLaSemana, numeroDeSemana, formatoCorto, minu
 import HistorialAsistencias from "./HistorialAsistencias";
 import DetalleQR, { CeldaQR, AvisoPendientesQR, EtiquetaUsuarioQR } from "./AsistenciaQR";
 import CampoOperador from "../../components/CampoOperador";
-import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion, pareceOperador } from "../../utils/operadoresQR";
+import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion, pareceOperador, tipoDe } from "../../utils/operadoresQR";
 import { useAuth } from "../../contexts/AuthContext";
 import { IconoLapiz } from "../../components/Icons";
 import { useListaCompartida } from "../../hooks/useSharedTable";
@@ -22,6 +22,7 @@ import EnviarCorreoModal from "../../components/EnviarCorreoModal";
 import { descargarAsistenciaPDF } from "../../utils/asistenciaPDF";
 import ReportesOperador from "./ReportesOperador";
 import ListaColaboradores from "./ListaColaboradores";
+import AsistenciaQuincenal from "./AsistenciaQuincenal";
 
 const VINO = "var(--acento)";
 const VERDE = "#2e7d32";
@@ -109,11 +110,15 @@ function Asistencias() {
   // ==========================
 
   const [colaboradores, guardarColaboradores] = useListaCompartida("colaboradores");
+  // la lista semanal es del personal operativo; los de oficina van en la pestaña Quincenal
+  const semanales = colaboradores.filter((c) => tipoDe(c) === "operativo");
+  const deOficina = colaboradores.filter((c) => tipoDe(c) === "oficina");
   const [nuevoNombre, setNuevoNombre] = useState("");
   const [nuevoPuesto, setNuevoPuesto] = useState("");
   const [nuevoOperador, setNuevoOperador] = useState({ esOperador: null, usuarioQR: "" });
   // el alta va en una ventana que se abre con el botón "Agregar colaborador" (junto a Reportes de operador)
   const [altaAbierta, setAltaAbierta] = useState(false);
+  const [nuevoTipo, setNuevoTipo] = useState("operativo"); // operativo = semanal, oficina = quincenal
   const [listaAbierta, setListaAbierta] = useState(false);
   const cerrarAlta = () => {
     setAltaAbierta(false);
@@ -144,7 +149,8 @@ function Asistencias() {
         puesto: nuevoPuesto.trim(),
         baja: false,
         esOperador: nuevoOperador.esOperador,
-        usuarioQR
+        usuarioQR,
+        tipo: nuevoTipo
       }
     ]);
     if (nuevoOperador.esOperador) alert(`Listo. ${nuevoNombre.trim()} entra al QR del equipo con:\n\nUsuario: ${usuarioQR}\nNIP: ${NIP_GENERAL_QR}`);
@@ -403,7 +409,7 @@ function Asistencias() {
     return { asistencias, faltas, extras };
   };
 
-  const totalExtrasSemana = colaboradores.reduce(
+  const totalExtrasSemana = semanales.reduce(
     (acc, c) => acc + resumenColaborador(c.id).extras,
     0
   );
@@ -472,7 +478,7 @@ function Asistencias() {
     ];
     const filas = [];
 
-    colaboradores.forEach((c) => {
+    semanales.forEach((c) => {
       DIAS.forEach((nombreDia, i) => {
         const dia = obtenerDia(c.id, i);
         const estadoTexto =
@@ -513,7 +519,7 @@ function Asistencias() {
 
   const asistenciaPDFBase64 = () => {
     const { mes, semana, nombreArchivo } = infoSemanaPDF();
-    const tarjetas = colaboradores.map((c) => ({
+    const tarjetas = semanales.map((c) => ({
       nombre: c.nombre,
       puesto: c.puesto,
       dias: DIAS_PDF.map((nombreDia, i) => ({
@@ -542,7 +548,7 @@ function Asistencias() {
     const nombreArchivo = `A-SEMANA${semana}-${mesAnio}`;
 
     const tarjetas = [];
-    colaboradores.forEach((c) => {
+    semanales.forEach((c) => {
       const filasDias = DIAS_PDF.map((nombreDia, i) => {
         const esDomingo = i === DIA_DESCANSO;
         const dia = obtenerDia(c.id, i);
@@ -773,7 +779,7 @@ function Asistencias() {
             <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             {/* en la esquina: dar de alta un colaborador y los Reportes de Operación que llenan los operadores desde el QR */}
             <div style={{ marginLeft: "auto", display: "flex", gap: "10px", flexWrap: "wrap" }}>
-              <button className="btn-sys btn-excel" style={BOTON_ACCION} onClick={() => setAltaAbierta(true)}>
+              <button className="btn-sys btn-excel" style={BOTON_ACCION} onClick={() => { setNuevoTipo(pestana === "quincenal" ? "oficina" : "operativo"); setAltaAbierta(true); }}>
                 <IconoMas />Agregar colaborador
               </button>
               <button className="btn-sys" style={BOTON_ACCION} onClick={() => setListaAbierta(true)}>
@@ -796,23 +802,7 @@ function Asistencias() {
           </div>
 
           {pestana === "quincenal" && (
-            <div className="panel">
-              <div
-                style={{
-                  padding: "70px 20px",
-                  textAlign: "center",
-                  border: "2px dashed #e0e0e0",
-                  borderRadius: 0,
-                  background: "#fafafa"
-                }}
-              >
-                <div style={{ fontSize: "40px", marginBottom: "12px" }}>🗓️</div>
-                <h3 style={{ color: "#777", marginBottom: "8px" }}>Próximamente...</h3>
-                <p style={{ color: "#999" }}>
-                  El control quincenal estará disponible más adelante.
-                </p>
-              </div>
-            </div>
+            <AsistenciaQuincenal colaboradores={deOficina} registros={registros} setRegistros={setRegistros} />
           )}
 
           {pestana === "externo" && <AsistenciaExterna />}
@@ -1012,7 +1002,7 @@ function Asistencias() {
                 </p>
 
                 {(() => {
-                  const conQR = colaboradores.flatMap((c) => DIAS.map((_, i) => ({ id: c.id, nombre: c.nombre, i, r: qrDe(c.id, i) })));
+                  const conQR = semanales.flatMap((c) => DIAS.map((_, i) => ({ id: c.id, nombre: c.nombre, i, r: qrDe(c.id, i) })));
                   // "Confirmar todos" no toca lo que pidió corrección: eso lo ajusta un administrador uno por uno
                   const pendientes = conQR.filter((x) => pendienteQR(x.r) && !pideCorreccion(x.r));
                   const solicitudes = conQR.filter((x) => pideCorreccion(x.r)).map((x) => ({ nombre: x.nombre, dia: DIAS[x.i].toLowerCase() }));
@@ -1029,7 +1019,7 @@ function Asistencias() {
                   );
                 })()}
 
-                {colaboradores.length === 0 ? (
+                {semanales.length === 0 ? (
                   <div
                     style={{
                       textAlign: "center",
@@ -1039,7 +1029,7 @@ function Asistencias() {
                       borderRadius: 0
                     }}
                   >
-                    Aún no hay colaboradores. Agrega el primero arriba.
+                    Aún no hay personal operativo. Agrégalo con "Agregar colaborador" (los de oficina salen en Quincenal).
                   </div>
                 ) : (
                   <div
@@ -1098,7 +1088,7 @@ function Asistencias() {
                       </thead>
 
                       <tbody>
-                        {colaboradores.map((c, fila) => {
+                        {semanales.map((c, fila) => {
                           const r = resumenColaborador(c.id);
 
                           return (
@@ -1422,7 +1412,15 @@ function Asistencias() {
         </div>
       )}
 
-      {listaAbierta && <ListaColaboradores colaboradores={colaboradores} onCerrar={() => setListaAbierta(false)} />}
+      {listaAbierta && (
+        <ListaColaboradores
+          colaboradores={colaboradores}
+          guardarColaboradores={guardarColaboradores}
+          conNipPropio={conNipPropio}
+          onNipCambiado={(id, tiene) => setConNipPropio((l) => (tiene ? [...new Set([...l, id])] : l.filter((x) => x !== id)))}
+          onCerrar={() => setListaAbierta(false)}
+        />
+      )}
 
       {altaAbierta && (
         <div
@@ -1509,6 +1507,14 @@ function Asistencias() {
                     onElegir={setNuevoPuesto}
                   />
 
+                  <div style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "center", flexWrap: "wrap", margin: "4px 0 12px" }}>
+                    <b style={{ fontSize: "13.5px" }}>Tipo de empleado:</b>
+                    {[["operativo", "Operativo · semanal"], ["oficina", "Oficina · quincenal"]].map(([v, txt]) => (
+                      <button key={v} type="button" className={"btn-sys" + (nuevoTipo === v ? " btn-activo" : "")} style={{ padding: "6px 12px", fontSize: "13px" }} onClick={() => setNuevoTipo(v)}>
+                        {nuevoTipo === v ? "✓ " : ""}{txt}
+                      </button>
+                    ))}
+                  </div>
                   <CampoOperador
                     esOperador={nuevoOperador.esOperador}
                     usuario={nuevoOperador.usuarioQR}

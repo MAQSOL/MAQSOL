@@ -31,7 +31,6 @@ import OrdenesCompra from "./pages/Administracion/OrdenesCompra";
 import ChatFlotante from "./components/ChatFlotante";
 import Recordatorios from "./components/Recordatorios";
 import CargasDiesel from "./pages/Administracion/CargasDiesel";
-import PersonalNuevo from "./pages/Administracion/PersonalNuevo";
 import Archivos from "./pages/Administracion/Archivos";
 import Tareas from "./pages/Operaciones/Tareas";
 import IndecoPortal from "./pages/Indeco/IndecoPortal";
@@ -78,7 +77,8 @@ function App() {
         <Route path="/ordenes" element={<ProtectedRoute><OrdenesCompra /></ProtectedRoute>} />
         <Route path="/diesel" element={<ProtectedRoute><CargasDiesel /></ProtectedRoute>} />
         <Route path="/magna" element={<Navigate to="/diesel" replace />} />
-        <Route path="/personal" element={<ProtectedRoute><PersonalNuevo /></ProtectedRoute>} />
+        {/* Documentos de Personal ahora vive en Asistencias → Colaboradores */}
+        <Route path="/personal" element={<Navigate to="/asistencias" replace />} />
         <Route path="/archivos" element={<ProtectedRoute><Archivos /></ProtectedRoute>} />
         <Route path="/tareas" element={<ProtectedRoute><Tareas /></ProtectedRoute>} />
         <Route path="/indeco" element={<ProtectedRoute><IndecoPortal /></ProtectedRoute>} />

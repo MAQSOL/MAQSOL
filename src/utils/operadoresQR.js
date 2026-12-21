@@ -32,3 +32,6 @@ export const puedeEntrarQR = (c) => c.esOperador === true && !!(c.usuarioQR || "
 
 // ¿el puesto es de operador? ("Operador", "Op. de maquinaria", "Operador de maquinaria"…)
 export const pareceOperador = (puesto) => /operador|^\s*op\b|maquinaria/i.test(puesto || "");
+
+// Tipo de empleado: "oficina" se pasa lista por quincena; "operativo" (o sin tipo, como los de antes), por semana
+export const tipoDe = (c) => (c && c.tipo === "oficina" ? "oficina" : "operativo");

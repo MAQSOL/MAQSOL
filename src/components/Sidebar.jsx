@@ -2,11 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import logo from "../assets/logo.png";
 import RailNav from "./RailNav";
-import { useAuth } from "../contexts/AuthContext";
 
 function Sidebar() {
   const [abierto, setAbierto] = useState(false);
-  const { isAdmin } = useAuth();
 
   const cerrar = () => setAbierto(false);
 
@@ -90,8 +88,7 @@ function Sidebar() {
               { label: "Gestión de Clientes", href: "/clientes" },
               { label: "Archivos y Documentos", href: "/archivos" },
               { label: "Lista de Precios", href: "/precios" },
-              { label: "Órdenes de Compra", href: "/ordenes" },
-              ...(isAdmin ? [{ label: "Documentos de Personal", href: "/personal" }] : [])
+              { label: "Órdenes de Compra", href: "/ordenes" }
             ]}
           />
         </div>
