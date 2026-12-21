@@ -105,6 +105,12 @@ const primerNombre = (n) => String(n || "").trim().split(/\s+/)[0] || "";
 export function textoAviso(tipo, op) {
   const nombre = primerNombre(op.nombre);
   const hoy = `${op.equipo}${op.obra ? " · " + op.obra : ""}`;
+  // sin máquina asignada, o entró sin horómetro: es personal operativo (foto de donde está, sin reporte)
+  const personal = !op.equipoId || (op.entrada && !op.horoEntrada);
+  if (personal) {
+    if (tipo === "entrada") return op.entrada ? "" : `Buenos días ${nombre} 👋 ¿Ya estás en tu trabajo?\n\nPara registrar tu *entrada* escríbeme *hola* o mándame una *foto* de donde estás.`;
+    return op.entrada && !op.salida ? `Hola ${nombre}, ¿ya terminaste tu jornada? 🏁\n\nPara registrar tu *salida* mándame una *foto* de donde estás.` : "";
+  }
   if (tipo === "entrada") {
     if (op.entrada) return "";
     return `Buenos días ${nombre} 👋 ¿Ya estás en obra?\nHoy: ${hoy}\n\nPara registrar tu *entrada* mándame la *foto del horómetro* con el número escrito en el mensaje de la foto. Se registra la hora en que la mandes.`;
@@ -122,7 +128,7 @@ export async function avisarTelegram(tipo, d) {
   for (const c of chats) {
     try {
       const op = await d.db.operador(c.tel);
-      if (!op?.ok || !op.equipoId || op.confirmado) { cuenta.sinPendiente++; continue; }
+      if (!op?.ok || op.confirmado) { cuenta.sinPendiente++; continue; }
       if (c.avisos[tipo] === op.fechaISO) { cuenta.yaAvisados++; continue; }
       const texto = textoAviso(tipo, op);
       if (!texto) { cuenta.sinPendiente++; continue; }
@@ -150,6 +156,7 @@ export function textoJefes(ev) {
     const r = ev.reporte || {};
     return `📄 *Reporte ${r.folio || ""}* · ${op.nombre || ""}\n${maquina}\n${r.fecha || ""} · ${r.horasTrabajadas || "0"} h trabajadas`;
   }
+  if (ev.personal) return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🧰 Personal operativo (sin máquina)${op.obra ? "\n📍 " + op.obra : ""}`;
   return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina}\n⏱ Horómetro: ${ev.horometro || "—"}`;
 }
 

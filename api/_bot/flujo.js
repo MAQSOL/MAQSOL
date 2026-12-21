@@ -1,4 +1,6 @@
 // Plática del bot con el operador (WhatsApp o Telegram): entrada, salida y reporte de operación.
+// Antes de su entrada le pregunta cómo viene hoy: "Operador maquinaria" (foto del horómetro + número y reporte)
+// o "Personal operativo" (técnicos, ayudantes…: solo una foto de donde está, sin máquina ni reporte).
 // No habla directo con WhatsApp/Telegram ni con la base de datos: todo llega en `d`, así se prueba con
 // mensajes simulados (scripts de prueba) y en producción lo conectan api/whatsapp.js y api/telegram.js.
 //
@@ -13,7 +15,8 @@
 
 export const B = {
   NORMAL: "todo_normal", OTRA_COMIDA: "otra_comida", INCIDENCIA: "incidencia",
-  SIN_INCIDENCIA: "sin_incidencia", COMIDA_OK: "comida_ok", CORREGIR: "corregir", VER: "ver_reporte"
+  SIN_INCIDENCIA: "sin_incidencia", COMIDA_OK: "comida_ok", CORREGIR: "corregir", VER: "ver_reporte",
+  MODO_MAQ: "modo_maquina", MODO_PER: "modo_personal"
 };
 
 const sinAcentos = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -70,11 +73,21 @@ export async function procesar(msg, d) {
   // el estado de la plática es solo del día de hoy
   let est = (await d.db.estado(tel)) || {};
   if (est.fecha !== op.fechaISO) est = { fecha: op.fechaISO };
+  // si ya marcó entrada (por ejemplo con el QR) y no se le preguntó, se deduce: con horómetro = maquinaria
+  if (!est.modo && op.entrada) est.modo = op.horoEntrada ? "maquina" : "personal";
+  // empezar de nuevo la plática sin olvidar cómo viene hoy
+  const reiniciar = (extra = {}) => { est = { fecha: op.fechaISO, modo: est.modo, ...extra }; };
   const guardar = () => d.db.guardarEstado(tel, est);
   const nombre = primerNombre(op.nombre);
   const texto = String(msg.texto || "").trim();
   const t = sinAcentos(texto);
   const boton = msg.boton || "";
+
+  const preguntarModo = (encabezado = "") => {
+    est.paso = "modo";
+    return botones(`${encabezado}¿Cómo vienes hoy?`,
+      [{ id: B.MODO_MAQ, title: "Operador maquinaria" }, { id: B.MODO_PER, title: "Personal operativo" }]);
+  };
 
   const preguntaGeneral = (encabezado = "") => {
     est.paso = "pregunta"; est.datos = {};
@@ -107,7 +120,7 @@ export async function procesar(msg, d) {
       fueraServicio: false, diesel: false, servicioMecanico: false, archivos: {}
     });
     if (!r?.ok) return decir(textoError(r?.error));
-    est = { fecha: op.fechaISO, paso: "listo" };
+    reiniciar({ paso: "listo" });
     op = { ...op, reporte: r.reporte };
     return mandarPdf(r.reporte, true, true);
   }
@@ -120,20 +133,47 @@ export async function procesar(msg, d) {
     }
     const fotoId = msg.imagenId || est.fotoId || "";
     const r = await d.db.marcar(op.id, tipo, horo);
-    if (!r?.ok) { est = { fecha: op.fechaISO }; return decir(textoError(r?.error)); }
+    if (!r?.ok) { reiniciar(); return decir(textoError(r?.error)); }
     op = await d.db.operador(tel);
     await avisarJefes({ tipo, hora: r.hora, horometro: horo, fotoId });
     if (tipo === "entrada") {
-      est = { fecha: op.fechaISO };
+      reiniciar();
       return decir(`✓ Entrada marcada a las *${hora12(r.hora)}*\n${op.equipo}${op.obra ? " · " + op.obra : ""}\nHorómetro: ${horo}\n\nAl terminar tu jornada mándame la *foto del horómetro* con el número escrito en el mensaje.`);
     }
     return preguntaGeneral(`✓ Salida marcada a las *${hora12(r.hora)}* · horómetro ${horo}\n\nAhora tu reporte:\n`);
   }
 
+  // operador de maquinaria: guarda la foto del horómetro y marca si ya trae el número
+  async function fotoMaquina(tipo, imagenId, caption) {
+    if (!op.equipoId) { est.modo = ""; return decir(`${textoError("sin_maquina")}\n\nSi hoy vienes como *personal operativo*, escríbeme *hola* y elige esa opción.`); }
+    est.fotoId = imagenId;
+    const foto = await d.media(imagenId);
+    const g = foto ? await d.db.guardarFoto(op.id, tipo === "entrada" ? "fotoHoroInicial" : "fotoHoroFinal", foto) : { ok: false };
+    const avisoFoto = g?.ok ? "" : "(No pude guardar la foto, pero sigo con tu registro.)\n";
+    const horo = leerNumero(caption);
+    if (horo) return await marcar(tipo, horo);
+    est.paso = tipo + "_num";
+    return decir(`${avisoFoto}📸 Recibí la foto. ¿Qué número marca el horómetro?`);
+  }
+
+  // personal operativo: con la foto de donde está se marca su entrada o salida (sin máquina ni reporte)
+  async function fotoPersonal(tipo, imagenId) {
+    const foto = await d.media(imagenId);
+    if (foto) await d.db.guardarFoto(op.id, tipo === "entrada" ? "fotoLugarInicial" : "fotoLugarFinal", foto);
+    const r = await d.db.marcarPersonal(op.id, tipo);
+    reiniciar();
+    if (!r?.ok) return decir(textoError(r?.error));
+    op = await d.db.operador(tel);
+    await avisarJefes({ tipo, hora: r.hora, fotoId: imagenId, personal: true });
+    if (tipo === "entrada") return decir(`✓ Entrada marcada a las *${hora12(r.hora)}*\n\nAl terminar tu jornada mándame otra *foto* de donde estás para marcar tu *salida*.`);
+    return decir(`✓ Salida marcada a las *${hora12(r.hora)}*\n\n¡Gracias ${nombre}, buen trabajo! 👷`);
+  }
+
   try {
     // ---- comandos que sirven en cualquier momento ----
     if (t === "cancelar" || t === "reiniciar") {
-      est = { fecha: op.fechaISO };
+      reiniciar();
+      if (!op.entrada) est.modo = ""; // todavía no marca: puede volver a elegir cómo viene
       return decir("Listo, empezamos de nuevo. Escríbeme *hola* para ver cómo va tu día.");
     }
     if (boton === B.VER || /^(ver|mi)?\s*(reporte|pdf)$/.test(t)) {
@@ -147,19 +187,29 @@ export async function procesar(msg, d) {
       if (op.confirmado) return decir("Tu día de hoy ya lo confirmó la oficina ✓");
       const tipo = !op.entrada ? "entrada" : !op.salida ? "salida" : null;
       if (!tipo) return decir("Ya marcaste tu entrada y tu salida de hoy ✓");
-      if (!op.equipoId) return decir(textoError("sin_maquina"));
-      const foto = await d.media(msg.imagenId);
-      const g = foto ? await d.db.guardarFoto(op.id, tipo === "entrada" ? "fotoHoroInicial" : "fotoHoroFinal", foto) : { ok: false };
-      const avisoFoto = g?.ok ? "" : "(No pude guardar la foto, pero sigo con tu registro.)\n";
-      const horo = leerNumero(msg.caption);
-      if (horo) return await marcar(tipo, horo);
-      est.paso = tipo + "_num";
-      est.fotoId = msg.imagenId;
-      return decir(`${avisoFoto}📸 Recibí la foto. ¿Qué número marca el horómetro?`);
+      if (!est.modo) {
+        // primero que diga cómo viene; la foto queda guardada para usarla en cuanto conteste
+        est.fotoPend = { id: msg.imagenId, caption: msg.caption || "" };
+        return preguntarModo("📸 Recibí tu foto. Antes dime:\n");
+      }
+      if (est.modo === "personal") return await fotoPersonal(tipo, msg.imagenId);
+      return await fotoMaquina(tipo, msg.imagenId, msg.caption);
     }
 
     // ---- según el paso en que va ----
     switch (est.paso) {
+      case "modo": {
+        const modo = boton === B.MODO_MAQ || /maquin|^operador\b|^1$/.test(t) ? "maquina"
+          : boton === B.MODO_PER || /personal|operativo|tecnic|ayudant|^2$/.test(t) ? "personal" : null;
+        if (!modo) return preguntarModo("Toca uno de los botones 👇\n");
+        const pend = est.fotoPend;
+        est.modo = modo; est.paso = ""; delete est.fotoPend;
+        const tipo = !op.entrada ? "entrada" : "salida";
+        if (pend) return modo === "personal" ? await fotoPersonal(tipo, pend.id) : await fotoMaquina(tipo, pend.id, pend.caption);
+        if (modo === "maquina" && !op.equipoId) { est.modo = ""; return decir(`${textoError("sin_maquina")}\n\nSi hoy vienes como *personal operativo*, escríbeme *hola* y elige esa opción.`); }
+        if (modo === "personal") return decir(`Listo ✓ Para marcar tu *${tipo}* mándame una *foto* de donde estás trabajando.`);
+        return decir(`Listo ✓ Hoy: ${op.equipo}${op.obra ? " · " + op.obra : ""}\n\nPara marcar tu *${tipo}* mándame la *foto del horómetro* con el número escrito en el mensaje de la foto.`);
+      }
       case "entrada_num":
       case "salida_num": {
         const horo = leerNumero(texto);
@@ -221,7 +271,13 @@ export async function procesar(msg, d) {
     if (op.confirmado) return op.reporte
       ? botones(`Hola ${nombre}. Tu día de hoy ya lo confirmó la oficina ✓`, [{ id: B.VER, title: "Ver mi reporte" }])
       : decir(`Hola ${nombre}. Tu día de hoy ya lo confirmó la oficina ✓`);
-    if (!op.equipoId) return decir(`Hola ${nombre} 👋\n${textoError("sin_maquina")}`);
+    if (!op.entrada && !est.modo) return preguntarModo(`Hola ${nombre} 👋\n`);
+    if (est.modo === "personal") {
+      if (!op.entrada) return decir(`Hola ${nombre} 👋\nPara marcar tu *entrada* mándame una *foto* de donde estás trabajando.\n\n(¿Te equivocaste de opción? Escribe *cancelar*.)`);
+      if (!op.salida) return decir(`Hola ${nombre}. Ya marcaste tu entrada a las ${hora12(op.entrada)} ✓\n\nAl terminar tu jornada mándame una *foto* de donde estás para marcar tu *salida*.`);
+      return decir(`Hola ${nombre}. Ya marcaste tu entrada y tu salida de hoy ✓`);
+    }
+    if (!op.equipoId) return decir(`Hola ${nombre} 👋\n${textoError("sin_maquina")}\n\nSi hoy vienes como *personal operativo*, escribe *cancelar* y elige esa opción.`);
     if (!op.entrada) return decir(`Hola ${nombre} 👋\nHoy: ${op.equipo}${op.obra ? " · " + op.obra : ""}\n\nPara marcar tu *entrada* mándame la *foto del horómetro* con el número escrito en el mensaje de la foto.`);
     if (!op.salida) return decir(`Hola ${nombre}. Ya marcaste tu entrada a las ${hora12(op.entrada)} ✓\n\nAl terminar tu jornada mándame la *foto del horómetro* con el número para marcar tu *salida*.`);
     if (!op.reporte) return preguntaGeneral("Te falta tu reporte de hoy:\n");

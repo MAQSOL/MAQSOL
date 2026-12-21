@@ -106,6 +106,7 @@ export function crearDb() {
     async estado(tel) { const { _vistos, ...resto } = await leerFila(tel); void _vistos; return resto; },
     guardarEstado: (tel, est) => escribir(tel, { ...est, _vistos: vistos }),
     marcar: (colab, tipo, horo) => rpc("bot_marcar", { p_colaborador: colab, p_tipo: tipo, p_horometro: horo }),
+    marcarPersonal: (colab, tipo) => rpc("bot_marcar_personal", { p_colaborador: colab, p_tipo: tipo }),
     guardarFoto: (colab, tipo, contenido) => rpc("bot_guardar_foto", { p_colaborador: colab, p_tipo: tipo, p_contenido: contenido }),
     guardarReporte: (colab, reporte) => rpc("bot_guardar_reporte", { p_colaborador: colab, p_reporte: reporte }),
     async archivos(colab, fechaISO) {
