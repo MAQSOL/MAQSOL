@@ -144,6 +144,7 @@ export async function procesar(msg, d) {
 
   async function terminarReporte() {
     const x = est.datos || {};
+    const nuevo = !op.reporte; // si es una corrección no se repite la despedida
     const comidaInicio = x.comida ? x.comida.inicio : "13:00";
     const comidaFin = x.comida ? x.comida.fin : "14:00";
     const r = await d.db.guardarReporte(op.id, {
@@ -154,7 +155,6 @@ export async function procesar(msg, d) {
       fueraServicio: false, diesel: false, servicioMecanico: false, archivos: {}
     });
     if (!r?.ok) return decir(textoError(r?.error));
-    const nuevo = !op.reporte; // si es una corrección no se repite la despedida
     reiniciar({ paso: "listo" });
     op = { ...op, reporte: r.reporte };
     const enviado = await mandarPdf(r.reporte, true, true);
