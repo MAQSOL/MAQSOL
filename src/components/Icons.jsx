@@ -188,3 +188,17 @@ export function IconoManipulador({ size = 22, style, ...props }) {
     </svg>
   );
 }
+
+// Hoja con renglones y pluma firmando (hoja de asistencia para firmar).
+export function IconoHojaFirma({ size = 20, style, ...props }) {
+  return (
+    <svg className="icono-color" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.2em", ...style }} {...props}>
+      <path d="M5 2.8h9.5L19 7.3v13.9H5z" fill="#fff" stroke="#111" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M14.5 2.8v4.5H19" fill="#e9e9e9" stroke="#111" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M7.8 9.5h6.4M7.8 12.5h8.4" stroke="#9a9a9a" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M7.6 18.2c1-1.6 1.9-1.6 2.3-.4.4 1.1 1.2 1.1 2-.2" fill="none" stroke="#1d4f91" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M13.4 18.6l7.2-7.2 2 2-7.2 7.2-2.6.6z" fill="#C62828" stroke="#111" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M19.2 12.8l2 2" stroke="#111" strokeWidth="1.3" />
+    </svg>
+  );
+}

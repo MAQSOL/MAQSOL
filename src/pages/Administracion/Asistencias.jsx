@@ -16,7 +16,8 @@ import DetalleQR, { CeldaQR, AvisoPendientesQR, EtiquetaUsuarioQR } from "./Asis
 import CampoOperador from "../../components/CampoOperador";
 import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion, pareceOperador, tipoDe } from "../../utils/operadoresQR";
 import { useAuth } from "../../contexts/AuthContext";
-import { IconoLapiz } from "../../components/Icons";
+import { tokenFresco } from "../../utils/sesion";
+import { IconoLapiz, IconoHojaFirma } from "../../components/Icons";
 import { useListaCompartida } from "../../hooks/useSharedTable";
 import EnviarCorreoModal from "../../components/EnviarCorreoModal";
 import { descargarAsistenciaPDF } from "../../utils/asistenciaPDF";
@@ -352,8 +353,8 @@ function Asistencias() {
         const prev = sem[id]?.[i];
         if (!prev) return;
         const ajustado = (prev.entrada || "") !== (r.entrada || "") || (prev.salida || "") !== (r.salida || "");
-        const { solicitudCorreccion, incorrecto, incorrectoEn, ...resto } = prev;
-        void incorrecto; void incorrectoEn;
+        const { solicitudCorreccion, incorrecto, incorrectoEn, incorrectoMotivo, ...resto } = prev;
+        void incorrecto; void incorrectoEn; void incorrectoMotivo;
         sem[id][i] = { ...resto, entrada: r.entrada || "", salida: r.salida || "", confirmado: true, confirmadoEn: cuando, ...(ajustado ? { editadoEnOficina: true } : {}),
           ...(solicitudCorreccion ? { solicitudAtendida: { ...solicitudCorreccion, atendidaEn: cuando } } : {}) };
       });
@@ -362,13 +363,29 @@ function Asistencias() {
   };
 
   // la oficina revisó lo que marcó y está mal: no pasa a la asistencia (se puede abrir y confirmar después)
-  const incorrectoQR = (c, i) => {
-    if (!window.confirm(`¿Marcar como INCORRECTO lo que ${c.nombre} marcó el ${DIAS[i].toLowerCase()}?\n\nNo pasa a la asistencia. Después puedes abrirlo para ajustar la hora y confirmarlo.`)) return;
+  // lo marca como incorrecto y el bot le avisa al trabajador por Telegram (con el motivo, si se escribe)
+  const incorrectoQR = async (c, i) => {
+    const razon = window.prompt(`Marcar como INCORRECTO lo que ${c.nombre} marcó el ${DIAS[i].toLowerCase()}.\n\nNo pasa a la asistencia y el bot le avisa por Telegram.\nEscribe el motivo para el trabajador (opcional):`, "");
+    if (razon === null) return; // canceló
+    const r = qrDe(c.id, i) || {};
     const cuando = new Date().toISOString();
     escribirQR((sem) => {
-      if (sem[c.id]?.[i]) sem[c.id][i] = { ...sem[c.id][i], incorrecto: true, incorrectoEn: cuando };
+      if (sem[c.id]?.[i]) sem[c.id][i] = { ...sem[c.id][i], incorrecto: true, incorrectoEn: cuando, ...(razon.trim() ? { incorrectoMotivo: razon.trim() } : {}) };
       return sem;
     });
+    try {
+      const token = await tokenFresco();
+      const resp = await fetch("/api/avisar-operador", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ tipo: "incorrecto", colaborador: c.id, dia: `${DIAS[i]} ${formatoCorto(fechasSemana[i])}`, entrada: r.entrada || "", salida: r.salida || "", razon: razon.trim() }),
+      });
+      const j = await resp.json().catch(() => ({}));
+      if (!resp.ok) alert("Quedó marcado como incorrecto, pero no se pudo avisar por Telegram: " + (j.error || "intenta más tarde."));
+      else if (!j.enviados) alert(`Quedó marcado como incorrecto. ${c.nombre} no tiene el bot de Telegram abierto, así que no se le pudo avisar.`);
+    } catch {
+      alert("Quedó marcado como incorrecto, pero no se pudo avisar por Telegram (sin conexión).");
+    }
   };
 
   const borrarQR = (c, i) => {
@@ -998,7 +1015,7 @@ function Asistencias() {
                       fontFamily: "'Montserrat',sans-serif"
                     }}
                   >
-                    ✍ Hoja para firmar
+                    <IconoHojaFirma size={19} style={{ marginRight: 7 }} />Hoja de asistencia para firma
                   </button>
 
                   <button
@@ -1289,6 +1306,7 @@ function Asistencias() {
                                       onAbrir={() => setDetalleQR({ c, i })}
                                       onConfirmar={() => confirmarQR([{ id: c.id, i, r: qr }])}
                                       onIncorrecto={() => incorrectoQR(c, i)}
+                                      onBorrar={() => borrarQR(c, i)}
                                     />
 
                                     {extras > 0 && (

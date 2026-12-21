@@ -26,8 +26,8 @@ export function EtiquetaUsuarioQR({ c, nipPropio, nipGeneral, onClick }) {
     <button onClick={onClick} title={tiene ? "Usuario y NIP para el QR del equipo (clic para cambiar el usuario)" : "Darle usuario para marcar asistencia con el QR del equipo"}
       style={{ marginTop: 6, background: tiene ? "#e8f5e9" : "#f1f1f1", border: "1px solid " + (tiene ? "#9fd3ad" : "#e0e0e0"), color: tiene ? VERDE : "#555", fontSize: 12, fontWeight: 700, cursor: "pointer", borderRadius: 0, padding: "4px 10px" }}>
       {tiene
-        ? <>Usuario: {c.usuarioQR.trim().toLowerCase()}<span style={{ color: "#9fd3ad", margin: "0 7px" }}>|</span>NIP: {nipPropio ? "propio" : nipGeneral}</>
-        : "+ Usuario QR"}
+        ? <>Usuario: {c.usuarioQR.trim().toLowerCase()}<span style={{ color: "#9fd3ad", margin: "0 7px" }}>|</span>{nipPropio ? <span title="Tiene su NIP guardado (va cifrado, por eso no se ve el número)">NIP ✓ guardado</span> : <>NIP: {nipGeneral}</>}</>
+        : "+ Usuario"}
     </button>
   );
 }
@@ -56,17 +56,25 @@ function MarcasReporte({ rep }) {
 }
 
 // Lo que marcó por QR, dentro de la celda del día
-export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar, onIncorrecto }) {
+export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar, onIncorrecto, onBorrar }) {
   if (!tieneQR(r)) return null;
 
   // la oficina lo marcó como incorrecto: pastilla roja (clic para ver, ajustar la hora o confirmarlo)
   if (r.incorrecto && r.confirmado !== true && !pideCorreccion(r)) {
     return (
-      <button onClick={onAbrir} title="Marcado como incorrecto · no pasó a la asistencia (clic para ver)"
-        style={{ display: "inline-flex", alignItems: "center", gap: 5, margin: "6px auto 0", border: "1px solid #f3c4c4", background: "#fdecec", borderRadius: 20, cursor: "pointer", fontSize: 10.5, fontWeight: 800, color: ROJO, padding: "3px 9px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-        <span style={{ fontSize: 8.5, letterSpacing: 0.6 }}>QR ✗</span>
-        Incorrecto
-      </button>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, margin: "6px auto 0" }}>
+        <button onClick={onAbrir} title={"Marcado como incorrecto · no pasó a la asistencia (clic para ver)" + (r.incorrectoMotivo ? "\nMotivo: " + r.incorrectoMotivo : "")}
+          style={{ display: "inline-flex", alignItems: "center", gap: 5, border: "1px solid #f3c4c4", background: "#fdecec", borderRadius: 20, cursor: "pointer", fontSize: 10.5, fontWeight: 800, color: ROJO, padding: "3px 9px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+          <span style={{ fontSize: 8.5, letterSpacing: 0.6 }}>QR ✗</span>
+          Incorrecto
+        </button>
+        {esAdmin && onBorrar && (
+          <button onClick={onBorrar} title="Borrar este registro del QR (la asistencia del día no se toca)" aria-label="Borrar registro incorrecto"
+            style={{ width: 22, height: 22, display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px solid #f3c4c4", background: "#fff", borderRadius: "50%", cursor: "pointer", color: ROJO, padding: 0 }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>
+          </button>
+        )}
+      </span>
     );
   }
 

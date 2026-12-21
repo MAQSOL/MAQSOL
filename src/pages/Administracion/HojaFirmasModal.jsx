@@ -65,7 +65,7 @@ export default function HojaFirmasModal({ lista, colaboradores, guardarColaborad
       <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", padding: "26px 28px", width: "100%", maxWidth: 980, maxHeight: "92vh", overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,.3)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div>
-            <h3 style={{ margin: 0 }}>Hoja de asistencia para firmar · Semana {semana}</h3>
+            <h3 style={{ margin: 0 }}>Hoja de asistencia para firma · Semana {semana}</h3>
             <p style={{ color: "#777", margin: "4px 0 0", fontSize: 13.5 }}>{periodoTexto(lunes).charAt(0) + periodoTexto(lunes).slice(1).toLowerCase()}. Se imprime y cada trabajador firma el día que vino.</p>
           </div>
           <button type="button" onClick={onCerrar} aria-label="Cerrar" style={{ border: "none", background: "none", fontSize: 24, cursor: "pointer", lineHeight: 1 }}>×</button>

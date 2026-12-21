@@ -36,8 +36,8 @@ button:disabled { cursor: not-allowed; }
   box-shadow: 0 0 0 #111 !important;
 }
 
-/* Íconos con texto oscuro ahora */
-.btn-sys svg path {
+/* Íconos con texto oscuro ahora (menos los dibujos a color: class="icono-color") */
+.btn-sys svg:not(.icono-color) path {
   fill: #111 !important;
 }
 
