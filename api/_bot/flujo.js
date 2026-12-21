@@ -13,6 +13,13 @@
 //        wa: { texto, botones, documento }, media(imagenId) → dataURL, pdf(reporte, archivos) → { nombre, bytes },
 //        avisar?(evento) → aviso al grupo de los jefes (Telegram); si falla, no afecta al operador }
 
+import { rolDe } from "../../src/utils/operadoresQR.js";
+
+// técnicos, ayudantes, administrativos… (ROL de su ficha): siempre personal operativo, sin preguntarles.
+// Si el SQL bot_rol.sql todavía no está, no llega "rol" y se pregunta como antes.
+export const soloPersonal = (op) => !!op && "rol" in op &&
+  rolDe({ rol: op.rol, puesto: op.puesto, tipo: op.tipoColab, esOperador: op.esOperador }) !== "operador";
+
 export const B = {
   NORMAL: "todo_normal", OTRA_COMIDA: "otra_comida", INCIDENCIA: "incidencia",
   SIN_INCIDENCIA: "sin_incidencia", COMIDA_OK: "comida_ok", CORREGIR: "corregir", VER: "ver_reporte",
@@ -75,6 +82,8 @@ export async function procesar(msg, d) {
   if (est.fecha !== op.fechaISO) est = { fecha: op.fechaISO };
   // si ya marcó entrada (por ejemplo con el QR) y no se le preguntó, se deduce: con horómetro = maquinaria
   if (!est.modo && op.entrada) est.modo = op.horoEntrada ? "maquina" : "personal";
+  const fijo = soloPersonal(op);
+  if (fijo) est.modo = "personal";
   // empezar de nuevo la plática sin olvidar cómo viene hoy
   const reiniciar = (extra = {}) => { est = { fecha: op.fechaISO, modo: est.modo, ...extra }; };
   const guardar = () => d.db.guardarEstado(tel, est);
@@ -173,7 +182,7 @@ export async function procesar(msg, d) {
     // ---- comandos que sirven en cualquier momento ----
     if (t === "cancelar" || t === "reiniciar") {
       reiniciar();
-      if (!op.entrada) est.modo = ""; // todavía no marca: puede volver a elegir cómo viene
+      if (!op.entrada && !fijo) est.modo = ""; // todavía no marca: puede volver a elegir cómo viene
       return decir("Listo, empezamos de nuevo. Escríbeme *hola* para ver cómo va tu día.");
     }
     if (boton === B.VER || /^(ver|mi)?\s*(reporte|pdf)$/.test(t)) {
@@ -273,7 +282,7 @@ export async function procesar(msg, d) {
       : decir(`Hola ${nombre}. Tu día de hoy ya lo confirmó la oficina ✓`);
     if (!op.entrada && !est.modo) return preguntarModo(`Hola ${nombre} 👋\n`);
     if (est.modo === "personal") {
-      if (!op.entrada) return decir(`Hola ${nombre} 👋\nPara marcar tu *entrada* mándame una *foto* de donde estás trabajando.\n\n(¿Te equivocaste de opción? Escribe *cancelar*.)`);
+      if (!op.entrada) return decir(`Hola ${nombre} 👋\nPara marcar tu *entrada* mándame una *foto* de donde estás trabajando.${fijo ? "" : "\n\n(¿Te equivocaste de opción? Escribe *cancelar*.)"}`);
       if (!op.salida) return decir(`Hola ${nombre}. Ya marcaste tu entrada a las ${hora12(op.entrada)} ✓\n\nAl terminar tu jornada mándame una *foto* de donde estás para marcar tu *salida*.`);
       return decir(`Hola ${nombre}. Ya marcaste tu entrada y tu salida de hoy ✓`);
     }

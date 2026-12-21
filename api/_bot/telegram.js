@@ -7,7 +7,7 @@
 // oficina capturó su teléfono en Reportes de operador. Su chat queda ligado y desde ahí ya lo reconoce
 // (por teléfono, o por "col:<id>" si entró con usuario). Con "salir" se desliga.
 
-import { procesar, textoError, hora12 } from "./flujo.js";
+import { procesar, textoError, hora12, soloPersonal } from "./flujo.js";
 
 const API = (metodo) => `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${metodo}`;
 
@@ -106,7 +106,7 @@ export function textoAviso(tipo, op) {
   const nombre = primerNombre(op.nombre);
   const hoy = `${op.equipo}${op.obra ? " · " + op.obra : ""}`;
   // sin máquina asignada, o entró sin horómetro: es personal operativo (foto de donde está, sin reporte)
-  const personal = !op.equipoId || (op.entrada && !op.horoEntrada);
+  const personal = soloPersonal(op) || !op.equipoId || (op.entrada && !op.horoEntrada);
   if (personal) {
     if (tipo === "entrada") return op.entrada ? "" : `Buenos días ${nombre} 👋 ¿Ya estás en tu trabajo?\n\nPara registrar tu *entrada* escríbeme *hola* o mándame una *foto* de donde estás.`;
     return op.entrada && !op.salida ? `Hola ${nombre}, ¿ya terminaste tu jornada? 🏁\n\nPara registrar tu *salida* mándame una *foto* de donde estás.` : "";
@@ -156,7 +156,7 @@ export function textoJefes(ev) {
     const r = ev.reporte || {};
     return `📄 *Reporte ${r.folio || ""}* · ${op.nombre || ""}\n${maquina}\n${r.fecha || ""} · ${r.horasTrabajadas || "0"} h trabajadas`;
   }
-  if (ev.personal) return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🧰 Personal operativo (sin máquina)${op.obra ? "\n📍 " + op.obra : ""}`;
+  if (ev.personal) return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🧰 Personal operativo${op.obra ? "\n📍 " + op.obra : ""}`;
   return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina}\n⏱ Horómetro: ${ev.horometro || "—"}${ev.sinSenal ? `\n📴 Sin señal: la marcó a las ${hora12(ev.hora)} y llegó a las ${hora12(ev.llego)}` : ""}`;
 }
 
