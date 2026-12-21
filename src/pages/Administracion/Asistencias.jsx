@@ -775,7 +775,7 @@ function Asistencias() {
           </div>
 
           {/* BOTONES DE ACCIÓN */}
-          <div className="panel" style={{ minHeight: 0, padding: "12px 20px", marginBottom: "-6px" }}>
+          <div className="panel" style={{ minHeight: 0, padding: "0 20px 12px", marginTop: "-16px", marginBottom: "-6px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             {/* en la esquina: dar de alta un colaborador y los Reportes de Operación que llenan los operadores desde el QR */}
             <div style={{ marginLeft: "auto", display: "flex", gap: "10px", flexWrap: "wrap" }}>
