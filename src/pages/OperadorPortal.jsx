@@ -11,7 +11,6 @@ const ROJO = "#8F1D2C";
 const campo = { width: "100%", padding: "12px", border: "2px solid #222", borderRadius: 0, fontSize: 16, boxSizing: "border-box", fontFamily: "inherit", outline: "none" };
 const etiqueta = { fontSize: 11, fontWeight: 700, color: "#444", letterSpacing: 0.5, display: "block", marginBottom: 5 };
 const botonGrande = (fondo = ROJO) => ({ background: fondo, color: "#fff", border: "2px solid #111", borderRadius: 0, padding: "14px", fontWeight: 800, fontSize: 16, cursor: "pointer", letterSpacing: 0.5, boxShadow: "4px 4px 0 #111", fontFamily: "inherit", width: "100%" });
-const opcion = (activa) => ({ flex: 1, padding: "10px 6px", border: "2px solid #111", background: activa ? "#111" : "#fff", color: activa ? "#fff" : "#111", fontWeight: 700, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" });
 
 const hora12 = (h) => {
   const [hh, mm] = String(h || "").split(":").map(Number);
@@ -84,11 +83,13 @@ export default function OperadorPortal() {
   const [comidaFin, setComidaFin] = useState("14:00");
   const [incidencia, setIncidencia] = useState("");
   const [trabajos, setTrabajos] = useState("");
+  const [paso, setPaso] = useState(1); // preguntas del reporte, una por una (como el bot): 1 comida, 2 incidencia, 3 trabajos
+  const [hayIncidencia, setHayIncidencia] = useState(null);
   const [pdf, setPdf] = useState(null);
 
   const salir = (mensaje = "") => {
     localStorage.removeItem(CLAVE);
-    setToken(""); setOp(null); setPdf(null); setFoto(""); setHoro(""); setAviso(""); setTrabajos(""); setIncidencia("");
+    setToken(""); setOp(null); setPdf(null); setFoto(""); setHoro(""); setAviso(""); setTrabajos(""); setIncidencia(""); setPaso(1); setHayIncidencia(null); setComida("normal");
     setError(mensaje);
   };
 
@@ -132,7 +133,8 @@ export default function OperadorPortal() {
     setOcupado(false);
     if (!j.ok) return j.salir ? salir(j.error) : setError(j.error);
     setOp(j.op); setFoto(""); setHoro("");
-    setAviso(`✓ ${j.tipo === "entrada" ? "Entrada" : "Salida"} marcada a las ${hora12(j.hora)}`);
+    setAviso(`✓ ${j.tipo === "entrada" ? "Entrada" : "Salida"} marcada a las ${hora12(j.hora)}${j.tipo === "salida" ? ". Ahora contesta 3 preguntas para tu reporte." : ""}`);
+    if (j.tipo === "salida") { setPaso(1); setHayIncidencia(null); setComida("normal"); }
   };
 
   const mandarReporte = async () => {
@@ -141,7 +143,7 @@ export default function OperadorPortal() {
     if (trabajos.trim().length < 3) return setError("Escribe qué hiciste hoy en la obra.");
     setOcupado(true);
     const horas = comida === "normal" ? ["13:00", "14:00"] : comida === "otra" ? [comidaInicio, comidaFin] : ["", ""];
-    const j = await llamar({ accion: "reporte", comidaInicio: horas[0], comidaFin: horas[1], incidencia, trabajos }, token);
+    const j = await llamar({ accion: "reporte", comidaInicio: horas[0], comidaFin: horas[1], incidencia: hayIncidencia ? incidencia : "", trabajos }, token);
     setOcupado(false);
     if (!j.ok) return j.salir ? salir(j.error) : setError(j.error);
     setOp(j.op);
@@ -149,6 +151,8 @@ export default function OperadorPortal() {
     setAviso(`✓ Reporte ${j.op?.reporte?.folio || ""} enviado a la oficina`);
   };
 
+  const pregunta = { margin: "4px 0 0", fontSize: 18, fontWeight: 800, lineHeight: 1.3 };
+  const atras = { background: "none", border: "none", color: "#666", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: 13.5, padding: 0, alignSelf: "flex-start" };
   const tarjeta = { background: "#fff", border: "3px solid #111", boxShadow: "8px 8px 0 #111", padding: "24px 20px", width: "100%", maxWidth: 420, boxSizing: "border-box" };
   const mensajes = (
     <>
@@ -175,7 +179,15 @@ export default function OperadorPortal() {
         <button type="submit" disabled={ocupado} style={{ ...botonGrande(), opacity: ocupado ? 0.7 : 1 }}>{ocupado ? "Revisando…" : "Entrar"}</button>
       </form>
     ) : (
-      <p style={{ textAlign: "center", color: "#888" }}>{error || "Cargando tu día…"}</p>
+      <div style={{ textAlign: "center" }}>
+        <p style={{ color: error ? "#c62828" : "#888", fontWeight: error ? 600 : 400 }}>{error || "Cargando tu día…"}</p>
+        {error && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <button type="button" style={botonGrande()} onClick={() => window.location.reload()}>↻ Reintentar</button>
+            <button type="button" onClick={() => salir()} style={{ background: "none", border: "none", color: "#888", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: 13 }}>Salir (entrar con otro usuario)</button>
+          </div>
+        )}
+      </div>
     );
   } else {
     const tipo = !op.entrada ? "entrada" : !op.salida ? "salida" : null;
@@ -225,31 +237,73 @@ export default function OperadorPortal() {
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 17 }}>Tu reporte de hoy</h3>
-            <div>
-              <label style={etiqueta}>¿TU COMIDA FUE DE 1:00 A 2:00?</label>
-              <div style={{ display: "flex", gap: 6 }}>
-                <button type="button" style={opcion(comida === "normal")} onClick={() => setComida("normal")}>Sí, de 1 a 2</button>
-                <button type="button" style={opcion(comida === "otra")} onClick={() => setComida("otra")}>Otra hora</button>
-                <button type="button" style={opcion(comida === "no")} onClick={() => setComida("no")}>No comí</button>
-              </div>
-              {comida === "otra" && (
-                <div style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "center" }}>
-                  <input type="time" style={campo} value={comidaInicio} onChange={(e) => setComidaInicio(e.target.value)} />
-                  <span>a</span>
-                  <input type="time" style={campo} value={comidaFin} onChange={(e) => setComidaFin(e.target.value)} />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <h3 style={{ margin: 0, fontSize: 17 }}>Tu reporte de hoy</h3>
+              <span style={{ fontSize: 12.5, fontWeight: 800, color: "#888" }}>Pregunta {paso} de 3</span>
+            </div>
+            <div style={{ height: 6, background: "#eee" }}><div style={{ width: (paso / 3) * 100 + "%", height: "100%", background: ROJO, transition: "width .25s" }} /></div>
+
+            {paso === 1 && (
+              <>
+                <p style={pregunta}>🍽 ¿Tu comida fue de 1:00 a 2:00?</p>
+                {comida !== "otra" ? (
+                  <>
+                    <button type="button" style={botonGrande("#1f8b4c")} onClick={() => { setComida("normal"); setPaso(2); }}>Sí, de 1 a 2</button>
+                    <button type="button" style={botonGrande("#555")} onClick={() => setComida("otra")}>Otra hora</button>
+                    <button type="button" style={botonGrande("#555")} onClick={() => { setComida("no"); setPaso(2); }}>No comí</button>
+                  </>
+                ) : (
+                  <>
+                    <label style={etiqueta}>¿DE QUÉ HORA A QUÉ HORA?</label>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      <input type="time" style={campo} value={comidaInicio} onChange={(e) => setComidaInicio(e.target.value)} />
+                      <span>a</span>
+                      <input type="time" style={campo} value={comidaFin} onChange={(e) => setComidaFin(e.target.value)} />
+                    </div>
+                    <button type="button" style={botonGrande()} onClick={() => {
+                      if (!(comidaInicio && comidaFin && comidaFin > comidaInicio)) return setError("Revisa la hora de tu comida: la de fin debe ser después de la de inicio.");
+                      setError(""); setPaso(2);
+                    }}>Siguiente →</button>
+                    <button type="button" style={atras} onClick={() => setComida("normal")}>← Cambiar respuesta</button>
+                  </>
+                )}
+              </>
+            )}
+
+            {paso === 2 && (
+              <>
+                <p style={pregunta}>⚠️ ¿Hubo alguna incidencia en el día?</p>
+                {hayIncidencia !== true ? (
+                  <>
+                    <button type="button" style={botonGrande("#1f8b4c")} onClick={() => { setHayIncidencia(false); setIncidencia(""); setPaso(3); }}>No, ninguna</button>
+                    <button type="button" style={botonGrande("#555")} onClick={() => setHayIncidencia(true)}>Sí, hubo</button>
+                  </>
+                ) : (
+                  <>
+                    <label style={etiqueta}>¿QUÉ PASÓ?</label>
+                    <textarea style={{ ...campo, minHeight: 80, resize: "vertical" }} value={incidencia} onChange={(e) => setIncidencia(e.target.value)} placeholder="Ej. Se ponchó una llanta a las 11" autoFocus />
+                    <button type="button" style={botonGrande()} onClick={() => {
+                      if (incidencia.trim().length < 3) return setError("Escribe qué pasó.");
+                      setError(""); setPaso(3);
+                    }}>Siguiente →</button>
+                  </>
+                )}
+                <button type="button" style={atras} onClick={() => { setError(""); if (hayIncidencia) setHayIncidencia(null); else setPaso(1); }}>← Atrás</button>
+              </>
+            )}
+
+            {paso === 3 && (
+              <>
+                <p style={pregunta}>🛠 ¿Qué hiciste hoy en la obra?</p>
+                <textarea style={{ ...campo, minHeight: 100, resize: "vertical" }} value={trabajos} onChange={(e) => setTrabajos(e.target.value)} placeholder="Ej. Excavación de zanja en el área norte" autoFocus />
+                <div style={{ border: "2px dashed #ccc", padding: "8px 10px", fontSize: 13, color: "#555" }}>
+                  <div>🍽 Comida: <b>{comida === "normal" ? "de 1:00 a 2:00" : comida === "no" ? "no comí" : `de ${hora12(comidaInicio)} a ${hora12(comidaFin)}`}</b></div>
+                  <div>⚠️ Incidencia: <b>{hayIncidencia && incidencia.trim() ? incidencia.trim() : "ninguna"}</b></div>
                 </div>
-              )}
-            </div>
-            <div>
-              <label style={etiqueta}>¿HUBO ALGUNA INCIDENCIA? (OPCIONAL)</label>
-              <textarea style={{ ...campo, minHeight: 60, resize: "vertical" }} value={incidencia} onChange={(e) => setIncidencia(e.target.value)} placeholder="Déjalo vacío si no hubo" />
-            </div>
-            <div>
-              <label style={etiqueta}>¿QUÉ HICISTE HOY EN LA OBRA?</label>
-              <textarea style={{ ...campo, minHeight: 80, resize: "vertical" }} value={trabajos} onChange={(e) => setTrabajos(e.target.value)} placeholder="Ej. Excavación de zanja en el área norte" />
-            </div>
-            <button type="button" disabled={ocupado} onClick={mandarReporte} style={{ ...botonGrande(), opacity: ocupado ? 0.7 : 1 }}>{ocupado ? "Enviando…" : "Enviar mi reporte"}</button>
+                <button type="button" disabled={ocupado} onClick={mandarReporte} style={{ ...botonGrande(), opacity: ocupado ? 0.7 : 1 }}>{ocupado ? "Enviando…" : "✓ Enviar mi reporte"}</button>
+                <button type="button" style={atras} onClick={() => { setError(""); setPaso(2); }}>← Atrás</button>
+              </>
+            )}
           </div>
         )}
 
