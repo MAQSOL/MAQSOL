@@ -84,6 +84,8 @@ export function crearDb() {
       return false;
     },
     operador: (tel) => rpc("bot_operador", { p_tel: tel }),
+    // entrar al bot con usuario + NIP (los del QR)
+    entrarUsuario: (usuario, nip) => rpc("bot_entrar_usuario", { p_usuario: usuario, p_nip: nip }),
     // Telegram: de qué teléfono es cada chat (se guarda cuando el operador comparte su número)
     telDeChat: async (chatId) => (await leerFila(`tg:${chatId}`)).tel || "",
     guardarChat: async (chatId, tel) => escribir(`tg:${chatId}`, { ...(await leerFila(`tg:${chatId}`)), tel, desde: new Date().toISOString() }),

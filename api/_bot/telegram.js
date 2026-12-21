@@ -2,9 +2,10 @@
 // Conexión con Telegram (Bot API) y el "puente" entre Telegram y la plática del bot (flujo.js).
 // La plática es la misma que la de WhatsApp: aquí solo se traduce cómo llegan y cómo salen los mensajes.
 //
-// Telegram no le pasa al bot el número del operador. La primera vez el bot le pide tocar
-// "Compartir mi número"; ese número (el mismo que la oficina captura en Reportes de operador)
-// se guarda junto con su chat y desde ahí ya lo reconoce.
+// Telegram no le pasa al bot el número del operador. La primera vez el operador entra escribiendo
+// su usuario y su NIP (los mismos del QR de la máquina), o tocando "Compartir mi número" si la
+// oficina capturó su teléfono en Reportes de operador. Su chat queda ligado y desde ahí ya lo reconoce
+// (por teléfono, o por "col:<id>" si entró con usuario). Con "salir" se desliga.
 
 import { procesar, textoError, hora12 } from "./flujo.js";
 
@@ -58,6 +59,8 @@ export const tg = {
   foto: (chat, fileId, caption) => conFormato("sendPhoto", (fmt) => ({
     chat_id: chat, photo: fileId, caption: (fmt ? caption : sinFormato(caption)).slice(0, 1024), ...(fmt ? { parse_mode: "Markdown" } : {})
   })),
+  // borra un mensaje del operador (el de su NIP, para que no se quede a la vista)
+  borrar: (chat, mensajeId) => llamar("deleteMessage", { chat_id: chat, message_id: mensajeId }),
   // al tocar un botón: quita el "cargando" del botón y los botones de ese mensaje (para que no se toquen dos veces)
   responderBoton: (id) => llamar("answerCallbackQuery", { callback_query_id: id }),
   quitarBotones: (chat, mensajeId) => llamar("editMessageReplyMarkup", { chat_id: chat, message_id: mensajeId, reply_markup: { inline_keyboard: [] } })
@@ -78,7 +81,8 @@ export async function bajarImagenTG(fileId) {
 
 export const telDe = (numero) => String(numero || "").replace(/\D/g, "");
 
-const BIENVENIDA = "Hola 👋 Soy el bot de *MAQSOL* para marcar tu entrada, tu salida y hacer tu reporte del día.\n\nPara reconocerte, toca el botón *Compartir mi número* 👇";
+const COMO_ENTRAR = "Escribe tu *usuario* y tu *NIP* (los mismos del QR de la máquina), separados por un espacio. Ejemplo:\n*juan 1234*";
+const BIENVENIDA = `Hola 👋 Soy el bot de *MAQSOL* para marcar tu entrada, tu salida y hacer tu reporte del día.\n\nPara entrar: ${COMO_ENTRAR}\n\nSi la oficina registró tu teléfono, también puedes tocar *Compartir mi número* 👇`;
 
 // ---- mensajes que el bot manda solo (los programa vercel.json) ----
 // "entrada" (8:00 a. m.): a quien no ha marcado entrada → ¿ya estás en obra? manda la foto del horómetro.
@@ -192,6 +196,30 @@ export async function atenderTelegram(update, d) {
 
   let tel = await d.db.telDeChat(chatId);
   let msg = null;
+  const escrito = !cb && typeof m.text === "string" ? m.text.trim() : "";
+
+  // "salir": desliga este chat (para entrar con otro usuario)
+  if (/^\/?salir$/i.test(escrito)) {
+    if (tel) await d.db.guardarChat(chatId, "");
+    return d.tg.pedirNumero(chatId, "Listo, saliste. " + COMO_ENTRAR);
+  }
+  // entró con usuario y lo dieron de baja (o le quitaron el usuario): que entre de nuevo
+  if (tel.startsWith("col:")) {
+    const op = await d.db.operador(tel);
+    if (!op?.ok && op?.error === "sin_registro") { await d.db.guardarChat(chatId, ""); tel = ""; }
+  }
+
+  // escribió "usuario NIP": se revisa igual que en el QR (con bloqueo tras 5 intentos)
+  const acceso = !tel && escrito.match(/^@?([\w.-]{2,40})\s+(\d{4})$/);
+  if (acceso) {
+    try { await d.tg.borrar(chatId, m.message_id); } catch { /* ya no se puede borrar */ }
+    const r = await d.db.entrarUsuario(acceso[1].toLowerCase(), acceso[2]);
+    if (!r?.ok) return d.tg.pedirNumero(chatId, `${r?.error || "Usuario o NIP incorrecto"}.\n\n${COMO_ENTRAR}`);
+    tel = "col:" + r.id;
+    await d.db.guardarChat(chatId, tel);
+    await d.tg.texto(chatId, `✓ Listo ${primerNombre(r.nombre)}, ya te reconozco. (Borré tu mensaje con el NIP.)`, { quitarTeclado: true });
+    msg = { tipo: "text", texto: "hola" };
+  }
 
   // compartió su contacto: se revisa que sea el suyo y que esté dado de alta
   if (!cb && m.contact) {
