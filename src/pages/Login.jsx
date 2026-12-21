@@ -204,6 +204,24 @@ function Login() {
             </button>
           </form>
         )}
+        {modo === "acceder" && (
+          <div style={{ marginTop: 20, paddingTop: 16, borderTop: "2px dashed #ddd", textAlign: "center" }}>
+            <button
+              type="button"
+              onClick={() => navigate("/operador")}
+              style={{
+                width: "100%", background: "#fff", color: "#111", border: "2px solid #111",
+                borderRadius: 0, padding: "11px", fontWeight: 800, fontSize: 14.5,
+                cursor: "pointer", letterSpacing: 0.5, boxShadow: "4px 4px 0 #111", fontFamily: "inherit"
+              }}
+            >
+              👷 Soy operador
+            </button>
+            <p style={{ fontSize: 11.5, color: "#999", margin: "8px 0 0" }}>
+              Entra con tu usuario y NIP para marcar tu asistencia
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import Login from "./pages/Login";
+import OperadorPortal from "./pages/OperadorPortal";
 import EquipoQR from "./pages/EquipoQR";
 import FotosChecklist from "./pages/FotosChecklist";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -51,6 +52,8 @@ function App() {
       <Routes>
 
         <Route path="/login" element={<Login />} />
+        {/* operadores: entran con usuario y NIP (sin correo ni QR) a marcar su día */}
+        <Route path="/operador" element={<OperadorPortal />} />
         <Route path="/e/:token" element={<EquipoQR />} />
         <Route path="/fotos/:token" element={<FotosChecklist />} />
         <Route path="/i/:token" element={<IndecoPieza />} />

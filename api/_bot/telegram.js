@@ -59,6 +59,17 @@ export const tg = {
   foto: (chat, fileId, caption) => conFormato("sendPhoto", (fmt) => ({
     chat_id: chat, photo: fileId, caption: (fmt ? caption : sinFormato(caption)).slice(0, 1024), ...(fmt ? { parse_mode: "Markdown" } : {})
   })),
+  // foto que no está en Telegram (la del portal "Soy operador"): se sube desde "data:image/...;base64,..."
+  fotoSubida: (chat, dataUrl, caption) => conFormato("sendPhoto", (fmt) => {
+    const [cabeza, b64] = String(dataUrl || "").split(",");
+    const tipo = /png/.test(cabeza) ? "image/png" : "image/jpeg";
+    const form = new FormData();
+    form.append("chat_id", String(chat));
+    form.append("photo", new Blob([Buffer.from(b64 || "", "base64")], { type: tipo }), tipo === "image/png" ? "horometro.png" : "horometro.jpg");
+    form.append("caption", (fmt ? caption : sinFormato(caption)).slice(0, 1024));
+    if (fmt) form.append("parse_mode", "Markdown");
+    return form;
+  }),
   // borra un mensaje del operador (el de su NIP, para que no se quede a la vista)
   borrar: (chat, mensajeId) => llamar("deleteMessage", { chat_id: chat, message_id: mensajeId }),
   // al tocar un botón: quita el "cargando" del botón y los botones de ese mensaje (para que no se toquen dos veces)
@@ -149,6 +160,7 @@ export function crearAvisoJefes(d) {
     const texto = textoJefes(ev);
     if (ev.tipo === "reporte" && ev.pdf) return d.tg.documento(grupo, ev.pdf, texto);
     if (ev.fotoId) return d.tg.foto(grupo, ev.fotoId, texto);
+    if (ev.fotoDataUrl) return d.tg.fotoSubida(grupo, ev.fotoDataUrl, texto + "\n📱 _desde la app_");
     return d.tg.texto(grupo, texto);
   };
 }
