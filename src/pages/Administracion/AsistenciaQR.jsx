@@ -56,7 +56,7 @@ function MarcasReporte({ rep }) {
 }
 
 // Lo que marcó por QR, dentro de la celda del día
-export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar, onIncorrecto, onBorrar }) {
+export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar, onIncorrecto, onBorrar, onReiniciar }) {
   if (!tieneQR(r)) return null;
 
   // la oficina lo marcó como incorrecto: pastilla roja (clic para ver, ajustar la hora o confirmarlo)
@@ -127,6 +127,12 @@ export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar, onIncorrecto, onBorr
             <button onClick={onIncorrecto} title="Está mal: no pasa a la asistencia"
               style={{ border: "none", borderTop: "1px solid #fff", background: ROJO, color: "#fff", cursor: "pointer", padding: "5px 0", fontSize: 11, fontWeight: 800, whiteSpace: "nowrap", fontFamily: "inherit" }}>
               ✗ Incorrecto
+            </button>
+          )}
+          {esAdmin && onReiniciar && (
+            <button onClick={onReiniciar} title="Se equivocó al marcar: borrar su entrada y salida para que las vuelva a marcar"
+              style={{ border: "none", borderTop: "1px solid #e3e3e3", background: "#f4f4f4", color: "#444", cursor: "pointer", padding: "5px 0", fontSize: 10.5, fontWeight: 800, whiteSpace: "nowrap", fontFamily: "inherit" }}>
+              ↺ Reiniciar
             </button>
           )}
         </div>
@@ -268,7 +274,7 @@ export function ReporteDelDia({ rep, colaboradorId }) {
 }
 
 // Detalle de un día marcado por QR: ver marcas, (admin) ajustar la hora, y confirmar
-export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar, onBorrar, onCerrar }) {
+export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar, onBorrar, onReiniciar, onCerrar }) {
   const [edicion, setEdicion] = useState({ entrada: r.entrada || "", salida: r.salida || "" });
   const solicitud = pideCorreccion(r);
   const btn = (fondo, color = "#fff") => ({ background: fondo, color, border: "2px solid #111", borderRadius: 0, padding: "10px 16px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "'Montserrat',sans-serif" });
@@ -311,7 +317,12 @@ export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "space-between" }}>
-          {esAdmin ? <button style={btn("#fff", "#b00020")} onClick={onBorrar}>Borrar lo del QR</button> : <span />}
+          {esAdmin ? (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {onReiniciar && <button style={btn("#fff", "#111")} onClick={onReiniciar} title="Borra su entrada y salida para que las vuelva a marcar; el bot le avisa">↺ Reiniciar (volver a marcar)</button>}
+              <button style={btn("#fff", "#b00020")} onClick={onBorrar}>Borrar lo del QR</button>
+            </div>
+          ) : <span />}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button style={btn("#eee", "#111")} onClick={onCerrar}>Cerrar</button>
             {puedeConfirmar && (

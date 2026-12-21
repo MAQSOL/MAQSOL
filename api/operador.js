@@ -149,7 +149,7 @@ export async function atenderOperador(cuerpo, token, d) {
       if (falta) return { status: 403, json: { ok: false, tarde: true, permiso: falta, op: await conPermiso(op),
         error: `Ya pasó la hora de entrada (${hora12(HORA_LIMITE)}). Para registrar tu entrada pide acceso a soporte.` } };
     }
-    if (!op.equipoId) return { status: 409, json: { ok: false, error: textoError("sin_maquina") } };
+    if (!op.equipoId) return { status: 409, json: { ok: false, error: "No tienes máquina asignada. Pide a la oficina que te la asigne. Si hoy vienes como personal operativo (sin máquina), registra tu entrada y salida con el bot de Telegram." } };
     const horo = leerNumero(cuerpo.horometro);
     if (!horo) return { status: 400, json: { ok: false, error: "Escribe el número del horómetro, por ejemplo 5764.5" } };
     if (tipo === "salida" && op.horoEntrada && Number(horo) < Number(op.horoEntrada)) {

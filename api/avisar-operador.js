@@ -1,7 +1,11 @@
 /* global process */
 // La oficina le avisa a un operador por Telegram (desde Asistencias, con la sesión de la oficina).
-// Por ahora: "tu registro del día fue marcado como incorrecto".
-// POST { tipo: "incorrecto", colaborador, dia: "Lunes 21/12", entrada, salida, razon }  ·  Authorization: Bearer <sesión>
+// - "incorrecto": tu registro del día fue marcado como incorrecto.
+//   POST { tipo: "incorrecto", colaborador, dia: "Lunes 21/12", entrada, salida, razon }
+// - "reiniciar": la oficina borró su entrada y salida del día para que las vuelva a marcar; si es HOY,
+//   además le da acceso para marcar aunque ya pasó la hora de entrada (no tiene que pedirlo a soporte).
+//   POST { tipo: "reiniciar", colaborador, dia: "Lunes 21/12", hoy: true }
+// Authorization: Bearer <sesión de la oficina>
 import { usuarioValido } from "./_bot/sesion.js";
 import { tg } from "./_bot/telegram.js";
 import { crearDb } from "./_bot/conexiones.js";
@@ -21,6 +25,12 @@ export function textoIncorrecto({ nombre, dia, entrada, salida, razon }) {
     `\n\nSi crees que es un error, comunícate con soporte.`;
 }
 
+export function textoReinicio({ nombre, dia }) {
+  return `🔄 *Registro reiniciado*\n\nHola ${nombre}, la oficina reinició tu registro del *${dia}*. Ya puedes volver a marcar tu *entrada* y tu *salida*.`;
+}
+
+const hoyCancun = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Cancun" }); // AAAA-MM-DD
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Método no permitido" });
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
@@ -28,11 +38,20 @@ export default async function handler(req, res) {
   if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.SUPABASE_SERVICE_ROLE_KEY) return res.status(503).json({ error: "El bot de Telegram no está configurado." });
 
   const b = req.body || {};
-  if (b.tipo !== "incorrecto") return res.status(400).json({ error: "Aviso no válido." });
+  if (b.tipo !== "incorrecto" && b.tipo !== "reiniciar") return res.status(400).json({ error: "Aviso no válido." });
   const colaborador = limpio(b.colaborador, 60);
   if (!colaborador) return res.status(400).json({ error: "Falta el colaborador." });
 
   const db = crearDb();
+  // reinicio de HOY: queda con acceso para marcar fuera de horario (como si soporte lo hubiera autorizado)
+  if (b.tipo === "reiniciar" && b.hoy === true) {
+    try {
+      await db.guardarPermiso(colaborador, { fecha: hoyCancun(), estado: "autorizado", razon: "Registro reiniciado por la oficina", respondidoEn: new Date().toISOString() });
+    } catch (e) {
+      console.error("Permiso de reinicio", colaborador, e?.message || e);
+      return res.status(500).json({ error: "No se pudo dar acceso para volver a marcar." });
+    }
+  }
   // sus chats: los que ya entraron al bot (con su usuario y NIP o con su número)
   const chats = await db.chatsTelegram();
   let enviados = 0;
@@ -41,10 +60,12 @@ export default async function handler(req, res) {
       const op = await db.operador(c.tel);
       if (!op?.ok || op.id !== colaborador) continue;
       const nombre = String(op.nombre || "").split(" ")[0];
-      await tg.texto(c.chatId, textoIncorrecto({ nombre, dia: limpio(b.dia, 40), entrada: limpio(b.entrada, 5), salida: limpio(b.salida, 5), razon: limpio(b.razon, 300) }));
+      await tg.texto(c.chatId, b.tipo === "reiniciar"
+        ? textoReinicio({ nombre, dia: limpio(b.dia, 40) })
+        : textoIncorrecto({ nombre, dia: limpio(b.dia, 40), entrada: limpio(b.entrada, 5), salida: limpio(b.salida, 5), razon: limpio(b.razon, 300) }));
       enviados++;
     } catch (e) {
-      console.error("Aviso incorrecto", c.chatId, e?.message || e);
+      console.error("Aviso " + b.tipo, c.chatId, e?.message || e);
     }
   }
   return res.status(200).json({ ok: true, enviados });

@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import logo from "../assets/logo.png";
 import { descargarFichaEquipoPDF } from "../utils/fichaEquipo";
@@ -7,9 +7,6 @@ import { conHoras } from "../utils/horometro";
 import CampoFecha from "../components/CampoFecha";
 import ContactoSoporte from "../components/ContactoSoporte";
 import DescargarApp from "../components/DescargarApp";
-import { enlaceWhatsApp } from "../utils/contactoMaqsol";
-import { IconoCandado } from "../components/Icons";
-import ReporteOperacionQR from "./ReporteOperacionQR";
 import { pagina, tarjeta, etiqueta, campo, botonGrande } from "../utils/estilosQR";
 
 const fFecha = (f) => {
@@ -296,178 +293,13 @@ function PanelMecanico({ token, eq, onGuardado }) {
   );
 }
 
-// ---------- Operador: inicia sesión con usuario + NIP y marca su entrada / salida ----------
-// La entrada y la salida se marcan UNA vez al día con la hora del servidor y quedan fijas
-// (supabase/asistencia_qr_soporte.sql). Si se equivoca, "Contactar a soporte": queda la solicitud
-// en su día y se abre WhatsApp; un administrador lo ajusta y lo confirma en Asistencias.
-// se recuerda solo el usuario en este celular (nunca el NIP)
-const leerOperador = () => { try { return localStorage.getItem("qr_usuario") || ""; } catch { return ""; } };
-
-function PanelOperador({ token, horometroActual, equipo, eq }) {
-  const [activo, setActivo] = useState(undefined); // undefined = cargando, false = función no activada
-  const [usuario, setUsuario] = useState(leerOperador);
-  const [nip, setNip] = useState("");
-  const [sesion, setSesion] = useState(null); // { id, nip, nombre, puesto, fecha, entrada, salida, solicitud, confirmado, reporte }
-  const [horo, setHoro] = useState("");
-  const [enviando, setEnviando] = useState(false);
-  const [res, setRes] = useState(null);
-
-  useEffect(() => {
-    let vivo = true;
-    supabase.rpc("operadores_qr", { p_token: token }).then(({ data, error }) => {
-      if (vivo) setActivo(!error && !!data);
-    });
-    return () => { vivo = false; };
-  }, [token]);
-
-  async function entrar(e) {
-    e.preventDefault();
-    setRes(null);
-    const u = usuario.trim().toLowerCase();
-    if (!u) return setRes({ ok: false, error: "Escribe tu usuario." });
-    if (!/^\d{4}$/.test(nip)) return setRes({ ok: false, error: "Escribe el NIP de 4 números." });
-    setEnviando(true);
-    const { data, error } = await supabase.rpc("entrar_operador_qr", { p_token: token, p_usuario: u, p_nip: nip });
-    setEnviando(false);
-    if (error || !data) return setRes({ ok: false, error: "No se pudo entrar. Revisa tu señal e intenta de nuevo." });
-    if (!data.ok) {
-      setNip(""); // NIP equivocado: el campo queda vacío para volver a escribirlo
-      return setRes(data);
-    }
-    try { localStorage.setItem("qr_usuario", u); } catch { /* sin almacenamiento */ }
-    setSesion({ id: data.id, nip, nombre: data.nombre, puesto: data.puesto || "", fecha: data.fecha, entrada: data.entrada, salida: data.salida, solicitud: data.solicitud || "", confirmado: !!data.confirmado, reporte: data.reporte || null, horoEntrada: data.horoEntrada || "", horoSalida: data.horoSalida || "", archivos: data.archivos || {}, obraActual: data.obraActual || null, asignacion: data.asignacion || null });
-    setNip("");
-  }
-
-  function salir() {
-    setSesion(null);
-    setRes(null);
-    setHoro("");
-  }
-
-  async function marcar(tipo) {
-    setRes(null);
-    setEnviando(true);
-    const { data, error } = await supabase.rpc("marcar_asistencia_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip, p_tipo: tipo, p_horometro: horo.trim() || null });
-    setEnviando(false);
-    if (error || !data) return setRes({ ok: false, error: "No se pudo registrar. Revisa tu señal e intenta de nuevo." });
-    setRes(data);
-    if (data.ok) {
-      setHoro("");
-      setSesion((s) => ({ ...s, [tipo]: data.hora, fecha: data.fecha, confirmado: false, ...(horo.trim() ? { [tipo === "entrada" ? "horoEntrada" : "horoSalida"]: horo.trim() } : {}) }));
-    } else if (/NIP|intentos|no encontrado|usuario/i.test(data.error || "")) {
-      setSesion(null); // el NIP cambió o lo dieron de baja: que vuelva a iniciar sesión
-    }
-  }
-
-  // "Me equivoqué": deja el aviso en Asistencias (sin esperar) y el enlace abre WhatsApp con el mensaje listo
-  function pedirCorreccion() {
-    setRes(null);
-    setSesion((s) => ({ ...s, solicitud: s.solicitud || "ahora" }));
-    supabase.rpc("pedir_correccion_qr", { p_token: token, p_colaborador: sesion.id, p_nip: sesion.nip })
-      .then(({ data }) => { if (data?.ok) setSesion((s) => s && ({ ...s, solicitud: data.hora })); });
-  }
-
-  const aviso = res && (res.ok ? (
-    <div style={{ marginTop: 16, padding: "16px 18px", background: "#eaf7ef", borderLeft: "5px solid #1f8b4c" }}>
-      <div style={{ fontSize: 20, fontWeight: 800, color: "#1b6e3d" }}>✓ {res.tipo === "entrada" ? "Entrada" : "Salida"} registrada · {res.hora}</div>
-      <div style={{ fontSize: 14, color: "#333", marginTop: 4 }}>{res.nombre} · {res.fecha}</div>
-    </div>
-  ) : (
-    <div style={{ marginTop: 16, padding: "14px 18px", background: "#fdecec", borderLeft: "5px solid #c62828", color: "#a32020", fontWeight: 700 }}>{res.error}</div>
-  ));
-
-  if (activo === undefined) return <div style={tarjeta}>Cargando…</div>;
-  if (activo === false) return <div style={tarjeta}><h3 style={{ marginTop: 0 }}>Asistencia no disponible</h3><p style={{ color: "#666", margin: 0 }}>La asistencia por QR todavía no está activada. Avisa a la oficina de MAQSOL.</p></div>;
-
-  // 1) iniciar sesión: usuario + NIP
-  if (!sesion) {
-    return (
-      <form onSubmit={entrar} style={tarjeta}>
-        <h3 style={{ margin: "0 0 4px" }}>Inicia sesión</h3>
-        <p style={{ color: "#777", fontSize: 14, margin: "0 0 16px" }}>Escribe tu usuario y el NIP de 4 números. Si no tienes usuario, pídelo en la oficina.</p>
-        <label style={etiqueta}>USUARIO</label>
-        <input style={{ ...campo, marginBottom: 12 }} value={usuario} onChange={(e) => { setUsuario(e.target.value.replace(/\s/g, "")); setRes(null); }} placeholder="ej. darwin" autoCapitalize="none" autoCorrect="off" autoComplete="username" spellCheck={false} />
-        <label style={etiqueta}>NIP</label>
-        <input style={{ ...campo, letterSpacing: 10, fontSize: 22, textAlign: "center", marginBottom: 16 }} type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={nip} onChange={(e) => setNip(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="••••" />
-        <button type="submit" disabled={enviando} style={{ ...botonGrande, background: "#1f8b4c", color: "#fff", opacity: enviando ? 0.6 : 1 }}>
-          {enviando ? "Entrando…" : "Iniciar sesión"}
-        </button>
-        {aviso}
-      </form>
-    );
-  }
-
-  // 2) sesión abierta: marcar entrada / salida (una vez cada una, quedan fijas)
-  const iniciales = (sesion.nombre || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
-  const puesto = sesion.puesto || "Operador";
-  const diaCompleto = !!(sesion.entrada && sesion.salida);
-  const mensajeSoporte =
-    `Hola, soy ${sesion.nombre} (${puesto}). Me equivoqué al registrar mi asistencia de hoy ${sesion.fecha}` +
-    (equipo ? ` en el ${equipo}` : "") +
-    `. Quedó: entrada ${sesion.entrada || "sin marcar"}, salida ${sesion.salida || "sin marcar"}. ¿Me apoyan a editarla, por favor? La hora correcta es: `;
-  return (
-    <>
-      <div style={{ ...tarjeta, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-        <div style={{ width: 58, height: 58, borderRadius: "50%", background: "#1f8b4c", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 800, flex: "0 0 auto" }}>{iniciales}</div>
-        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-          <div style={{ fontSize: "clamp(22px, 4.5vw, 30px)", fontWeight: 800, lineHeight: 1.15, color: "#111" }}>{sesion.nombre}</div>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "#1f8b4c", textTransform: "uppercase", letterSpacing: 1, marginTop: 4 }}>{puesto}</div>
-        </div>
-        <button onClick={salir} style={{ border: "none", background: "#eee", borderRadius: 0, padding: "10px 16px", cursor: "pointer", fontWeight: 700 }}>
-          Cerrar sesión
-        </button>
-      </div>
-      <div style={tarjeta}>
-        <h3 style={{ margin: "0 0 12px" }}>Registrar asistencia</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
-          {[["entrada", "ENTRADA DE HOY"], ["salida", "SALIDA DE HOY"]].map(([k, t]) => (
-            <div key={k} style={{ padding: "12px 14px", background: sesion[k] ? "#eaf7ef" : "#f6f6f6", borderLeft: "4px solid " + (sesion[k] ? "#1f8b4c" : "#ccc") }}>
-              <span style={{ ...etiqueta, display: "flex", alignItems: "center", gap: 6 }}>{t}{sesion[k] && <span title="Hora fija: ya no se puede cambiar" style={{ display: "inline-flex" }}><IconoCandado aria-label="Hora fija" style={{ width: 13, height: 13, strokeWidth: 2.4, color: "#c62828" }} /></span>}</span>
-              <div style={{ fontSize: 22, fontWeight: 800, color: sesion[k] ? "#1b6e3d" : "#aaa" }}>{sesion[k] || "—"}</div>
-            </div>
-          ))}
-        </div>
-        {!diaCompleto && (
-          <>
-            <label style={etiqueta}>HORÓMETRO (opcional)</label>
-            <input style={{ ...campo, marginBottom: 16 }} inputMode="decimal" value={horo} onChange={(e) => setHoro(e.target.value)} placeholder={horometroActual || ""} />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <button disabled={enviando || !!sesion.entrada} onClick={() => marcar("entrada")} style={{ ...botonGrande, background: "#1f8b4c", color: "#fff", opacity: enviando || sesion.entrada ? 0.4 : 1, cursor: sesion.entrada ? "default" : "pointer" }}>{sesion.entrada ? "Entrada ✓" : "Marcar entrada"}</button>
-              <button disabled={enviando || !!sesion.salida} onClick={() => marcar("salida")} style={{ ...botonGrande, background: "#222", color: "#fff", opacity: enviando || sesion.salida ? 0.4 : 1, cursor: sesion.salida ? "default" : "pointer" }}>{sesion.salida ? "Salida ✓" : "Marcar salida"}</button>
-            </div>
-          </>
-        )}
-        {diaCompleto && (
-          <div style={{ padding: "14px 16px", background: "#eaf7ef", borderLeft: "5px solid #1f8b4c", fontWeight: 800, color: "#1b6e3d" }}>✓ Tu día de hoy ya está completo.</div>
-        )}
-        <p style={{ color: "#888", fontSize: 12.5, margin: "12px 0 0" }}>La hora se toma sola del servidor ({sesion.fecha}) y ya no se puede cambiar.</p>
-        {aviso}
-
-        <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px dashed #ddd" }}>
-          {sesion.solicitud ? (
-            <div style={{ padding: "12px 14px", background: "#fff8e1", borderLeft: "4px solid #ffc107", fontSize: 14, color: "#6b5200", marginBottom: 10 }}>
-              <b>Ya avisaste a soporte{sesion.solicitud !== "ahora" ? ` (${sesion.solicitud})` : ""}.</b> La oficina va a corregir tu hora.
-            </div>
-          ) : (
-            <div style={{ fontSize: 14, color: "#555", marginBottom: 10 }}>¿Te equivocaste al marcar?</div>
-          )}
-          <a href={enlaceWhatsApp(mensajeSoporte)} target="_blank" rel="noopener noreferrer" onClick={pedirCorreccion}
-            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "14px 16px", background: "#fff", color: "#128c4b", border: "2px solid #25d366", fontWeight: 800, fontSize: 16, textDecoration: "none" }}>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="#25d366" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.12c-.25.69-1.43 1.32-1.99 1.4-.51.08-1.15.11-1.86-.12-.43-.14-.98-.32-1.69-.62-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.37.79-.37h.57c.18.01.43-.07.67.51.25.59.84 2.05.91 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.38 1.47.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.35.07.12.07.71-.18 1.4z" /></svg>
-            Contactar a soporte por WhatsApp
-          </a>
-        </div>
-      </div>
-      <ReporteOperacionQR key={sesion.id} token={token} sesion={sesion} eq={eq} onGuardado={(reporte, archivos) => setSesion((s) => ({ ...s, reporte, archivos }))} />
-    </>
-  );
-}
-
 export default function EquipoQR() {
   const { token } = useParams();
+  const navigate = useNavigate();
   const [publico, setPublico] = useState(undefined); // undefined = cargando, null = no existe
-  const [fase, setFase] = useState("elegir"); // elegir (¿quién eres?) | cliente | operador | mecanico
+  const [fase, setFase] = useState("elegir"); // elegir (¿quién eres?) | cliente | mecanico
+  // "Soy operador" abre la app del operador (/operador): foto del horómetro obligatoria, una cosa a la vez,
+  // sirve sin señal y avisa al grupo de Telegram igual que el bot
 
   const cargarPublico = useCallback(async () => {
     const { data, error } = await supabase.rpc("equipo_publico", { p_token: token });
@@ -523,7 +355,7 @@ export default function EquipoQR() {
       {fase === "elegir" && (
         <div style={tarjeta}>
           <h3 style={{ margin: "0 0 14px", textAlign: "center" }}>¿Quién eres?</h3>
-          <button className="btn-sys btn-excel" style={{ ...botonGrande, marginBottom: 16 }} onClick={() => setFase("operador")}>
+          <button className="btn-sys btn-excel" style={{ ...botonGrande, marginBottom: 16 }} onClick={() => navigate("/operador")}>
             Soy operador
           </button>
           <button className="btn-sys" style={{ ...botonGrande, marginBottom: 16 }} onClick={() => setFase("mecanico")}>
@@ -553,12 +385,6 @@ export default function EquipoQR() {
             <h3 style={{ margin: "0 0 10px" }}>Historial de mantenimientos</h3>
             <Historial lista={publico.mantenimientos} />
           </div>
-        </>
-      )}
-
-      {fase === "operador" && (
-        <>
-          <PanelOperador token={token} horometroActual={publico.horometro} equipo={[titulo, subtitulo].filter(Boolean).join(" ")} eq={publico} />
         </>
       )}
 

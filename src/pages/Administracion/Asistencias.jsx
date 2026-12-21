@@ -388,6 +388,43 @@ function Asistencias() {
     }
   };
 
+  // se equivocó al marcar (ej. marcó la salida junto con la entrada): se borra lo que marcó ese día para que
+  // vuelva a marcar entrada y salida. Si es hoy, el servidor le da acceso aunque ya pasó la hora de entrada.
+  // solo el día de HOY se puede volver a marcar
+  const esHoyQR = (i) => {
+    const f = fechasSemana[i], h = new Date();
+    return !!f && f.getFullYear() === h.getFullYear() && f.getMonth() === h.getMonth() && f.getDate() === h.getDate();
+  };
+  const reiniciarQR = async (c, i) => {
+    if (!esAdminReal || !esHoyQR(i)) return;
+    const r = qrDe(c.id, i) || {};
+    if (r.reporte) {
+      alert(`${c.nombre} ya guardó su reporte de ese día (folio ${r.reporte.folio || "—"}). Primero bórralo en "Reportes de operador" y después reinicia.`);
+      return;
+    }
+    const dia = `${DIAS[i]} ${formatoCorto(fechasSemana[i])}`;
+    const horas = [r.entrada && "entrada " + r.entrada, r.salida && "salida " + r.salida].filter(Boolean).join(" y ");
+    if (!window.confirm(`¿Reiniciar el registro de ${c.nombre} del ${dia.toLowerCase()}?\n\nSe borra lo que marcó${horas ? " (" + horas + ")" : ""} y podrá volver a marcar su entrada y su salida. El bot le avisa por Telegram.`)) return;
+    escribirQR((sem) => {
+      if (sem[c.id]) delete sem[c.id][i];
+      return sem;
+    });
+    setDetalleQR(null);
+    try {
+      const token = await tokenFresco();
+      const resp = await fetch("/api/avisar-operador", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ tipo: "reiniciar", colaborador: c.id, dia, hoy: true }),
+      });
+      const j = await resp.json().catch(() => ({}));
+      if (!resp.ok) alert("Se reinició, pero no se pudo avisar por Telegram ni darle acceso fuera de horario: " + (j.error || "intenta más tarde."));
+      else if (!j.enviados) alert(`Se reinició. ${c.nombre} no tiene el bot de Telegram abierto, así que avísale tú que vuelva a marcar.`);
+    } catch {
+      alert("Se reinició, pero no se pudo avisar por Telegram (sin conexión).");
+    }
+  };
+
   const borrarQR = (c, i) => {
     if (!esAdminReal) return;
     if (!window.confirm(`¿Borrar lo que ${c.nombre} marcó por QR el ${DIAS[i].toLowerCase()}? La asistencia del día no se toca.`)) return;
@@ -1307,6 +1344,7 @@ function Asistencias() {
                                       onConfirmar={() => confirmarQR([{ id: c.id, i, r: qr }])}
                                       onIncorrecto={() => incorrectoQR(c, i)}
                                       onBorrar={() => borrarQR(c, i)}
+                                      onReiniciar={esHoyQR(i) ? () => reiniciarQR(c, i) : undefined}
                                     />
 
                                     {extras > 0 && (
@@ -1385,6 +1423,7 @@ function Asistencias() {
           esAdmin={esAdminReal}
           onConfirmar={(horas) => { confirmarQR([{ id: detalleQR.c.id, i: detalleQR.i, r: horas }]); setDetalleQR(null); }}
           onBorrar={() => borrarQR(detalleQR.c, detalleQR.i)}
+          onReiniciar={esHoyQR(detalleQR.i) ? () => reiniciarQR(detalleQR.c, detalleQR.i) : undefined}
           onCerrar={() => setDetalleQR(null)}
         />
       )}
