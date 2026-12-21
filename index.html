@@ -6,7 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google" content="notranslate" />
     <!-- App instalable en Windows / Mac / celular (Chrome, Edge, Safari) -->
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link id="manifest" rel="manifest" href="/manifest.webmanifest" />
+    <!-- Desde el QR de una máquina (/e/…) o "Soy operador" se instala la app del operador, que abre directo en /operador -->
+    <script>
+      if (/^\/(e|operador)(\/|$)/.test(location.pathname)) {
+        document.getElementById("manifest").href = "/manifest-operador.webmanifest";
+        document.addEventListener("DOMContentLoaded", function () {
+          var t = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+          if (t) t.content = "MAQSOL Operador";
+        });
+      }
+    </script>
     <meta name="theme-color" content="#ffffff" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

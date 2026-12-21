@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fraseDelDia, cierreDelDia } from "../utils/frasesOperador";
 import FirmaPad from "../components/FirmaPad";
+import DescargarApp from "../components/DescargarApp";
 import { IconoCasco } from "../components/Icons";
 import logo from "../assets/logo.png";
 
@@ -437,6 +438,7 @@ export default function OperadorPortal() {
         </div>
         {mensajes}
         <button type="submit" disabled={ocupado} style={{ ...botonGrande(), opacity: ocupado ? 0.7 : 1 }}>{ocupado ? "Revisando…" : "Entrar"}</button>
+        <DescargarApp paraOperador />
       </form>
     ) : (
       <div style={{ textAlign: "center" }}>

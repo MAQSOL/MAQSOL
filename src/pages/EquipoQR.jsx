@@ -6,6 +6,7 @@ import { descargarFichaEquipoPDF } from "../utils/fichaEquipo";
 import { conHoras } from "../utils/horometro";
 import CampoFecha from "../components/CampoFecha";
 import ContactoSoporte from "../components/ContactoSoporte";
+import DescargarApp from "../components/DescargarApp";
 import { enlaceWhatsApp } from "../utils/contactoMaqsol";
 import { IconoCandado } from "../components/Icons";
 import ReporteOperacionQR from "./ReporteOperacionQR";
@@ -531,6 +532,12 @@ export default function EquipoQR() {
           <button style={{ ...botonGrande, background: "var(--acento)", color: "#fff" }} onClick={() => setFase("cliente")}>
             Soy cliente
           </button>
+          <div style={{ borderTop: "1px solid #e3e3e3", marginTop: 20, paddingTop: 16 }}>
+            <p style={{ margin: "0 0 10px", fontSize: 14.5, color: "#555", textAlign: "center", lineHeight: 1.4 }}>
+              <b>Operadores y técnicos:</b> descarga la app para registrar tu entrada y salida sin escanear el QR, aunque no haya señal.
+            </p>
+            <DescargarApp paraOperador />
+          </div>
         </div>
       )}
 
