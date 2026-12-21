@@ -78,6 +78,18 @@ function diaGuardado(token) {
   } catch { return null; }
 }
 
+// ¿ya hay una versión nueva publicada? (la app instalada en el celular puede quedarse abierta días con la vieja)
+const versionActual = () => (document.querySelector('script[type="module"][src*="/assets/index-"]')?.getAttribute("src") || "").replace(/^.*\//, "");
+async function hayVersionNueva() {
+  const actual = versionActual();
+  if (!actual || !navigator.onLine) return false;
+  try {
+    const html = await (await fetch("/index.html", { cache: "no-store" })).text();
+    const nueva = (html.match(/\/assets\/(index-[^"']+\.js)/) || [])[1];
+    return !!nueva && nueva !== actual;
+  } catch { return false; }
+}
+
 function descargarPdf(base64, nombre) {
   const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
@@ -137,6 +149,21 @@ export default function OperadorPortal() {
   const [pendientes, setPendientes] = useState(() => leerPend().filter((p) => mismo(p.token, localStorage.getItem(CLAVE))).length);
   const [sinSenal, setSinSenal] = useState(false);
   const enviando = useRef(false);
+  const [actualizar, setActualizar] = useState(false);
+
+  // al abrir la app (o volver a ella) revisa si hay versión nueva: si no está a medio llenar algo, se recarga sola
+  const aMedias = useRef(false);
+  const llenando = !!(foto || horo || trabajos || incidencia || firmaOp || firmaSup || paso > 1);
+  useEffect(() => { aMedias.current = llenando; }, [llenando]);
+  useEffect(() => {
+    const revisar = async () => {
+      if (document.visibilityState !== "visible" || !(await hayVersionNueva())) return;
+      if (aMedias.current) setActualizar(true); else window.location.reload();
+    };
+    revisar();
+    document.addEventListener("visibilitychange", revisar);
+    return () => document.removeEventListener("visibilitychange", revisar);
+  }, []);
 
   const ponerOp = (o) => setOp(o);
   // su día (lo del servidor y lo marcado sin señal) se guarda en el celular para poder abrir sin señal
@@ -309,6 +336,12 @@ export default function OperadorPortal() {
   const tarjeta = { background: "#fff", border: "3px solid #111", boxShadow: "8px 8px 0 #111", padding: "24px 20px", width: "100%", maxWidth: 420, boxSizing: "border-box" };
   const mensajes = (
     <>
+      {actualizar && (
+        <div style={{ background: "#e8f1ff", border: "2px solid #111", padding: "10px 12px", margin: "0 0 12px", fontSize: 13.5 }}>
+          <b>Hay una versión nueva de la app.</b>
+          <button type="button" onClick={() => window.location.reload()} style={{ display: "block", marginTop: 8, background: "#111", color: "#fff", border: "none", padding: "8px 12px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>↻ Actualizar</button>
+        </div>
+      )}
       {token && (pendientes > 0 || sinSenal) && (
         <div style={{ background: "#fff6d8", border: "2px solid #111", padding: "10px 12px", margin: "0 0 12px", fontSize: 13.5 }}>
           <b>📴 {sinSenal ? "Sin señal" : "Hay señal"}.</b>{" "}
@@ -374,6 +407,7 @@ export default function OperadorPortal() {
         ) : tipo ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <h3 style={{ margin: 0, fontSize: 17 }}>Marcar {tipo === "entrada" ? "ENTRADA" : "SALIDA"}</h3>
+            {tipo === "salida" && <p style={{ margin: "-6px 0 0", color: "#666", fontSize: 13 }}>Al marcar tu salida te salen las preguntas para tu reporte del día.</p>}
             <input ref={entradaFoto} type="file" accept="image/*" capture="environment" onChange={elegirFoto} style={{ display: "none" }} />
             {foto ? (
               <div>
