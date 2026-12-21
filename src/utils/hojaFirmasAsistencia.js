@@ -58,6 +58,16 @@ export function trabajadoresHoja(colaboradores) {
 
 export const nombreArchivoHoja = (semana, lunes) => `FIRMAS-ASISTENCIA-SEMANA${semana}-${lunes.getFullYear()}`;
 
+/**
+ * Fecha que va arriba de la hoja: el día en que se genera. Si se genera ya pasado el mes de la semana
+ * (ej. la semana del 24 de noviembre se saca el 3 de diciembre), va el último día de ese mes.
+ */
+export function fechaDeHoja(lunes, generado = new Date()) {
+  const hoy = new Date(generado.getFullYear(), generado.getMonth(), generado.getDate());
+  const finMes = new Date(lunes.getFullYear(), lunes.getMonth() + 1, 0);
+  return hoy > finMes ? finMes : hoy;
+}
+
 export const fechaLargaMX = (d) => `${d.getDate()} DE ${MESES[d.getMonth()]} DE ${d.getFullYear()}`;
 
 /** "PERIODO DEL 14 AL 20 DE DICIEMBRE DE 2026" (o "DEL 28 DE DICIEMBRE DE 2026 AL 3 DE ENERO DE 2027"). */
@@ -68,7 +78,7 @@ export function periodoTexto(lunes) {
   return `PERIODO DEL ${fechaLargaMX(lunes)} AL ${fechaLargaMX(dom)}`;
 }
 
-export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, descargar = true, nombreArchivo }) {
+export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, descargar = true, nombreArchivo, generado = new Date() }) {
   const doc = new jsPDF({ unit: "mm", format: "letter", orientation: "landscape", compress: true });
   const W = 279.4, H = 215.9, M = 6;
   const ancho = W - M * 2;
@@ -82,7 +92,6 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
   const xTotD = xDias + wDiaPar * 7, xTotE = xTotD + wTot;
 
   const fechas = Array.from({ length: 7 }, (_, i) => { const d = new Date(lunes); d.setDate(lunes.getDate() + i); return d; });
-  const sabado = fechas[5];
   const anio = String(lunes.getFullYear());
 
   const caja = (x, y, w, h, fondo) => {
@@ -120,9 +129,11 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
     const wAnio = 7;
     const xAnio = W - M - wAnio;
     // logo
-    const hLogo = hA + hB + hC - 3;
-    const wLogo = Math.min(hLogo * LOGO_MAQSOL_TRANSPARENTE_RELACION, wNo + wNum + wNom - 4);
-    try { doc.addImage(LOGO_MAQSOL_TRANSPARENTE, "PNG", M + 1.5, y0 + 1.5, wLogo, wLogo / LOGO_MAQSOL_TRANSPARENTE_RELACION); } catch { /* sin logo */ }
+    // logo más chico y centrado en su cuadro
+    const wCaja = xPue - M, hCaja = hA + hB + hC;
+    const hLogo = hCaja - 7;
+    const wLogo = hLogo * LOGO_MAQSOL_TRANSPARENTE_RELACION;
+    try { doc.addImage(LOGO_MAQSOL_TRANSPARENTE, "PNG", M + (wCaja - wLogo) / 2, y0 + (hCaja - hLogo) / 2, wLogo, hLogo); } catch { /* sin logo */ }
     caja(M, y0, xPue - M, hA + hB + hC);
     // razón social y RFC
     caja(xPue, y0, xDer - xPue, hA);
@@ -137,7 +148,7 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
     texto(String(semana), xAnio - wNumSem, y0, wNumSem, hA, { sz: 24, bold: true });
     // fecha (sábado de la semana)
     caja(xDer, y0 + hA, xAnio - xDer, hB, AMARILLO);
-    texto(fechaLargaMX(sabado), xDer, y0 + hA, xAnio - xDer, hB, { sz: 10, bold: true });
+    texto(fechaLargaMX(fechaDeHoja(lunes, generado)), xDer, y0 + hA, xAnio - xDer, hB, { sz: 10, bold: true });
     // año en vertical
     const hDig = (hA + hB + hC) / 4;
     [...anio].forEach((dg, k) => { caja(xAnio, y0 + k * hDig, wAnio, hDig, k % 2 ? [245, 245, 245] : null); texto(dg, xAnio, y0 + k * hDig, wAnio, hDig, { sz: 11, bold: true }); });
