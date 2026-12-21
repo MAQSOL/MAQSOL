@@ -45,7 +45,7 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
 
   // --- máquina y obra
   const [equipos, setEquipos] = useState(null);
-  const [asig, setAsig] = useState(() => ({ equipoId: "", cliente: "", obra: "", ubicacion: "", ...(c.asignacionQR || {}) }));
+  const [asig, setAsig] = useState(() => ({ equipoId: "", cliente: "", obra: "", ubicacion: "", supervisor: "", ...(c.asignacionQR || {}) }));
   const [msgAsig, setMsgAsig] = useState(null);
   const [guardandoAsig, setGuardandoAsig] = useState(false);
 
@@ -116,7 +116,7 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
     const limpio = Object.fromEntries(Object.entries(esOp ? asig : { ...asig, equipoId: "" }).filter(([k]) => k !== "asignadoEn").map(([k, v]) => [k, String(v || "").trim()]).filter(([, v]) => v));
     const asignacionQR = Object.keys(limpio).length ? { ...(c.asignacionQR || {}), ...limpio, asignadoEn: new Date().toLocaleString("es-MX") } : undefined;
     // lo que se borró en el formulario también se borra de la asignación
-    if (asignacionQR) for (const k of ["equipoId", "cliente", "obra", "ubicacion"]) if (!limpio[k]) delete asignacionQR[k];
+    if (asignacionQR) for (const k of ["equipoId", "cliente", "obra", "ubicacion", "supervisor"]) if (!limpio[k]) delete asignacionQR[k];
     await actualizar({ asignacionQR });
     setGuardandoAsig(false);
     setMsgAsig({ ok: true, texto: esOp ? "Máquina y obra guardadas." : "Obra guardada." });
@@ -244,7 +244,8 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <label style={etq}>CLIENTE<input style={{ ...campo, marginTop: 4 }} maxLength={120} value={asig.cliente || ""} onChange={(e) => setAsig((a) => ({ ...a, cliente: e.target.value }))} /></label>
             <label style={etq}>OBRA<input style={{ ...campo, marginTop: 4 }} maxLength={150} value={asig.obra || ""} onChange={(e) => setAsig((a) => ({ ...a, obra: e.target.value }))} /></label>
-            <label style={{ ...etq, gridColumn: "1 / -1" }}>UBICACIÓN DE LA OBRA<input style={{ ...campo, marginTop: 4 }} maxLength={200} value={asig.ubicacion || ""} onChange={(e) => setAsig((a) => ({ ...a, ubicacion: e.target.value }))} /></label>
+            <label style={etq}>UBICACIÓN DE LA OBRA<input style={{ ...campo, marginTop: 4 }} maxLength={200} value={asig.ubicacion || ""} onChange={(e) => setAsig((a) => ({ ...a, ubicacion: e.target.value }))} /></label>
+            <label style={etq}>NOMBRE DEL SUPERVISOR<input style={{ ...campo, marginTop: 4 }} maxLength={120} placeholder="Quien lo recibe en la obra" value={asig.supervisor || ""} onChange={(e) => setAsig((a) => ({ ...a, supervisor: e.target.value }))} /></label>
           </div>
           <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end" }}>
             <button type="button" className="btn-sys btn-excel" style={{ ...btn, opacity: guardandoAsig ? 0.6 : 1 }} disabled={guardandoAsig} onClick={guardarAsignacion}>
