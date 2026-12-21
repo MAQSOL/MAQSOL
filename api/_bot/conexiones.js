@@ -60,8 +60,10 @@ async function sb(ruta, opciones = {}) {
     // llave nueva de Supabase (sb_secret_…): va solo en apikey. La vieja (service_role, eyJ…) también en Authorization.
     headers: { apikey: SB_KEY(), ...(/^eyJ/.test(SB_KEY() || "") ? { Authorization: `Bearer ${SB_KEY()}` } : {}), "Content-Type": "application/json", ...(opciones.headers || {}) }
   });
-  if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return r.status === 204 ? null : r.json();
+  const cuerpo = await r.text();
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${cuerpo.slice(0, 200)}`);
+  // al guardar (return=minimal) Supabase contesta 201 sin nada escrito: eso es "listo", no un error
+  return cuerpo ? JSON.parse(cuerpo) : null;
 }
 const rpc = (fn, args) => sb(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) });
 
