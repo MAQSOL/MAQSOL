@@ -180,6 +180,7 @@ function AsignacionesOperadores({ esAdmin }) {
   const [datos, setDatos] = useState(null); // { operadores, equipos }
   const [editando, setEditando] = useState(null);
   const [f, setF] = useState({});
+  const [inicial, setInicial] = useState({}); // cómo estaba al abrir "Cambiar": solo se guarda lo que se tocó
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
 
@@ -189,11 +190,19 @@ function AsignacionesOperadores({ esAdmin }) {
       supabase.from("equipos_internos").select("id, data")
     ]);
     setDatos({
-      operadores: (cols || []).filter((c) => (c.data?.esOperador === true || pareceOperador(c.data?.puesto) || c.data?.telefonoWA) && !c.data?.baja).sort((a, b) => (a.data.nombre || "").localeCompare(b.data.nombre || "")),
+      operadores: (cols || []).filter((c) => (c.data?.rol === "operador" || ((!c.data?.rol || c.data.rol === "operador") && (c.data?.esOperador === true || pareceOperador(c.data?.puesto) || c.data?.telefonoWA))) && !c.data?.baja).sort((a, b) => (a.data.nombre || "").localeCompare(b.data.nombre || "")),
       equipos: (eqs || []).filter((e) => e.data && !e.data.baja).map((e) => ({ id: e.id, nombre: nombreEquipo(e) })).sort((a, b) => a.nombre.localeCompare(b.nombre))
     });
   };
-  const abrir = () => { setAbierto((v) => !v); if (!datos) cargar(); };
+  // se vuelve a cargar cada vez que se abre, y mientras está abierto se entera de lo que cambie la ficha
+  const abrir = () => { if (!abierto) cargar(); setAbierto((v) => !v); };
+  useEffect(() => {
+    if (!abierto) return;
+    const canal = supabase.channel("asignaciones-operadores")
+      .on("postgres_changes", { event: "*", schema: "public", table: "colaboradores" }, () => cargar())
+      .subscribe();
+    return () => { supabase.removeChannel(canal); };
+  }, [abierto]);
   const equipoNombre = (id) => datos?.equipos.find((e) => e.id === id)?.nombre || "";
 
   async function guardar(quitar = false) {
@@ -207,7 +216,11 @@ function AsignacionesOperadores({ esAdmin }) {
       if (e1 || !fila) throw new Error();
       const data = { ...fila.data };
       if (tel) data.telefonoWA = tel10(tel); else delete data.telefonoWA;
-      const limpio = Object.fromEntries(Object.entries(f).filter(([k]) => k !== "telefonoWA").map(([k, v]) => [k, String(v || "").trim()]).filter(([, v]) => v));
+      // sobre lo que hay HOY en la base (por si la ficha lo cambió mientras) se aplica solo lo que se tocó aquí
+      const tocado = Object.keys(f).filter((k) => k !== "telefonoWA" && k !== "asignadoEn" && String(f[k] || "").trim() !== String(inicial[k] || "").trim());
+      const actual = { ...(data.asignacionQR || {}) };
+      for (const k of tocado) actual[k] = String(f[k] || "").trim();
+      const limpio = Object.fromEntries(Object.entries(actual).filter(([k]) => k !== "asignadoEn").map(([k, v]) => [k, String(v || "").trim()]).filter(([, v]) => v));
       if (quitar || Object.keys(limpio).length === 0) delete data.asignacionQR;
       else data.asignacionQR = { ...limpio, asignadoEn: new Date().toLocaleString("es-MX") };
       const { error: e2 } = await supabase.from("colaboradores").upsert({ id: editando.id, data, updated_at: new Date().toISOString() });
@@ -246,7 +259,7 @@ function AsignacionesOperadores({ esAdmin }) {
                       <td style={{ padding: "9px 6px" }}>{a && (a.cliente || a.obra) ? [a.cliente, a.obra].filter(Boolean).join(" · ") : <span style={{ color: "#aaa" }}>Sin obra asignada</span>}</td>
                       <td style={{ padding: "9px 6px", textAlign: "right" }}>
                         {esAdmin ? (
-                          <button onClick={() => { setEditando(c); setF({ equipoId: "", ...(a || {}), telefonoWA: telBonito(c.data.telefonoWA) }); setError(""); }} style={{ background: "#fff", color: "#1565c0", border: "1.5px solid #1565c0", padding: "4px 10px", fontWeight: 800, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>
+                          <button onClick={() => { setEditando(c); setF({ equipoId: "", ...(a || {}), telefonoWA: telBonito(c.data.telefonoWA) }); setInicial({ equipoId: "", ...(a || {}) }); setError(""); }} style={{ background: "#fff", color: "#1565c0", border: "1.5px solid #1565c0", padding: "4px 10px", fontWeight: 800, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>
                             {a ? "Cambiar" : "Asignar"}
                           </button>
                         ) : <IconoCandado style={{ width: 13, height: 13, color: ROJO }} />}

@@ -129,11 +129,13 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
   }
 
   const equipo = equipos?.find((e) => e.id === asig.equipoId);
+  const sinGuardar = ["equipoId", "cliente", "obra", "ubicacion", "supervisor"]
+    .some((k) => (k === "equipoId" && !esOp ? false : String(asig[k] || "").trim() !== String(c.asignacionQR?.[k] || "").trim()));
   const aviso = (m) => m && <p style={{ margin: "8px 0 0", fontSize: 13, fontWeight: 700, color: m.ok ? "#1f8b4c" : ROJO }}>{m.texto}</p>;
 
   return (
     <div>
-      <button type="button" onClick={onVolver} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontWeight: 800, fontSize: 13.5, marginBottom: 10, fontFamily: "inherit" }}>
+      <button type="button" onClick={() => { if (sinGuardar && !window.confirm("No guardaste la máquina y obra. ¿Salir sin guardar?")) return; onVolver(); }} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontWeight: 800, fontSize: 13.5, marginBottom: 10, fontFamily: "inherit" }}>
         ← Volver a la lista
       </button>
       <h3 style={{ margin: "0 0 2px" }}>{c.nombre}</h3>
@@ -247,7 +249,8 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
             <label style={etq}>UBICACIÓN DE LA OBRA<input style={{ ...campo, marginTop: 4 }} maxLength={200} value={asig.ubicacion || ""} onChange={(e) => setAsig((a) => ({ ...a, ubicacion: e.target.value }))} /></label>
             <label style={etq}>NOMBRE DEL SUPERVISOR<input style={{ ...campo, marginTop: 4 }} maxLength={120} placeholder="Quien lo recibe en la obra" value={asig.supervisor || ""} onChange={(e) => setAsig((a) => ({ ...a, supervisor: e.target.value }))} /></label>
           </div>
-          <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end" }}>
+          <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            {sinGuardar && !guardandoAsig && <span style={{ fontSize: 13, fontWeight: 800, color: ROJO }}>⚠ Cambios sin guardar</span>}
             <button type="button" className="btn-sys btn-excel" style={{ ...btn, opacity: guardandoAsig ? 0.6 : 1 }} disabled={guardandoAsig} onClick={guardarAsignacion}>
               {guardandoAsig ? "Guardando…" : esOp ? "Guardar máquina y obra" : "Guardar obra"}
             </button>
