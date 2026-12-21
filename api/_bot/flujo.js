@@ -14,6 +14,7 @@
 //        avisar?(evento) → aviso al grupo de los jefes (Telegram); si falla, no afecta al operador }
 
 import { rolDe } from "../../src/utils/operadoresQR.js";
+import { fraseDelDia, cierreDelDia } from "../../src/utils/frasesOperador.js";
 
 // técnicos, ayudantes, administrativos… (ROL de su ficha): siempre personal operativo, sin preguntarles.
 // Si el SQL bot_rol.sql todavía no está, no llega "rol" y se pregunta como antes.
@@ -133,9 +134,12 @@ export async function procesar(msg, d) {
       fueraServicio: false, diesel: false, servicioMecanico: false, archivos: {}
     });
     if (!r?.ok) return decir(textoError(r?.error));
+    const nuevo = !op.reporte; // si es una corrección no se repite la despedida
     reiniciar({ paso: "listo" });
     op = { ...op, reporte: r.reporte };
-    return mandarPdf(r.reporte, true, true);
+    const enviado = await mandarPdf(r.reporte, true, true);
+    if (nuevo) await decir(cierreDelDia(op.fechaISO, nombre));
+    return enviado;
   }
 
   // marcar entrada o salida con el número del horómetro (la foto ya se guardó)
@@ -151,7 +155,8 @@ export async function procesar(msg, d) {
     await avisarJefes({ tipo, hora: r.hora, horometro: horo, fotoId });
     if (tipo === "entrada") {
       reiniciar();
-      return decir(`✓ Entrada marcada a las *${hora12(r.hora)}*\n${op.equipo}${op.obra ? " · " + op.obra : ""}\nHorómetro: ${horo}\n\nAl terminar tu jornada mándame la *foto del horómetro* con el número escrito en el mensaje.`);
+      await decir(`✓ Entrada marcada a las *${hora12(r.hora)}*\n${op.equipo}${op.obra ? " · " + op.obra : ""}\nHorómetro: ${horo}\n\nAl terminar tu jornada mándame la *foto del horómetro* con el número escrito en el mensaje.`);
+      return decir(`💪 ${fraseDelDia(op.fechaISO)}`);
     }
     return preguntaGeneral(`✓ Salida marcada a las *${hora12(r.hora)}* · horómetro ${horo}\n\nAhora tu reporte:\n`);
   }
@@ -178,8 +183,11 @@ export async function procesar(msg, d) {
     if (!r?.ok) return decir(textoError(r?.error));
     op = await d.db.operador(tel);
     await avisarJefes({ tipo, hora: r.hora, fotoId: imagenId, personal: true });
-    if (tipo === "entrada") return decir(`✓ Entrada marcada a las *${hora12(r.hora)}*\n\nAl terminar tu jornada mándame otra *foto* de donde estás para marcar tu *salida*.`);
-    return decir(`✓ Salida marcada a las *${hora12(r.hora)}*\n\n¡Gracias ${nombre}, buen trabajo! 👷`);
+    if (tipo === "entrada") {
+      await decir(`✓ Entrada marcada a las *${hora12(r.hora)}*\n\nAl terminar tu jornada mándame otra *foto* de donde estás para marcar tu *salida*.`);
+      return decir(`💪 ${fraseDelDia(op.fechaISO)}`);
+    }
+    return decir(`✓ Salida marcada a las *${hora12(r.hora)}*\n\n${cierreDelDia(op.fechaISO, nombre)}`);
   }
 
   try {

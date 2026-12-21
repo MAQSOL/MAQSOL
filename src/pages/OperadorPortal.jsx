@@ -3,6 +3,7 @@
 // igual que con el bot de Telegram. Lo hace api/operador.js con la máquina que tiene asignada.
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { fraseDelDia, cierreDelDia } from "../utils/frasesOperador";
 import FirmaPad from "../components/FirmaPad";
 import logo from "../assets/logo.png";
 
@@ -155,6 +156,8 @@ export default function OperadorPortal() {
   const [sinSenal, setSinSenal] = useState(false);
   const enviando = useRef(false);
   const [actualizar, setActualizar] = useState(false);
+  const [frase, setFrase] = useState("");
+  const fechaHoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
   // al abrir la app (o volver a ella) revisa si hay versión nueva: si no está a medio llenar algo, se recarga sola
   const aMedias = useRef(false);
@@ -231,7 +234,7 @@ export default function OperadorPortal() {
       !window.confirm("Tienes cosas guardadas sin enviar. Se enviarán cuando vuelvas a entrar con TU usuario. ¿Salir?")) return;
     localStorage.removeItem(CLAVE);
     setToken(""); setOp(null); setPdf(null); setFoto(""); setHoro(""); setAviso(""); setTrabajos(""); setIncidencia(""); setPaso(1); setHayIncidencia(null); setComida("normal"); setFirmaOp(""); setFirmaSup(""); setSupervisor("");
-    setComb(false); setFotoComb(""); setNotaComb("");
+    setComb(false); setFotoComb(""); setNotaComb(""); setFrase("");
     setError(mensaje);
   };
 
@@ -317,13 +320,13 @@ export default function OperadorPortal() {
       if (!guardarParaDespues(tipo, cuerpo)) return setError("Tu celular no tiene espacio para guardar la foto. Libera espacio o busca señal.");
       const h = horaDe(ahora);
       setOp((o) => ({ ...o, [tipo]: h, [tipo === "entrada" ? "horoEntrada" : "horoSalida"]: horo }));
-      setFoto(""); setHoro("");
+      setFoto(""); setHoro(""); setFrase(tipo === "entrada" ? fraseDelDia(fechaHoy()) : "");
       setAviso(`📴 Sin señal: tu ${tipo} quedó guardada en el celular a las ${hora12(h)} y se envía sola cuando haya señal.${tipo === "salida" ? " Ahora contesta las preguntas de tu reporte." : ""}`);
       if (tipo === "salida") { setPaso(1); setHayIncidencia(null); setComida("normal"); setFirmaOp(""); setFirmaSup(""); }
       return;
     }
     if (!j.ok) return j.salir ? salir(j.error) : setError(j.error);
-    ponerOp(j.op); setFoto(""); setHoro("");
+    ponerOp(j.op); setFoto(""); setHoro(""); setFrase(j.tipo === "entrada" ? fraseDelDia(fechaHoy()) : "");
     setAviso(`✓ ${j.tipo === "entrada" ? "Entrada" : "Salida"} marcada a las ${hora12(j.hora)}${j.tipo === "salida" ? " — ahora contesta las preguntas de tu reporte." : ""}`);
     if (j.tipo === "salida") { setPaso(1); setHayIncidencia(null); setComida("normal"); setFirmaOp(""); setFirmaSup(""); }
   };
@@ -382,6 +385,7 @@ export default function OperadorPortal() {
       )}
       {error && <p style={{ color: "#c62828", fontSize: 14, margin: "0 0 12px", fontWeight: 600, whiteSpace: "pre-line" }}>{error}</p>}
       {aviso && <p style={{ color: "#1f8b4c", fontSize: 15, margin: "0 0 12px", fontWeight: 700 }}>{aviso}</p>}
+      {frase && <div style={{ background: "#fff", border: "2px solid #111", borderLeft: "6px solid #f9b800", padding: "10px 12px", margin: "0 0 12px", fontSize: 14.5, fontWeight: 600 }}>💪 {frase}</div>}
     </>
   );
 
@@ -460,7 +464,7 @@ export default function OperadorPortal() {
               ? <p style={{ margin: 0, fontWeight: 700 }}>📴 Tu reporte de hoy está guardado en el celular. Se envía solo cuando haya señal.</p>
               : <p style={{ margin: 0, fontWeight: 700 }}>Tu reporte de hoy es el <b>{op.reporte.folio}</b> ✓ ({op.reporte.horasTrabajadas || 0} h trabajadas)</p>}
             {pdf && <button type="button" onClick={() => descargarPdf(pdf.base64, pdf.nombre)} style={botonGrande("#1d4f91")}>📄 Descargar mi reporte (PDF)</button>}
-            <p style={{ margin: 0, color: "#888", fontSize: 13 }}>Listo por hoy. ¡Buen trabajo!</p>
+            <div style={{ background: "#fff", border: "2px solid #111", borderLeft: "6px solid #1f8b4c", padding: "10px 12px", fontSize: 14.5, fontWeight: 600 }}>{cierreDelDia(fechaHoy(), String(op.nombre || "").split(" ")[0])}</div>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>

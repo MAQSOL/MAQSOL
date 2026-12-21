@@ -39,7 +39,7 @@ export default async function handler(req, res) {
     const q = req.query || {};
     // mensajes diarios: los manda Vercel (con CRON_SECRET) o a mano con ?avisar=entrada&clave=<TELEGRAM_WEBHOOK_SECRET>
     if (q.avisar) {
-      if (!["entrada", "salida"].includes(q.avisar)) return res.status(400).json({ error: "avisar=entrada o avisar=salida" });
+      if (!["entrada", "salida", "diesel11", "diesel15"].includes(q.avisar)) return res.status(400).json({ error: "avisar=entrada, salida, diesel11 o diesel15" });
       const deVercel = process.env.CRON_SECRET && igual(req.headers.authorization, `Bearer ${process.env.CRON_SECRET}`);
       if (!deVercel && !igual(q.clave, process.env.TELEGRAM_WEBHOOK_SECRET)) return res.status(401).json({ error: "Clave incorrecta." });
       return res.status(200).json(await avisarTelegram(q.avisar, { tg, db: crearDb() }));

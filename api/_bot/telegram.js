@@ -104,6 +104,12 @@ const primerNombre = (n) => String(n || "").trim().split(/\s+/)[0] || "";
 
 export function textoAviso(tipo, op) {
   const nombre = primerNombre(op.nombre);
+  // 11 a. m. y 3 p. m.: a quien trabaja hoy con máquina (ya marcó entrada y todavía no sale)
+  if (tipo === "diesel11" || tipo === "diesel15") {
+    const conMaquina = op.equipoId && !soloPersonal(op) && op.horoEntrada;
+    if (!conMaquina || !op.entrada || op.salida) return "";
+    return `⛽ Hola ${nombre}, recuerda estar al pendiente del *diésel* de tu máquina (${op.equipo}) y solicitarlo con *anticipación*.\n\nSi lo necesitas, escribe *combustible* y mándame la foto del tablero donde se vea el nivel.`;
+  }
   const hoy = `${op.equipo}${op.obra ? " · " + op.obra : ""}`;
   // sin máquina asignada, o entró sin horómetro: es personal operativo (foto de donde está, sin reporte)
   const personal = soloPersonal(op) || !op.equipoId || (op.entrada && !op.horoEntrada);
