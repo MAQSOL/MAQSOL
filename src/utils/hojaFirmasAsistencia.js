@@ -162,7 +162,6 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
   };
 
   const pie = (pag, total) => {
-    linea("Cada trabajador firma el día que asistió  ·  T.E. = tiempo extra en horas  ·  Domingo: descanso", M, H - 5, { sz: 6.8, color: GRIS });
     linea(`Hoja ${pag} de ${total}`, W - M, H - 5, { sz: 6.8, color: GRIS, align: "right" });
   };
 
