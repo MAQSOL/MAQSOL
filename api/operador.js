@@ -48,11 +48,12 @@ export function leerToken(token, ahora = Date.now()) {
 const resumen = (op) => ({
   nombre: op.nombre, fecha: op.fecha, equipo: op.equipo || "", obra: op.obra || "", tieneMaquina: !!op.equipoId,
   entrada: op.entrada || "", salida: op.salida || "", horoEntrada: op.horoEntrada || "", horoSalida: op.horoSalida || "",
-  confirmado: !!op.confirmado,
+  confirmado: !!op.confirmado, supervisor: op.supervisor || "",
   reporte: op.reporte ? { folio: op.reporte.folio || "", horasTrabajadas: op.reporte.horasTrabajadas || "" } : null,
 });
 
 const FOTO_OK = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
+const FIRMA_OK = (f) => /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(String(f || "")) && String(f).length <= 120000;
 const hora = (h) => /^\d{2}:\d{2}$/.test(String(h || "")) ? h : "";
 
 export async function atenderOperador(cuerpo, token, d) {
@@ -110,12 +111,18 @@ export async function atenderOperador(cuerpo, token, d) {
       return { status: 400, json: { ok: false, error: "Revisa la hora de tu comida." } };
     }
     const incidencia = String(cuerpo.incidencia || "").trim().slice(0, 600);
+    // firmas del operador y del supervisor de obra (con su nombre), igual que el reporte del QR
+    const supervisor = String(cuerpo.supervisor || "").trim().slice(0, 120);
+    if (!FIRMA_OK(cuerpo.firmaOperador)) return { status: 400, json: { ok: false, error: "Falta tu firma (o pesa demasiado). Fírmala otra vez." } };
+    if (supervisor.length < 3) return { status: 400, json: { ok: false, error: "Escribe el nombre de tu supervisor." } };
+    if (!FIRMA_OK(cuerpo.firmaSupervisor)) return { status: 400, json: { ok: false, error: "Falta la firma de tu supervisor (o pesa demasiado)." } };
     const r = await d.db.guardarReporte(op.id, {
       inicioTrabajos: op.entrada, finJornada: op.salida, comidaInicio, comidaFin,
       horasTrabajadas: horasTrabajadas(op.entrada, op.salida, comidaInicio, comidaFin), tiempoExtra: "",
       horometroInicial: op.horoEntrada, horometroFinal: op.horoSalida,
       trabajos, observaciones: incidencia ? "Incidencia: " + incidencia : "",
-      fueraServicio: false, diesel: false, servicioMecanico: false, archivos: {}
+      fueraServicio: false, diesel: false, servicioMecanico: false, encargado: supervisor,
+      archivos: { firmaOperador: cuerpo.firmaOperador, firmaSupervisor: cuerpo.firmaSupervisor }
     });
     if (!r?.ok) return { status: 400, json: { ok: false, error: textoError(r?.error) } };
     op = { ...op, reporte: r.reporte };

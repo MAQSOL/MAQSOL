@@ -3,6 +3,7 @@
 // igual que con el bot de Telegram. Lo hace api/operador.js con la máquina que tiene asignada.
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import FirmaPad from "../components/FirmaPad";
 import logo from "../assets/logo.png";
 
 const CLAVE = "maqsol_operador_token";
@@ -62,6 +63,22 @@ function descargarPdf(base64, nombre) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+// la firma se achica (máx. 600 px de ancho) para que pese poco
+function achicarFirma(png) {
+  return new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => {
+      const esc = Math.min(1, 600 / img.width);
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * esc)); c.height = Math.max(1, Math.round(img.height * esc));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL("image/png"));
+    };
+    img.onerror = () => ok(png);
+    img.src = png;
+  });
+}
+
 export default function OperadorPortal() {
   const navigate = useNavigate();
   const [token, setToken] = useState(() => localStorage.getItem(CLAVE) || "");
@@ -85,11 +102,15 @@ export default function OperadorPortal() {
   const [trabajos, setTrabajos] = useState("");
   const [paso, setPaso] = useState(1); // preguntas del reporte, una por una (como el bot): 1 comida, 2 incidencia, 3 trabajos
   const [hayIncidencia, setHayIncidencia] = useState(null);
+  const [firmaOp, setFirmaOp] = useState("");
+  const [firmaSup, setFirmaSup] = useState("");
+  const [supervisor, setSupervisor] = useState("");
+  const [firmando, setFirmando] = useState(null); // "op" | "sup"
   const [pdf, setPdf] = useState(null);
 
   const salir = (mensaje = "") => {
     localStorage.removeItem(CLAVE);
-    setToken(""); setOp(null); setPdf(null); setFoto(""); setHoro(""); setAviso(""); setTrabajos(""); setIncidencia(""); setPaso(1); setHayIncidencia(null); setComida("normal");
+    setToken(""); setOp(null); setPdf(null); setFoto(""); setHoro(""); setAviso(""); setTrabajos(""); setIncidencia(""); setPaso(1); setHayIncidencia(null); setComida("normal"); setFirmaOp(""); setFirmaSup(""); setSupervisor("");
     setError(mensaje);
   };
 
@@ -134,7 +155,7 @@ export default function OperadorPortal() {
     if (!j.ok) return j.salir ? salir(j.error) : setError(j.error);
     setOp(j.op); setFoto(""); setHoro("");
     setAviso(`✓ ${j.tipo === "entrada" ? "Entrada" : "Salida"} marcada a las ${hora12(j.hora)}${j.tipo === "salida" ? ". Ahora contesta 3 preguntas para tu reporte." : ""}`);
-    if (j.tipo === "salida") { setPaso(1); setHayIncidencia(null); setComida("normal"); }
+    if (j.tipo === "salida") { setPaso(1); setHayIncidencia(null); setComida("normal"); setFirmaOp(""); setFirmaSup(""); }
   };
 
   const mandarReporte = async () => {
@@ -143,7 +164,11 @@ export default function OperadorPortal() {
     if (trabajos.trim().length < 3) return setError("Escribe qué hiciste hoy en la obra.");
     setOcupado(true);
     const horas = comida === "normal" ? ["13:00", "14:00"] : comida === "otra" ? [comidaInicio, comidaFin] : ["", ""];
-    const j = await llamar({ accion: "reporte", comidaInicio: horas[0], comidaFin: horas[1], incidencia: hayIncidencia ? incidencia : "", trabajos }, token);
+    if (!firmaOp) return setError("Falta tu firma.");
+    if (supervisor.trim().length < 3) return setError("Escribe el nombre de tu supervisor.");
+    if (!firmaSup) return setError("Falta la firma de tu supervisor.");
+    const j = await llamar({ accion: "reporte", comidaInicio: horas[0], comidaFin: horas[1], incidencia: hayIncidencia ? incidencia : "", trabajos,
+      firmaOperador: firmaOp, firmaSupervisor: firmaSup, supervisor: supervisor.trim() }, token);
     setOcupado(false);
     if (!j.ok) return j.salir ? salir(j.error) : setError(j.error);
     setOp(j.op);
@@ -151,6 +176,13 @@ export default function OperadorPortal() {
     setAviso(`✓ Reporte ${j.op?.reporte?.folio || ""} enviado a la oficina`);
   };
 
+  const PASOS = 5;
+  const cajaFirma = (firma, abrir, texto = "Tu firma") => (
+    <div style={{ border: "2px solid #111", background: "#fafafa", padding: 10, textAlign: "center" }}>
+      {firma ? <img src={firma} alt={texto} style={{ maxWidth: "100%", maxHeight: 110 }} /> : <div style={{ color: "#aaa", padding: "24px 0", fontSize: 14 }}>Sin firma</div>}
+      <button type="button" onClick={abrir} style={{ ...botonGrande(firma ? "#555" : "#1d4f91"), marginTop: 8, width: "100%" }}>{firma ? "Firmar otra vez" : "✍️ Firmar"}</button>
+    </div>
+  );
   const pregunta = { margin: "4px 0 0", fontSize: 18, fontWeight: 800, lineHeight: 1.3 };
   const atras = { background: "none", border: "none", color: "#666", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: 13.5, padding: 0, alignSelf: "flex-start" };
   const tarjeta = { background: "#fff", border: "3px solid #111", boxShadow: "8px 8px 0 #111", padding: "24px 20px", width: "100%", maxWidth: 420, boxSizing: "border-box" };
@@ -239,9 +271,9 @@ export default function OperadorPortal() {
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <h3 style={{ margin: 0, fontSize: 17 }}>Tu reporte de hoy</h3>
-              <span style={{ fontSize: 12.5, fontWeight: 800, color: "#888" }}>Pregunta {paso} de 3</span>
+              <span style={{ fontSize: 12.5, fontWeight: 800, color: "#888" }}>Paso {paso} de {PASOS}</span>
             </div>
-            <div style={{ height: 6, background: "#eee" }}><div style={{ width: (paso / 3) * 100 + "%", height: "100%", background: ROJO, transition: "width .25s" }} /></div>
+            <div style={{ height: 6, background: "#eee" }}><div style={{ width: (paso / PASOS) * 100 + "%", height: "100%", background: ROJO, transition: "width .25s" }} /></div>
 
             {paso === 1 && (
               <>
@@ -296,13 +328,52 @@ export default function OperadorPortal() {
               <>
                 <p style={pregunta}>🛠 ¿Qué hiciste hoy en la obra?</p>
                 <textarea style={{ ...campo, minHeight: 100, resize: "vertical" }} value={trabajos} onChange={(e) => setTrabajos(e.target.value)} placeholder="Ej. Excavación de zanja en el área norte" autoFocus />
+                <button type="button" style={botonGrande()} onClick={() => {
+                  if (trabajos.trim().length < 3) return setError("Escribe qué hiciste hoy en la obra.");
+                  setError(""); setPaso(4);
+                }}>Siguiente →</button>
+                <button type="button" style={atras} onClick={() => { setError(""); setPaso(2); }}>← Atrás</button>
+              </>
+            )}
+
+            {paso === 4 && (
+              <>
+                <p style={pregunta}>✍️ Tu firma</p>
+                <p style={{ margin: 0, color: "#666", fontSize: 13.5 }}>Firma con tu dedo. Va en tu reporte como <b>{op.nombre}</b>.</p>
+                {cajaFirma(firmaOp, () => setFirmando("op"))}
+                <button type="button" style={botonGrande()} onClick={() => {
+                  if (!firmaOp) return setError("Falta tu firma.");
+                  setError(""); if (!supervisor) setSupervisor(op.supervisor || ""); setPaso(5);
+                }}>Siguiente →</button>
+                <button type="button" style={atras} onClick={() => { setError(""); setPaso(3); }}>← Atrás</button>
+              </>
+            )}
+
+            {paso === 5 && (
+              <>
+                <p style={pregunta}>👷‍♂️ Tu supervisor de obra</p>
+                <div>
+                  <label style={etiqueta}>NOMBRE DE TU SUPERVISOR</label>
+                  <input style={campo} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} maxLength={120} placeholder="Nombre completo de quien te supervisa" />
+                </div>
+                <p style={{ margin: 0, color: "#666", fontSize: 13.5 }}>Pásale tu celular para que firme:</p>
+                {cajaFirma(firmaSup, () => setFirmando("sup"), "Firma del supervisor")}
                 <div style={{ border: "2px dashed #ccc", padding: "8px 10px", fontSize: 13, color: "#555" }}>
                   <div>🍽 Comida: <b>{comida === "normal" ? "de 1:00 a 2:00" : comida === "no" ? "no comí" : `de ${hora12(comidaInicio)} a ${hora12(comidaFin)}`}</b></div>
                   <div>⚠️ Incidencia: <b>{hayIncidencia && incidencia.trim() ? incidencia.trim() : "ninguna"}</b></div>
+                  <div>🛠 Trabajos: <b>{trabajos.trim()}</b></div>
                 </div>
                 <button type="button" disabled={ocupado} onClick={mandarReporte} style={{ ...botonGrande(), opacity: ocupado ? 0.7 : 1 }}>{ocupado ? "Enviando…" : "✓ Enviar mi reporte"}</button>
-                <button type="button" style={atras} onClick={() => { setError(""); setPaso(2); }}>← Atrás</button>
+                <button type="button" style={atras} onClick={() => { setError(""); setPaso(4); }}>← Atrás</button>
               </>
+            )}
+            {firmando && (
+              <FirmaPad
+                titulo={firmando === "op" ? "Tu firma" : "Firma del supervisor"}
+                subtitulo={firmando === "op" ? op.nombre : supervisor.trim() || "Supervisor de obra"}
+                onCancelar={() => setFirmando(null)}
+                onGuardar={async (png) => { const chica = await achicarFirma(png); (firmando === "op" ? setFirmaOp : setFirmaSup)(chica); setFirmando(null); setError(""); }}
+              />
             )}
           </div>
         )}
