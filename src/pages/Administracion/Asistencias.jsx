@@ -349,10 +349,21 @@ function Asistencias() {
         const prev = sem[id]?.[i];
         if (!prev) return;
         const ajustado = (prev.entrada || "") !== (r.entrada || "") || (prev.salida || "") !== (r.salida || "");
-        const { solicitudCorreccion, ...resto } = prev;
+        const { solicitudCorreccion, incorrecto, incorrectoEn, ...resto } = prev;
+        void incorrecto; void incorrectoEn;
         sem[id][i] = { ...resto, entrada: r.entrada || "", salida: r.salida || "", confirmado: true, confirmadoEn: cuando, ...(ajustado ? { editadoEnOficina: true } : {}),
           ...(solicitudCorreccion ? { solicitudAtendida: { ...solicitudCorreccion, atendidaEn: cuando } } : {}) };
       });
+      return sem;
+    });
+  };
+
+  // la oficina revisó lo que marcó y está mal: no pasa a la asistencia (se puede abrir y confirmar después)
+  const incorrectoQR = (c, i) => {
+    if (!window.confirm(`¿Marcar como INCORRECTO lo que ${c.nombre} marcó el ${DIAS[i].toLowerCase()}?\n\nNo pasa a la asistencia. Después puedes abrirlo para ajustar la hora y confirmarlo.`)) return;
+    const cuando = new Date().toISOString();
+    escribirQR((sem) => {
+      if (sem[c.id]?.[i]) sem[c.id][i] = { ...sem[c.id][i], incorrecto: true, incorrectoEn: cuando };
       return sem;
     });
   };
@@ -1258,6 +1269,7 @@ function Asistencias() {
                                       esAdmin={esAdminReal}
                                       onAbrir={() => setDetalleQR({ c, i })}
                                       onConfirmar={() => confirmarQR([{ id: c.id, i, r: qr }])}
+                                      onIncorrecto={() => incorrectoQR(c, i)}
                                     />
 
                                     {extras > 0 && (

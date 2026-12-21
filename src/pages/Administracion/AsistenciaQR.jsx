@@ -56,8 +56,19 @@ function MarcasReporte({ rep }) {
 }
 
 // Lo que marcó por QR, dentro de la celda del día
-export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar }) {
+export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar, onIncorrecto }) {
   if (!tieneQR(r)) return null;
+
+  // la oficina lo marcó como incorrecto: pastilla roja (clic para ver, ajustar la hora o confirmarlo)
+  if (r.incorrecto && r.confirmado !== true && !pideCorreccion(r)) {
+    return (
+      <button onClick={onAbrir} title="Marcado como incorrecto · no pasó a la asistencia (clic para ver)"
+        style={{ display: "inline-flex", alignItems: "center", gap: 5, margin: "6px auto 0", border: "1px solid #f3c4c4", background: "#fdecec", borderRadius: 20, cursor: "pointer", fontSize: 10.5, fontWeight: 800, color: ROJO, padding: "3px 9px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+        <span style={{ fontSize: 8.5, letterSpacing: 0.6 }}>QR ✗</span>
+        Incorrecto
+      </button>
+    );
+  }
 
   // ya confirmado: una pastilla verde discreta con sus horas
   if (!pendienteQR(r)) {
@@ -99,10 +110,18 @@ export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar }) {
           </div>
         )
       ) : (
-        <button onClick={onConfirmar} title="Está bien: pasarlo a la asistencia"
-          style={{ display: "block", width: "100%", border: "none", background: VERDE, color: "#fff", cursor: "pointer", padding: "6px 0", fontSize: 11, fontWeight: 800, whiteSpace: "nowrap", fontFamily: "inherit" }}>
-          ✓ Confirmar
-        </button>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <button onClick={onConfirmar} title="Está bien: pasarlo a la asistencia"
+            style={{ border: "none", background: VERDE, color: "#fff", cursor: "pointer", padding: "6px 0", fontSize: 11, fontWeight: 800, whiteSpace: "nowrap", fontFamily: "inherit" }}>
+            ✓ Confirmar
+          </button>
+          {onIncorrecto && (
+            <button onClick={onIncorrecto} title="Está mal: no pasa a la asistencia"
+              style={{ border: "none", borderTop: "1px solid #fff", background: ROJO, color: "#fff", cursor: "pointer", padding: "5px 0", fontSize: 11, fontWeight: 800, whiteSpace: "nowrap", fontFamily: "inherit" }}>
+              ✗ Incorrecto
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -251,7 +270,7 @@ export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar
       <div style={{ background: "#fff", width: "100%", maxWidth: 600, maxHeight: "92vh", overflowY: "auto", boxSizing: "border-box", padding: 26, border: "3px solid #111", boxShadow: "8px 8px 0 #111", textAlign: "left" }} onClick={(e) => e.stopPropagation()}>
         <h3 style={{ margin: "0 0 2px", textAlign: "left" }}>{c.nombre}</h3>
         <p style={{ color: "#888", margin: "0 0 16px", fontSize: 14 }}>
-          {DIAS[i]} {fecha} · marcado por QR · {solicitud ? <b style={{ color: ROJO }}>pide corrección</b> : r.confirmado ? <b style={{ color: VERDE }}>confirmado</b> : <b style={{ color: "#b26a00" }}>por confirmar</b>}
+          {DIAS[i]} {fecha} · marcado por QR · {solicitud ? <b style={{ color: ROJO }}>pide corrección</b> : r.confirmado ? <b style={{ color: VERDE }}>confirmado</b> : r.incorrecto ? <b style={{ color: ROJO }}>marcado como incorrecto (no pasó a la asistencia)</b> : <b style={{ color: "#b26a00" }}>por confirmar</b>}
         </p>
 
         {solicitud && (

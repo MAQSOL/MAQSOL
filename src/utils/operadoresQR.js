@@ -27,7 +27,8 @@ export const mismoNombre = (a, b) => {
 // pideCorreccion: el operador dio "Contactar a soporte" (solo un administrador lo ajusta y confirma).
 export const pideCorreccion = (r) => !!(r && r.solicitudCorreccion);
 export const tieneQR = (r) => !!(r && (r.entrada || r.salida || r.solicitudCorreccion));
-export const pendienteQR = (r) => tieneQR(r) && (r.confirmado !== true || pideCorreccion(r));
+// "Incorrecto" (lo marcó la oficina): ya no está pendiente, pero tampoco pasa a la asistencia
+export const pendienteQR = (r) => tieneQR(r) && ((r.confirmado !== true && !r.incorrecto) || pideCorreccion(r));
 export const puedeEntrarQR = (c) => c.esOperador === true && !!(c.usuarioQR || "").trim();
 
 // ¿el puesto es de operador? ("Operador", "Op. de maquinaria", "Operador de maquinaria"…)
