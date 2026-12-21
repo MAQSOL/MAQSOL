@@ -123,23 +123,23 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
 
   const H_FILA_HORARIO = 5, H_FILA_FIRMA = 22;
   const H_BLOQUE = H_FILA_HORARIO + H_FILA_FIRMA;
-  const ALTO_ENC = 31; // del inicio del encabezado al primer renglón de la tabla
+  const ALTO_ENC = 35; // del inicio del encabezado al primer renglón de la tabla
 
   const encabezado = (y0) => {
     // logo y empresa a la izquierda
-    const hLogo = 15, wLogo = hLogo * LOGO_MAQSOL_TRANSPARENTE_RELACION;
+    const hLogo = 19, wLogo = hLogo * LOGO_MAQSOL_TRANSPARENTE_RELACION;
     try { doc.addImage(LOGO_MAQSOL_TRANSPARENTE, "PNG", M + 1, y0, wLogo, hLogo); } catch { /* sin logo */ }
-    const xt = M + wLogo + 6;
-    linea(EMPRESA, xt, y0 + 5, { sz: 12.5, bold: true });
-    linea("RFC " + RFC_EMPRESA, xt, y0 + 9.6, { sz: 7.5, color: GRIS, espacio: 0.2 });
-    linea(`Asistencias de la semana ${semana}  ·  ${periodoTexto(lunes).charAt(0) + periodoTexto(lunes).slice(1).toLowerCase()}`, xt, y0 + 14.2, { sz: 8.5 });
+    const xt = M + wLogo + 7;
+    linea(EMPRESA, xt, y0 + 6.2, { sz: 15.5, bold: true });
+    linea("RFC " + RFC_EMPRESA, xt, y0 + 12, { sz: 9, color: GRIS, espacio: 0.2 });
+    linea(`Asistencias de la semana ${semana}  ·  ${periodoTexto(lunes).charAt(0) + periodoTexto(lunes).slice(1).toLowerCase()}`, xt, y0 + 17.8, { sz: 10 });
     // semana y fecha a la derecha
     const xr = W - M;
-    linea("SEMANA", xr, y0 + 2.6, { sz: 6.5, bold: true, color: GRIS, align: "right", espacio: 0.9 });
-    linea(String(semana), xr, y0 + 12.2, { sz: 30, bold: true, align: "right" });
-    linea(fechaLargaMX(fechaDeHoja(lunes, generado)), xr, y0 + 17, { sz: 7, color: GRIS, align: "right", espacio: 0.3 });
+    linea("SEMANA", xr, y0 + 3, { sz: 7.5, bold: true, color: GRIS, align: "right", espacio: 0.9 });
+    linea(String(semana), xr, y0 + 14.6, { sz: 36, bold: true, align: "right" });
+    linea(fechaLargaMX(fechaDeHoja(lunes, generado)), xr, y0 + 20.4, { sz: 8.2, color: GRIS, align: "right", espacio: 0.3 });
     // línea de acento
-    doc.setDrawColor(...ACENTO); doc.setLineWidth(0.6); doc.line(M, y0 + 19.5, W - M, y0 + 19.5);
+    doc.setDrawColor(...ACENTO); doc.setLineWidth(0.6); doc.line(M, y0 + 23.5, W - M, y0 + 23.5);
 
     // encabezado de la tabla
     const yT = y0 + ALTO_ENC;
