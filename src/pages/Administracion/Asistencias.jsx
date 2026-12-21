@@ -22,6 +22,7 @@ import EnviarCorreoModal from "../../components/EnviarCorreoModal";
 import { descargarAsistenciaPDF } from "../../utils/asistenciaPDF";
 import ReportesOperador from "./ReportesOperador";
 import HojaFirmasModal from "./HojaFirmasModal";
+import { hojaFirmasAsistenciaPDF, trabajadoresHoja, nombreArchivoHoja } from "../../utils/hojaFirmasAsistencia";
 import ListaColaboradores from "./ListaColaboradores";
 import AsistenciaQuincenal from "./AsistenciaQuincenal";
 
@@ -1880,8 +1881,13 @@ function Asistencias() {
             titulo="Enviar asistencias por correo"
             archivo={nombreArchivo}
             generarPDF={asistenciaPDFBase64}
+            extras={[{
+              archivo: nombreArchivoHoja(semana, lunes),
+              etiqueta: "hoja para firmar de los trabajadores",
+              generar: () => hojaFirmasAsistenciaPDF({ trabajadores: trabajadoresHoja(semanales), lunes, semana, descargar: false }),
+            }]}
             asuntoInicial={`Asistencias · Semana ${semana} · ${mes} ${lunes.getFullYear()}`}
-            mensajeInicial={`Buen día,\n\nAdjunto la lista de asistencia de la semana ${semana} (del ${formatoCorto(fechasSemana[0])} al ${formatoCorto(fechasSemana[6])}).\n\nSaludos.`}
+            mensajeInicial={`Buen día,\n\nAdjunto la lista de asistencia de la semana ${semana} y la hoja para firmar de los trabajadores (del ${formatoCorto(fechasSemana[0])} al ${formatoCorto(fechasSemana[6])}).\n\nSaludos.`}
             claveCorreo="asistencias_correo"
             onClose={() => setEnviarCorreo(false)}
           />

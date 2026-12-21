@@ -5,7 +5,20 @@ import CorreosRapidos from "./CorreosRapidos";
 
 // Modal genérico: envía por correo un PDF generado al momento (vía /api/enviar-correo).
 // generarPDF() debe devolver el PDF en base64. claveCorreo guarda el último destinatario (y la copia) usados.
-export default function EnviarCorreoModal({ titulo = "Enviar por correo", archivo, generarPDF, asuntoInicial = "", mensajeInicial = "", claveCorreo = "correo_ultimo", frecuentes, onClose }) {
+// extras (opcional): más PDFs que se pueden adjuntar con su cuadrito: [{ archivo, etiqueta, generar, marcado }]
+// Cada adjunto tiene un botón para descargarlo.
+const bajarPDF = (b64, nombre) => {
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = nombre + ".pdf";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+};
+const btnBajar = { border: "1px solid #bbb", background: "#fff", padding: "4px 10px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit" };
+
+export default function EnviarCorreoModal({ titulo = "Enviar por correo", archivo, generarPDF, extras = [], asuntoInicial = "", mensajeInicial = "", claveCorreo = "correo_ultimo", frecuentes, onClose }) {
+  const [elegidos, setElegidos] = useState(() => extras.map((x) => x.marcado !== false));
   const [para, setPara] = useState(() => { try { return localStorage.getItem(claveCorreo) || ""; } catch { return ""; } });
   const [copia, setCopia] = useState(() => { try { return localStorage.getItem(claveCorreo + "_cc") || ""; } catch { return ""; } });
   const [asunto, setAsunto] = useState(asuntoInicial);
@@ -16,11 +29,13 @@ export default function EnviarCorreoModal({ titulo = "Enviar por correo", archiv
     setEstado("enviando");
     try {
       const pdfB64 = await generarPDF();
+      const attachments = [{ filename: archivo + ".pdf", content: pdfB64 }];
+      for (let i = 0; i < extras.length; i++) if (elegidos[i]) attachments.push({ filename: extras[i].archivo + ".pdf", content: await extras[i].generar() });
       const token = await tokenFresco();
       const r = await fetch("/api/enviar-correo", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ to: para.trim(), cc: copia.trim(), subject: asunto, text: mensaje, attachments: [{ filename: archivo + ".pdf", content: pdfB64 }] }),
+        body: JSON.stringify({ to: para.trim(), cc: copia.trim(), subject: asunto, text: mensaje, attachments }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "No se pudo enviar el correo.");
@@ -63,10 +78,20 @@ export default function EnviarCorreoModal({ titulo = "Enviar por correo", archiv
             <label style={S.label}>MENSAJE</label>
             <textarea style={{ ...S.input, minHeight: 110, resize: "vertical", marginBottom: 14 }} value={mensaje} onChange={(e) => setMensaje(e.target.value)} />
 
-            <label style={S.label}>ADJUNTO</label>
-            <div style={{ border: "2px solid #e3e6ea", padding: "10px 12px", marginBottom: 8, fontSize: 14 }}>
-              📎 {archivo}.pdf <span style={{ color: "#888" }}>(se genera y adjunta automáticamente)</span>
+            <label style={S.label}>{extras.length ? "ADJUNTOS" : "ADJUNTO"}</label>
+            <div style={{ border: "2px solid #e3e6ea", padding: "10px 12px", marginBottom: 8, fontSize: 14, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <span style={{ flex: 1, minWidth: 200 }}>📎 {archivo}.pdf <span style={{ color: "#888" }}>(se genera y adjunta automáticamente)</span></span>
+              <button type="button" style={btnBajar} onClick={async () => bajarPDF(await generarPDF(), archivo)}>⬇ Descargar</button>
             </div>
+            {extras.map((x, i) => (
+              <div key={x.archivo} style={{ border: "2px solid #e3e6ea", padding: "10px 12px", marginBottom: 8, fontSize: 14, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", opacity: elegidos[i] ? 1 : 0.6 }}>
+                <label style={{ flex: 1, minWidth: 200, display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                  <input type="checkbox" checked={!!elegidos[i]} onChange={(e) => setElegidos((v) => v.map((y, k) => (k === i ? e.target.checked : y)))} style={{ width: 17, height: 17 }} />
+                  <span>📎 {x.archivo}.pdf {x.etiqueta && <span style={{ color: "#888" }}>({x.etiqueta})</span>}</span>
+                </label>
+                <button type="button" style={btnBajar} onClick={async () => bajarPDF(await x.generar(), x.archivo)}>⬇ Descargar</button>
+              </div>
+            ))}
 
             {error && <p style={{ color: "#c62828", fontWeight: 700, fontSize: 13.5, margin: "10px 0 0" }}>{error}</p>}
 

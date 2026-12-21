@@ -41,6 +41,23 @@ export function extraDelDia(entrada, salida) {
   return Math.max(0, Math.round((b - a) / 60 - JORNADA_HORAS));
 }
 
+/** Trabajadores para la hoja con lo guardado en su ficha (No. de nómina, nombre de nómina, horario), en orden de nómina. */
+export function trabajadoresHoja(colaboradores) {
+  return colaboradores
+    .filter((c) => !c.baja)
+    .map((c) => ({
+      numNomina: c.numNomina || "",
+      nombre: c.nombreNomina || (c.nombre || "").toUpperCase(),
+      puesto: c.puesto || "",
+      entrada: c.horarioFirma?.entrada || HORARIO_BASE.entrada,
+      salida: c.horarioFirma?.salida || HORARIO_BASE.salida,
+      salidaSabado: c.horarioFirma?.salidaSabado || HORARIO_BASE.salidaSabado,
+    }))
+    .sort((a, b) => (parseInt(a.numNomina, 10) || 9999) - (parseInt(b.numNomina, 10) || 9999) || a.nombre.localeCompare(b.nombre));
+}
+
+export const nombreArchivoHoja = (semana, lunes) => `FIRMAS-ASISTENCIA-SEMANA${semana}-${lunes.getFullYear()}`;
+
 export const fechaLargaMX = (d) => `${d.getDate()} DE ${MESES[d.getMonth()]} DE ${d.getFullYear()}`;
 
 /** "PERIODO DEL 14 AL 20 DE DICIEMBRE DE 2026" (o "DEL 28 DE DICIEMBRE DE 2026 AL 3 DE ENERO DE 2027"). */
@@ -52,7 +69,7 @@ export function periodoTexto(lunes) {
 }
 
 export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, descargar = true, nombreArchivo }) {
-  const doc = new jsPDF({ unit: "mm", format: "letter", orientation: "landscape" });
+  const doc = new jsPDF({ unit: "mm", format: "letter", orientation: "landscape", compress: true });
   const W = 279.4, H = 215.9, M = 6;
   const ancho = W - M * 2;
 
@@ -198,7 +215,7 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
     pie(h + 1, totalHojas);
   }
 
-  const archivo = (nombreArchivo || `FIRMAS-ASISTENCIA-SEMANA${semana}-${anio}`) + ".pdf";
+  const archivo = (nombreArchivo || nombreArchivoHoja(semana, lunes)) + ".pdf";
   if (descargar) doc.save(archivo);
   return doc.output("datauristring").split(",")[1];
 }

@@ -22,7 +22,7 @@ const DOM_TX    = [74, 111, 165];
 const TEXTO     = [68, 68, 68];
 
 export function descargarAsistenciaPDF({ titulo = "Lista de Asistencia", subtitulo = "", mes = "", semana = "", tarjetas = [], nombreArchivo = "ASISTENCIAS", descargar = true, etiqueta = "ASISTENCIAS SEMANA:" }) {
-  const doc = new jsPDF({ unit: "mm", format: "letter" });
+  const doc = new jsPDF({ unit: "mm", format: "letter", compress: true });
   const W = 216, M = 12, ancho = W - M * 2;
   const LIMITE = 252, PIE_Y = 263;
   const GAP_X = 6, GAP_Y = 6;
