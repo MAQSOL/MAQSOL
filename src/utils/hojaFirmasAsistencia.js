@@ -22,7 +22,7 @@ const DIAS = ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SABADO", "DO
 const TEXTO = [28, 28, 28];
 const GRIS = [125, 125, 125];
 const LINEA = [208, 208, 208];
-const FONDO = [246, 246, 246];
+const FONDO = [224, 224, 224];
 const ACENTO = [200, 16, 46];
 
 const aMin = (h) => {
