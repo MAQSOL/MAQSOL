@@ -33,5 +33,18 @@ export const puedeEntrarQR = (c) => c.esOperador === true && !!(c.usuarioQR || "
 // ¿el puesto es de operador? ("Operador", "Op. de maquinaria", "Operador de maquinaria"…)
 export const pareceOperador = (puesto) => /operador|^\s*op\b|maquinaria/i.test(puesto || "");
 
+// Rol: lo elige el administrador en la ficha. Solo los operadores llevan máquina y firman carta responsiva.
+// Si todavía no se ha elegido, se sugiere uno (por puesto o por tipo) hasta que lo confirmen.
+export const ROLES = [["operador", "Operador"], ["tecnico", "Técnico"], ["administrativo", "Administrativo"], ["otro", "Otro"]];
+export const rolDe = (c) => {
+  if (c && ROLES.some(([v]) => v === c.rol)) return c.rol;
+  const p = c?.puesto || "";
+  if (/t[eé]cnic|mec[aá]nic|electric|soldad/i.test(p)) return "tecnico";
+  if (pareceOperador(p)) return "operador";
+  if (c?.tipo === "oficina" || /administ|contad|recursos|oficina|secretar|gerent|direct/i.test(p)) return "administrativo";
+  return c?.esOperador === true ? "operador" : "otro";
+};
+export const esDeOperador = (c) => rolDe(c) === "operador";
+
 // Tipo de empleado: "oficina" se pasa lista por quincena; "operativo" (o sin tipo, como los de antes), por semana
 export const tipoDe = (c) => (c && c.tipo === "oficina" ? "oficina" : "operativo");

@@ -119,6 +119,7 @@ function Asistencias() {
   // el alta va en una ventana que se abre con el botón "Agregar colaborador" (junto a Reportes de operador)
   const [altaAbierta, setAltaAbierta] = useState(false);
   const [nuevoTipo, setNuevoTipo] = useState("operativo"); // operativo = semanal, oficina = quincenal
+  const [filaSel, setFilaSel] = useState(null); // renglón elegido: se pinta gris clarito
   const [listaAbierta, setListaAbierta] = useState(false);
   const cerrarAlta = () => {
     setAltaAbierta(false);
@@ -1088,12 +1089,15 @@ function Asistencias() {
                       </thead>
 
                       <tbody>
+                        <tr style={{ display: "none" }}><td><style>{`.fila-asis:hover > td { background-color: #f4f4f4 !important; } .fila-asis.sel > td { background-color: #ebebeb !important; }`}</style></td></tr>
                         {semanales.map((c, fila) => {
                           const r = resumenColaborador(c.id);
 
                           return (
                             <tr
                               key={c.id}
+                              className={"fila-asis" + (filaSel === c.id ? " sel" : "")}
+                              onClick={() => setFilaSel(c.id)}
                               style={{
                                 background: fila % 2 === 0 ? "#fff" : "#fbfbfb",
                                 opacity: c.baja ? 0.55 : 1

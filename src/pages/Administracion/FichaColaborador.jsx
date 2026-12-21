@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../../supabaseClient";
 import logo from "../../assets/logo.png";
 import { generarGafete } from "../../utils/generarGafete";
-import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, tipoDe } from "../../utils/operadoresQR";
+import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, tipoDe, ROLES, rolDe } from "../../utils/operadoresQR";
 import { descargarFichaPDF } from "../../utils/fichaPersonal";
 import { estadoDocs, tipoNominaDe } from "../../utils/expedientePersonal";
 import { fFecha } from "./estilosAdmin";
@@ -18,6 +18,9 @@ const tituloSeccion = { margin: 0, padding: "7px 12px", background: "#111", colo
 const cuerpo = { padding: "12px" };
 const btn = { padding: "7px 14px", fontSize: 13.5, minHeight: 0 };
 
+// puestos que se ofrecen al escribir (se puede escribir cualquier otro)
+const PUESTOS = ["Operador", "Operador de Maquinaria", "Técnico", "Auxiliar Técnico", "Ayudante General", "Soldador", "Chofer", "Almacenista", "Supervisor", "Administrativo"];
+
 const nombreEquipo = (d = {}) => [d.tipo, d.marca, d.modelo].filter(Boolean).join(" ") || "Equipo sin nombre";
 
 export default function FichaColaborador({ c, colaboradores, guardarColaboradores, nipPropio, onNipCambiado, onVolver,
@@ -26,6 +29,8 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
   const [datos, setDatos] = useState({ nombre: c.nombre || "", puesto: c.puesto || "" });
   const [msgDatos, setMsgDatos] = useState(null);
   const tipo = tipoDe(c);
+  const rol = rolDe(c);
+  const esOp = rol === "operador";
 
   // --- usuario del QR
   const tieneUsuario = c.esOperador === true && !!(c.usuarioQR || "").trim();
@@ -70,6 +75,12 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
     setMsgDatos({ ok: true, texto: nuevo === "oficina" ? "Ahora es de Oficina: aparece en la lista Quincenal." : "Ahora es Operativo: aparece en la lista Semanal." });
   }
 
+  async function cambiarRol(nuevo) {
+    if (nuevo === c.rol) return;
+    await actualizar({ rol: nuevo });
+    setMsgDatos({ ok: true, texto: nuevo === "operador" ? "Ahora es Operador: lleva máquina y firma carta responsiva." : "Listo: sin máquina ni carta responsiva." });
+  }
+
   async function guardarUsuario() {
     const u = usuario.trim().toLowerCase();
     const err = errorUsuarioQR(u, c.id, colaboradores);
@@ -77,11 +88,11 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
     await actualizar({ esOperador: true, usuarioQR: u });
     setUsuario(u);
     setEditandoUsuario(false);
-    setMsgUsuario({ ok: true, texto: tieneUsuario ? "Usuario cambiado." : "Usuario creado. Ya puede entrar al QR del equipo." });
+    setMsgUsuario({ ok: true, texto: tieneUsuario ? "Usuario cambiado." : "Usuario creado. Ya puede marcar su asistencia (app, bot o QR)." });
   }
 
   async function quitarUsuario() {
-    if (!window.confirm(`${c.nombre} ya no podrá entrar al QR del equipo. ¿Quitar su usuario?`)) return;
+    if (!window.confirm(`${c.nombre} ya no podrá marcar su asistencia con usuario. ¿Quitar su usuario?`)) return;
     await actualizar({ esOperador: false, usuarioQR: "" });
     setEditandoUsuario(true);
     setUsuario(sugerirUsuario(c.nombre));
@@ -101,13 +112,14 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
 
   async function guardarAsignacion() {
     setGuardandoAsig(true); setMsgAsig(null);
-    const limpio = Object.fromEntries(Object.entries(asig).filter(([k]) => k !== "asignadoEn").map(([k, v]) => [k, String(v || "").trim()]).filter(([, v]) => v));
+    // quien no es operador no lleva máquina
+    const limpio = Object.fromEntries(Object.entries(esOp ? asig : { ...asig, equipoId: "" }).filter(([k]) => k !== "asignadoEn").map(([k, v]) => [k, String(v || "").trim()]).filter(([, v]) => v));
     const asignacionQR = Object.keys(limpio).length ? { ...(c.asignacionQR || {}), ...limpio, asignadoEn: new Date().toLocaleString("es-MX") } : undefined;
     // lo que se borró en el formulario también se borra de la asignación
     if (asignacionQR) for (const k of ["equipoId", "cliente", "obra", "ubicacion"]) if (!limpio[k]) delete asignacionQR[k];
     await actualizar({ asignacionQR });
     setGuardandoAsig(false);
-    setMsgAsig({ ok: true, texto: "Máquina y obra guardadas." });
+    setMsgAsig({ ok: true, texto: esOp ? "Máquina y obra guardadas." : "Obra guardada." });
   }
 
   function gafete() {
@@ -125,7 +137,7 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
         ← Volver a la lista
       </button>
       <h3 style={{ margin: "0 0 2px" }}>{c.nombre}</h3>
-      <p style={{ margin: "0 0 14px", color: "#888", fontSize: 13.5 }}>{c.puesto || "Sin puesto"} · {tipo === "oficina" ? "Oficina (quincenal)" : "Operativo (semanal)"}{c.baja ? " · DADO DE BAJA" : ""}</p>
+      <p style={{ margin: "0 0 14px", color: "#888", fontSize: 13.5 }}>{c.puesto || "Sin puesto"} · {ROLES.find(([v]) => v === rol)[1]} · {tipo === "oficina" ? "Oficina (quincenal)" : "Operativo (semanal)"}{c.baja ? " · DADO DE BAJA" : ""}</p>
 
       {/* DATOS Y TIPO */}
       <section style={seccion}>
@@ -133,13 +145,23 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
         <div style={cuerpo}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <label style={etq}>NOMBRE COMPLETO<input style={{ ...campo, marginTop: 4 }} value={datos.nombre} onChange={(e) => setDatos((d) => ({ ...d, nombre: e.target.value }))} /></label>
-            <label style={etq}>PUESTO<input style={{ ...campo, marginTop: 4 }} value={datos.puesto} onChange={(e) => setDatos((d) => ({ ...d, puesto: e.target.value }))} /></label>
+            <label style={etq}>PUESTO (escríbelo o elige uno)<input style={{ ...campo, marginTop: 4 }} list="puestos-ficha" value={datos.puesto} onChange={(e) => setDatos((d) => ({ ...d, puesto: e.target.value }))} /></label>
+            <datalist id="puestos-ficha">{PUESTOS.map((p) => <option key={p} value={p} />)}</datalist>
           </div>
           {(datos.nombre.trim() !== (c.nombre || "") || datos.puesto.trim() !== (c.puesto || "")) && (
             <div style={{ marginTop: 10, display: "flex", justifyContent: "flex-end" }}>
               <button type="button" className="btn-sys btn-excel" style={btn} onClick={guardarDatos}>Guardar nombre y puesto</button>
             </div>
           )}
+          <span style={{ ...etq, marginTop: 12 }}>ROL {!c.rol && <span style={{ fontWeight: 600, color: "#b26a00" }}>· sugerido, tócalo para confirmarlo</span>}</span>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {ROLES.map(([v, t]) => (
+              <button key={v} type="button" className={"btn-sys" + (rol === v && c.rol ? " btn-activo" : "")} style={{ ...btn, outline: rol === v && !c.rol ? "2px dashed #b26a00" : "none" }} onClick={() => cambiarRol(v)}>
+                {rol === v && c.rol ? "✓ " : ""}{t}
+              </button>
+            ))}
+          </div>
+          <p style={{ margin: "6px 0 0", fontSize: 12, color: "#888" }}>Solo los operadores llevan máquina y firman carta responsiva.</p>
           <span style={{ ...etq, marginTop: 12 }}>TIPO DE EMPLEADO</span>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {[["operativo", "Operativo · semanal"], ["oficina", "Oficina · quincenal"]].map(([v, t]) => (
@@ -153,11 +175,11 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
       </section>
 
       {/* EXPEDIENTE (solo administradores: información confidencial) */}
-      {esAdmin && <Expediente persona={persona} c={c} onAbrir={onAbrirExpediente} onResponsiva={onResponsiva} onEnviarFicha={onEnviarFicha} onEliminar={onEliminarExpediente} />}
+      {esAdmin && <Expediente persona={persona} c={c} esOp={esOp} onAbrir={onAbrirExpediente} onResponsiva={onResponsiva} onEnviarFicha={onEnviarFicha} onEliminar={onEliminarExpediente} />}
 
       {/* USUARIO DEL QR */}
       <section style={seccion}>
-        <h4 style={tituloSeccion}>USUARIO PARA EL QR DEL EQUIPO</h4>
+        <h4 style={tituloSeccion}>USUARIO (CUENTA PARA MARCAR ASISTENCIA)</h4>
         <div style={cuerpo}>
           {editandoUsuario ? (
             <>
@@ -204,10 +226,11 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
         </div>
       </section>
 
-      {/* MÁQUINA Y OBRA */}
+      {/* MÁQUINA (solo operadores) Y OBRA */}
       <section style={seccion}>
-        <h4 style={tituloSeccion}>MÁQUINA Y OBRA</h4>
+        <h4 style={tituloSeccion}>{esOp ? "MÁQUINA Y OBRA" : "OBRA"}</h4>
         <div style={cuerpo}>
+          {esOp && <>
           <label style={etq}>MÁQUINA</label>
           <select style={campo} value={asig.equipoId || ""} onChange={(e) => setAsig((a) => ({ ...a, equipoId: e.target.value }))} disabled={!equipos}>
             <option value="">{equipos ? "Sin máquina asignada (la del QR que escanee)" : "Cargando máquinas…"}</option>
@@ -217,6 +240,7 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
             <div><span style={etq}>MODELO</span><div style={{ ...campo, border: "2px solid #e3e3e3", background: "#fafafa", minHeight: 40 }}>{equipo ? [equipo.marca, equipo.modelo].filter(Boolean).join(" ") || "—" : "—"}</div></div>
             <div><span style={etq}>SERIE</span><div style={{ ...campo, border: "2px solid #e3e3e3", background: "#fafafa", minHeight: 40 }}>{equipo?.serie || "—"}</div></div>
           </div>
+          </>}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <label style={etq}>CLIENTE<input style={{ ...campo, marginTop: 4 }} maxLength={120} value={asig.cliente || ""} onChange={(e) => setAsig((a) => ({ ...a, cliente: e.target.value }))} /></label>
             <label style={etq}>OBRA<input style={{ ...campo, marginTop: 4 }} maxLength={150} value={asig.obra || ""} onChange={(e) => setAsig((a) => ({ ...a, obra: e.target.value }))} /></label>
@@ -224,7 +248,7 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
           </div>
           <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end" }}>
             <button type="button" className="btn-sys btn-excel" style={{ ...btn, opacity: guardandoAsig ? 0.6 : 1 }} disabled={guardandoAsig} onClick={guardarAsignacion}>
-              {guardandoAsig ? "Guardando…" : "Guardar máquina y obra"}
+              {guardandoAsig ? "Guardando…" : esOp ? "Guardar máquina y obra" : "Guardar obra"}
             </button>
           </div>
           {aviso(msgAsig)}
@@ -247,7 +271,7 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
 }
 
 // Expediente: avance de documentos, licencia y acciones (editar, ficha PDF, responsiva, enviar ficha)
-function Expediente({ persona, c, onAbrir, onResponsiva, onEnviarFicha, onEliminar }) {
+function Expediente({ persona, c, esOp, onAbrir, onResponsiva, onEnviarFicha, onEliminar }) {
   const logoUrl = () => new URL(logo, window.location.href).href;
   if (!persona) {
     return (
@@ -283,7 +307,7 @@ function Expediente({ persona, c, onAbrir, onResponsiva, onEnviarFicha, onElimin
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <button type="button" className="btn-sys btn-pdf" style={btn} onClick={onAbrir}>Ver / editar expediente</button>
           <button type="button" className="btn-sys" style={btn} onClick={() => descargarFichaPDF(persona, logoUrl(), "FICHA-" + persona.nombre.replace(/\s+/g, "-").toUpperCase())}>Ficha PDF</button>
-          <button type="button" className="btn-sys" style={btn} onClick={onResponsiva}>Responsiva</button>
+          {esOp && <button type="button" className="btn-sys" style={btn} onClick={onResponsiva}>Responsiva</button>}
           <button type="button" className="btn-sys btn-azul-claro" style={btn} onClick={onEnviarFicha}>Enviar ficha</button>
           <span style={{ marginLeft: "auto" }}><DeleteButton size="sm" title="Eliminar el expediente y sus documentos" onConfirm={onEliminar} /></span>
         </div>

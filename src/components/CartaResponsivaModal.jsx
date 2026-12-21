@@ -122,6 +122,8 @@ export default function CartaResponsivaModal({ personas, persona, onClose, onSub
         <h3 style={{ ...S.h3, margin: "28px 0 14px" }}>Carta ya firmada (escaneo)</h3>
         {!f.personaId ? (
           <p style={{ color: "#888", fontSize: 13, margin: 0 }}>Elige un empleado de la lista para guardar el escaneo en su expediente.</p>
+        ) : actual?.sinExpediente ? (
+          <p style={{ color: "#888", fontSize: 13, margin: 0 }}>{actual.nombre} todavía no tiene expediente: créaselo en su ficha para guardar aquí la carta firmada. El PDF sí lo puedes descargar.</p>
         ) : (
           <div>
             <label style={{ ...S.btnGris, display: "inline-block", cursor: subiendo ? "wait" : "pointer", opacity: subiendo ? 0.6 : 1 }}>

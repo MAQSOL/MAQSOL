@@ -7,7 +7,7 @@ import { supabase } from "../../supabaseClient";
 import logo from "../../assets/logo.png";
 import { useAuth } from "../../contexts/AuthContext";
 import { useListaCompartida } from "../../hooks/useSharedTable";
-import { mismoNombre, tipoDe } from "../../utils/operadoresQR";
+import { mismoNombre, tipoDe, esDeOperador } from "../../utils/operadoresQR";
 import { BUCKET, MAX_MB, rutaUnica, estadoDocs, tipoNominaDe } from "../../utils/expedientePersonal";
 import { descargarFichaPDF } from "../../utils/fichaPersonal";
 import { hoyISO } from "./estilosAdmin";
@@ -88,6 +88,14 @@ export default function ListaColaboradores({ colaboradores = [], guardarColabora
     if (p && p.tipoNomina !== tipoNominaDe(tipo)) guardarPersonas(personas.map((x) => (x.id === p.id ? { ...x, tipoNomina: tipoNominaDe(tipo) } : x)));
   };
 
+  // --- carta responsiva: solo operadores (tengan o no expediente). Con expediente trae CURP, INE y escaneos.
+  const paraCarta = (c) => {
+    const p = personaDe(c);
+    return { ...(p || {}), id: p ? p.id : "col:" + c.id, nombre: c.nombre || p?.nombre || "", puesto: c.puesto || p?.puesto || "", sinExpediente: !p };
+  };
+  const operadoresCarta = colaboradores.filter((c) => !c.baja && esDeOperador(c))
+    .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre))).map(paraCarta);
+
   // --- carta responsiva: el escaneo firmado se sube al expediente
   const subirEscaneoCarta = async (personaId, archivo) => {
     if (!(archivo.type === "application/pdf" || archivo.type.startsWith("image/"))) return alert("Sube un PDF o una imagen.");
@@ -125,7 +133,7 @@ export default function ListaColaboradores({ colaboradores = [], guardarColabora
             {tipoDe(c) === "oficina" ? "OFICINA" : "OPERATIVO"}
           </span>
           {c.esOperador && (c.usuarioQR || "").trim() && (
-            <span title="Entra al QR del equipo con este usuario" style={{ fontSize: 11, fontWeight: 800, border: "1.5px solid #111", padding: "1px 7px", background: "#fff7d6" }}>QR · {c.usuarioQR}</span>
+            <span title="Su usuario para marcar asistencia (app, bot o QR)" style={{ fontSize: 11, fontWeight: 800, border: "1.5px solid #111", padding: "1px 7px", background: "#fff7d6" }}>Usuario · {c.usuarioQR}</span>
           )}
           {isAdmin && (
             <span style={{ fontSize: 11.5, fontWeight: 700, color: !e ? "#aaa" : e.faltan.length ? "#c62828" : "#1f8b4c" }}>
@@ -172,7 +180,7 @@ export default function ListaColaboradores({ colaboradores = [], guardarColabora
                   const p = personaDe(ficha);
                   setExpediente({ persona: p, colabId: ficha.id, inicial: { nombre: ficha.nombre, puesto: ficha.puesto || "", tipoNomina: tipoNominaDe(tipoDe(ficha)) } });
                 }}
-                onResponsiva={() => setCarta({ persona: personaDe(ficha) })}
+                onResponsiva={() => setCarta({ persona: paraCarta(ficha) })}
                 onEnviarFicha={() => setEnviarFicha(personaDe(ficha))}
                 onEliminarExpediente={() => { const p = personaDe(ficha); if (p) eliminarExpediente(p); }}
                 onTipoCambiado={tipoCambiado}
@@ -260,7 +268,7 @@ export default function ListaColaboradores({ colaboradores = [], guardarColabora
       )}
       {carta && (
         <div style={{ position: "relative", zIndex: 3000 }}>
-          <CartaResponsivaModal personas={personas} persona={carta.persona} onClose={() => setCarta(null)} onSubirEscaneo={subirEscaneoCarta} onAbrirArchivo={abrirArchivoCarta} />
+          <CartaResponsivaModal personas={operadoresCarta} persona={carta.persona} onClose={() => setCarta(null)} onSubirEscaneo={subirEscaneoCarta} onAbrirArchivo={abrirArchivoCarta} />
         </div>
       )}
       {enviarFicha && (

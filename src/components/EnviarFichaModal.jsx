@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { S } from "../pages/Administracion/estilosAdmin";
-import { supabase } from "../supabaseClient";
+import { tokenFresco } from "../utils/sesion";
+import CorreosRapidos from "./CorreosRapidos";
 import { descargarFichaPDF } from "../utils/fichaPersonal";
 
 const MAX_EXTRA_MB = 2;
@@ -18,6 +19,7 @@ export default function EnviarFichaModal({ persona, logo, onClose }) {
   const nombre = (persona?.nombre || "EMPLEADO").trim();
   const archivo = "FICHA-" + nombre.replace(/\s+/g, "-").toUpperCase();
   const [para, setPara] = useState(() => { try { return localStorage.getItem("ficha_correo_jefe") || CORREO_JEFE; } catch { return CORREO_JEFE; } });
+  const [copia, setCopia] = useState(() => { try { return localStorage.getItem("ficha_correo_cc") || ""; } catch { return ""; } });
   const [asunto, setAsunto] = useState(`Ficha de ingreso – ${nombre}`);
   const [mensaje, setMensaje] = useState(`Buen día,\n\nAdjunto la ficha de ingreso de ${nombre} para su revisión y firma.\n\nSaludos.`);
   const [extras, setExtras] = useState([]);
@@ -41,15 +43,15 @@ export default function EnviarFichaModal({ persona, logo, onClose }) {
       const pdfB64 = descargarFichaPDF(persona, logo, archivo, { devolver: true });
       const adjuntos = [{ filename: archivo + ".pdf", content: pdfB64 }];
       for (const f of extras) adjuntos.push({ filename: f.name, content: await aBase64(f) });
-      const { data } = await supabase.auth.getSession();
+      const token = await tokenFresco();
       const r = await fetch("/api/enviar-correo", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${data?.session?.access_token || ""}` },
-        body: JSON.stringify({ to: para.trim(), subject: asunto, text: mensaje, attachments: adjuntos }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ to: para.trim(), cc: copia.trim(), subject: asunto, text: mensaje, attachments: adjuntos }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "No se pudo enviar el correo.");
-      try { localStorage.setItem("ficha_correo_jefe", para.trim()); } catch { /* sin almacenamiento */ }
+      try { localStorage.setItem("ficha_correo_jefe", para.trim()); localStorage.setItem("ficha_correo_cc", copia.trim()); } catch { /* sin almacenamiento */ }
       setEstado("ok");
     } catch (e) {
       setEstado(e.message || "No se pudo enviar el correo.");
@@ -67,14 +69,20 @@ export default function EnviarFichaModal({ persona, logo, onClose }) {
         {estado === "ok" ? (
           <>
             <p style={{ color: "#1f8b4c", fontWeight: 700, fontSize: 15 }}>✓ Correo enviado a {para.trim()}</p>
+            {copia.trim() && <p style={{ color: "#555", fontSize: 14, margin: "4px 0 0" }}>Con copia a {copia.trim()}</p>}
             <div style={{ textAlign: "right", marginTop: 18 }}>
               <button className="btn-sys" style={S.btn} onClick={onClose}>Cerrar</button>
             </div>
           </>
         ) : (
           <>
-            <label style={S.label}>PARA</label>
-            <input style={{ ...S.input, marginBottom: 14 }} type="email" placeholder="correo@ejemplo.com" value={para} onChange={(e) => setPara(e.target.value)} />
+            <label style={S.label}>PARA (puedes poner varios separados por coma)</label>
+            <input style={{ ...S.input, marginBottom: 14 }} type="text" inputMode="email" placeholder="correo@ejemplo.com" value={para} onChange={(e) => setPara(e.target.value)} />
+            <CorreosRapidos valor={para} onCambio={setPara} />
+
+            <label style={S.label}>CON COPIA (opcional)</label>
+            <input style={{ ...S.input, marginBottom: 14 }} type="text" inputMode="email" placeholder="copia@ejemplo.com" value={copia} onChange={(e) => setCopia(e.target.value)} />
+            <CorreosRapidos valor={copia} onCambio={setCopia} />
 
             <label style={S.label}>ASUNTO</label>
             <input style={{ ...S.input, marginBottom: 14 }} value={asunto} onChange={(e) => setAsunto(e.target.value)} />

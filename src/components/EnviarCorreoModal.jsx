@@ -1,44 +1,11 @@
 import { useState } from "react";
 import { S } from "../pages/Administracion/estilosAdmin";
-import { supabase } from "../supabaseClient";
-
-// Correos que se ofrecen para elegir con un clic (en "Para" y en "Con copia")
-const CORREOS_FRECUENTES = ["ftorres@maqsol.com.mx", "abalam@maqsol.com.mx"];
-
-const listaCorreos = (txt) => String(txt || "").split(/[,;]\s*/).map((s) => s.trim()).filter(Boolean);
-// pone o quita un correo de la lista escrita, sin repetir
-const alternar = (txt, correo) => {
-  const l = listaCorreos(txt);
-  const ya = l.some((c) => c.toLowerCase() === correo.toLowerCase());
-  return (ya ? l.filter((c) => c.toLowerCase() !== correo.toLowerCase()) : [...l, correo]).join(", ");
-};
-
-// Botoncitos con los correos frecuentes: el que ya está en la lista sale marcado.
-function CorreosRapidos({ valor, onCambio, frecuentes }) {
-  const l = listaCorreos(valor).map((c) => c.toLowerCase());
-  return (
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "-6px 0 14px" }}>
-      {frecuentes.map((c) => {
-        const activo = l.includes(c.toLowerCase());
-        return (
-          <button
-            key={c}
-            type="button"
-            className={"btn-sys" + (activo ? " btn-activo" : "")}
-            style={{ padding: "5px 12px", fontSize: 13, minHeight: 0 }}
-            onClick={() => onCambio(alternar(valor, c))}
-          >
-            {activo ? "✓ " : "+ "}{c}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+import { tokenFresco } from "../utils/sesion";
+import CorreosRapidos from "./CorreosRapidos";
 
 // Modal genérico: envía por correo un PDF generado al momento (vía /api/enviar-correo).
 // generarPDF() debe devolver el PDF en base64. claveCorreo guarda el último destinatario (y la copia) usados.
-export default function EnviarCorreoModal({ titulo = "Enviar por correo", archivo, generarPDF, asuntoInicial = "", mensajeInicial = "", claveCorreo = "correo_ultimo", frecuentes = CORREOS_FRECUENTES, onClose }) {
+export default function EnviarCorreoModal({ titulo = "Enviar por correo", archivo, generarPDF, asuntoInicial = "", mensajeInicial = "", claveCorreo = "correo_ultimo", frecuentes, onClose }) {
   const [para, setPara] = useState(() => { try { return localStorage.getItem(claveCorreo) || ""; } catch { return ""; } });
   const [copia, setCopia] = useState(() => { try { return localStorage.getItem(claveCorreo + "_cc") || ""; } catch { return ""; } });
   const [asunto, setAsunto] = useState(asuntoInicial);
@@ -49,10 +16,10 @@ export default function EnviarCorreoModal({ titulo = "Enviar por correo", archiv
     setEstado("enviando");
     try {
       const pdfB64 = await generarPDF();
-      const { data } = await supabase.auth.getSession();
+      const token = await tokenFresco();
       const r = await fetch("/api/enviar-correo", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${data?.session?.access_token || ""}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ to: para.trim(), cc: copia.trim(), subject: asunto, text: mensaje, attachments: [{ filename: archivo + ".pdf", content: pdfB64 }] }),
       });
       const j = await r.json().catch(() => ({}));

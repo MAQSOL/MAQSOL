@@ -12,16 +12,24 @@ export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
 const MAX_ADJUNTOS_B64 = 3.5 * 1024 * 1024;
 const RE_CORREO = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
+// Revisa con Supabase que la sesión de quien manda el correo sea real. Prueba con la llave pública y,
+// si el servidor no la tiene o no sirve, con la llave del servidor (la misma que usa el bot).
 async function usuarioValido(token) {
   if (!token) return false;
-  try {
-    const r = await fetch(`${process.env.VITE_SUPABASE_URL}/auth/v1/user`, {
-      headers: { apikey: process.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` },
-    });
-    return r.ok;
-  } catch {
-    return false;
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const llaves = [process.env.VITE_SUPABASE_ANON_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY].filter(Boolean);
+  for (const llave of llaves) {
+    try {
+      const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: llave, Authorization: `Bearer ${token}` } });
+      if (r.ok) return true;
+      // 401/403 por el token del usuario: no sirve probar otra llave
+      const j = await r.json().catch(() => ({}));
+      if (/jwt|token|session|expired|sub claim/i.test(String(j.msg || j.error_code || j.message || ""))) return false;
+    } catch {
+      /* sin conexión con Supabase: se prueba la siguiente */
+    }
   }
+  return false;
 }
 
 export default async function handler(req, res) {
