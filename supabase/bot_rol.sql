@@ -1,6 +1,7 @@
 -- Bot: técnicos, ayudantes y administrativos (su ROL en la ficha) marcan siempre como
 -- "Personal operativo" sin que el bot les pregunte. Solo los operadores eligen cómo vienen.
--- Es la misma función bot_operador de bot_usuario.sql, ahora con el rol, el puesto y el tipo.
+-- Es la misma función bot_operador de bot_usuario.sql, ahora con el rol, el puesto, el tipo y si
+-- tiene "horario variable" (puede registrar su entrada a cualquier hora, sin pedir acceso a soporte).
 -- Se puede correr varias veces.
 
 create or replace function public.bot_operador(p_tel text)
@@ -70,7 +71,8 @@ begin
     'rol', coalesce(v_col.data->>'rol', ''),
     'puesto', coalesce(v_col.data->>'puesto', ''),
     'tipoColab', coalesce(v_col.data->>'tipo', ''),
-    'esOperador', coalesce(v_col.data->>'esOperador', '') = 'true');
+    'esOperador', coalesce(v_col.data->>'esOperador', '') = 'true',
+    'horarioLibre', coalesce(v_col.data->>'horarioLibre', '') = 'true');
 end;
 $$;
 

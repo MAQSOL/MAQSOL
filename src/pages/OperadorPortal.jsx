@@ -75,7 +75,7 @@ function diaGuardado(token) {
     const g = JSON.parse(localStorage.getItem(OPGUARDADO) || "null");
     if (!g || !mismo(g.token, token)) return null;
     if (g.op.fecha === hoyTexto()) return g.op;
-    return { ...g.op, fecha: hoyTexto(), entrada: "", salida: "", horoEntrada: "", horoSalida: "", confirmado: false, reporte: null };
+    return { ...g.op, fecha: hoyTexto(), entrada: "", salida: "", horoEntrada: "", horoSalida: "", confirmado: false, reporte: null, permiso: "" };
   } catch { return null; }
 }
 
@@ -157,6 +157,7 @@ export default function OperadorPortal() {
   const enviando = useRef(false);
   const [actualizar, setActualizar] = useState(false);
   const [frase, setFrase] = useState("");
+  const [razonTarde, setRazonTarde] = useState("");
   const fechaHoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
   // al abrir la app (o volver a ella) revisa si hay versión nueva: si no está a medio llenar algo, se recarga sola
@@ -200,6 +201,7 @@ export default function OperadorPortal() {
           if (j.op) ponerOp(j.op);
           if (j.pdf) setPdf({ base64: j.pdf, nombre: j.nombrePdf });
         } else {
+          if (j.op) ponerOp(j.op);
           errores.push(`No se pudo enviar tu ${p.que}: ${j.error || "error"}`);
           if (j.salir) break;
         }
@@ -228,6 +230,18 @@ export default function OperadorPortal() {
     return () => { window.removeEventListener("online", alVolver); clearInterval(cada); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  useEffect(() => {
+    if (!token || op?.permiso !== "pendiente") return;
+    const cada = setInterval(() => {
+      llamar({ accion: "estado" }, token).then((j) => {
+        if (!j.ok || !j.op) return;
+        setOp(j.op);
+        if (!j.op.permiso) setAviso("✓ Soporte te dio acceso. Ya puedes registrar tu entrada.");
+      });
+    }, 20000);
+    return () => clearInterval(cada);
+  }, [token, op?.permiso]);
 
   const salir = (mensaje = "") => {
     if (!mensaje && leerPend().some((p) => mismo(p.token, token)) &&
@@ -303,6 +317,20 @@ export default function OperadorPortal() {
     setComb(false); setFotoComb(""); setNotaComb("");
   };
 
+  // llegó después de la hora límite: le manda a soporte por qué (solo a soporte)
+  const pedirSoporte = async () => {
+    setError(""); setAviso("");
+    if (razonTarde.trim().length < 3) return setError("Escribe por qué llegaste tarde.");
+    setOcupado(true);
+    const j = await llamar({ accion: "soporte", razon: razonTarde.trim() }, token);
+    setOcupado(false);
+    if (j.sinRed) return setError("Sin señal. Para pedir acceso a soporte necesitas internet.");
+    if (j.op) ponerOp(j.op);
+    if (!j.ok) return j.salir ? salir(j.error) : setError(j.error);
+    setRazonTarde("");
+    setAviso("✓ Listo, soporte ya recibió tu mensaje. En cuanto te dé acceso, aquí te sale para registrar tu entrada.");
+  };
+
   const marcar = async () => {
     setError(""); setAviso("");
     if (!foto) return setError("Primero toma la foto del horómetro.");
@@ -314,7 +342,10 @@ export default function OperadorPortal() {
     // si ya hay cosas esperando señal, esta va detrás de ellas (en orden)
     const j = leerPend().some((p) => mismo(p.token, token)) ? { ok: false, sinRed: true } : await llamar(cuerpo, token);
     setOcupado(false);
+    if (j.tarde) { if (j.op) setOp(j.op); return; } // sale el recuadro para pedir acceso a soporte
     if (j.sinRed) {
+      if (tipo === "entrada" && op.horario && op.horaLimite && horaDe(ahora) >= op.horaLimite)
+        return setError(`Ya pasó la hora de entrada (${hora12(op.horaLimite)}). Busca señal para pedir acceso a soporte.`);
       const n = Number(String(horo).replace(/,/g, ""));
       if (tipo === "salida" && op.horoEntrada && !(n >= Number(op.horoEntrada))) return setError(`El número (${horo}) es menor que el de tu entrada (${op.horoEntrada}). Revisa el horómetro.`);
       if (!guardarParaDespues(tipo, cuerpo)) return setError("Tu celular no tiene espacio para guardar la foto. Libera espacio o busca señal.");
@@ -437,6 +468,24 @@ export default function OperadorPortal() {
           <p style={{ fontWeight: 700, color: "#1f8b4c" }}>Tu día de hoy ya lo confirmó la oficina ✓</p>
         ) : !op.tieneMaquina ? (
           <p style={{ fontWeight: 600, color: "#c62828" }}>No tienes máquina asignada. Pide a la oficina que te la asigne.</p>
+        ) : tipo === "entrada" && op.permiso ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, border: "2px solid #111", background: "#fff6d8", padding: 14 }}>
+            <h3 style={{ margin: 0, fontSize: 17 }}>⏰ Ya pasó la hora de entrada ({hora12(op.horaLimite || "08:15")})</h3>
+            {op.permiso === "pendiente" ? (
+              <>
+                <p style={{ margin: 0, fontSize: 14 }}>Ya le avisaste a <b>soporte</b>. En cuanto te dé acceso, aquí te sale para registrar tu entrada.</p>
+                <button type="button" onClick={() => llamar({ accion: "estado" }, token).then((j) => { if (j.ok) { setOp(j.op); if (!j.op.permiso) setAviso("✓ Soporte te dio acceso. Ya puedes registrar tu entrada."); } })} style={botonGrande("#555")}>↻ Revisar si ya me dieron acceso</button>
+              </>
+            ) : op.permiso === "negado" ? (
+              <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#c62828" }}>Soporte no autorizó registrar tu entrada de hoy. Comunícate con la oficina.</p>
+            ) : (
+              <>
+                <p style={{ margin: 0, fontSize: 14 }}>Para registrar tu entrada necesitas que <b>soporte</b> te dé acceso. Escribe por qué llegaste tarde:</p>
+                <textarea value={razonTarde} onChange={(e) => setRazonTarde(e.target.value)} maxLength={300} rows={3} placeholder="ej. se ponchó la llanta del camión" style={{ ...campo, resize: "vertical", fontFamily: "inherit" }} />
+                <button type="button" disabled={ocupado} onClick={pedirSoporte} style={{ ...botonGrande("#1d4f91"), opacity: ocupado ? 0.7 : 1 }}>{ocupado ? "Enviando…" : "📞 Contactar a soporte"}</button>
+              </>
+            )}
+          </div>
         ) : tipo ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <h3 style={{ margin: 0, fontSize: 17 }}>Marcar {tipo === "entrada" ? "ENTRADA" : "SALIDA"}</h3>

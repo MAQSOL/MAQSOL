@@ -164,6 +164,12 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
             ))}
           </div>
           <p style={{ margin: "6px 0 0", fontSize: 12, color: "#888" }}>Solo los operadores llevan máquina y firman carta responsiva.</p>
+          {esOp && (
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 12, fontSize: 13.5, cursor: "pointer" }}>
+              <input type="checkbox" checked={c.horarioLibre === true} onChange={(e) => actualizar({ horarioLibre: e.target.checked })} style={{ marginTop: 3, width: 17, height: 17 }} />
+              <span><b>Horario variable</b> — puede registrar su entrada a cualquier hora. Si no está marcado, después de las 8:15 a. m. tiene que pedir acceso a soporte.</span>
+            </label>
+          )}
           <span style={{ ...etq, marginTop: 12 }}>TIPO DE EMPLEADO</span>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {[["operativo", "Operativo · semanal"], ["oficina", "Oficina · quincenal"]].map(([v, t]) => (

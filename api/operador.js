@@ -14,9 +14,9 @@
 // y dura 30 días. Si dan de baja al operador o le quitan el usuario, deja de servir.
 import crypto from "crypto";
 import { crearDb } from "./_bot/conexiones.js";
-import { tg, crearAvisoJefes } from "./_bot/telegram.js";
+import { tg, crearAvisoJefes, crearPedirSoporte } from "./_bot/telegram.js";
 import { pdfReporteOperacion } from "./_bot/pdf.js";
-import { leerNumero, horasTrabajadas, textoError } from "./_bot/flujo.js";
+import { leerNumero, horasTrabajadas, textoError, aplicaHorario, permisoEntrada, HORA_LIMITE, hora12 } from "./_bot/flujo.js";
 
 export const config = { api: { bodyParser: { sizeLimit: "3mb" } }, maxDuration: 30 };
 
@@ -84,7 +84,24 @@ export async function atenderOperador(cuerpo, token, d) {
   const avisar = crearAvisoJefes(d);
   const avisarJefes = async (ev) => { try { await avisar({ ...ev, op }); } catch (e) { console.error("Aviso a jefes:", e?.message || e); } };
 
-  if (accion === "estado") return { status: 200, json: { ok: true, op: resumen(op) } };
+  // su día + si ya pasó la hora límite de entrada y cómo va su permiso de soporte
+  const conPermiso = async (o) => ({ ...resumen(o), horaLimite: HORA_LIMITE, horario: aplicaHorario(o),
+    permiso: !o.entrada && !o.confirmado ? await permisoEntrada(o, enCancun(new Date()).hora, d.db) : "" });
+
+  if (accion === "estado") return { status: 200, json: { ok: true, op: await conPermiso(op) } };
+
+  // llegó después de la hora límite: le manda a soporte la razón (solo a soporte, no al grupo)
+  if (accion === "soporte") {
+    if (op.entrada) return { status: 409, json: { ok: false, error: "Ya registraste tu entrada de hoy ✓" } };
+    const falta = await permisoEntrada(op, enCancun(new Date()).hora, d.db);
+    if (!falta) return { status: 409, json: { ok: false, error: "Todavía puedes registrar tu entrada.", op: await conPermiso(op) } };
+    if (falta !== "ninguno") return { status: 409, json: { ok: false, error: falta === "pendiente" ? "Ya le avisaste a soporte; espera a que te dé acceso." : "Soporte no autorizó registrar tu entrada de hoy.", op: await conPermiso(op) } };
+    const razon = String(cuerpo.razon || "").replace(/\s+/g, " ").trim().slice(0, 300);
+    if (razon.length < 3) return { status: 400, json: { ok: false, error: "Escribe por qué llegaste tarde." } };
+    const avisado = await crearPedirSoporte(d, "", true)({ op, razon, hora: enCancun(new Date()).hora });
+    if (!avisado) return { status: 409, json: { ok: false, error: "No hay soporte configurado. Llama a la oficina para que registren tu entrada." } };
+    return { status: 200, json: { ok: true, op: await conPermiso(op) } };
+  }
 
   // solicitar combustible: foto del tablero completo (donde se vea el nivel) → grupo de los jefes
   if (accion === "combustible") {
@@ -125,6 +142,13 @@ export async function atenderOperador(cuerpo, token, d) {
       if (cuerpo.tipo && cuerpo.tipo !== tipo) return { status: 409, json: { ok: false, error: `Tu ${nombreTipo} de hoy ya estaba marcada.` } };
     }
     if (!tipo) return { status: 409, json: { ok: false, error: "Ya marcaste tu entrada y tu salida de hoy ✓" } };
+    // hora límite de entrada (con la hora del celular si la guardó sin señal)
+    const horaRef = horaCelular || enCancun(new Date()).hora;
+    if (tipo === "entrada") {
+      const falta = await permisoEntrada(op, horaRef, d.db);
+      if (falta) return { status: 403, json: { ok: false, tarde: true, permiso: falta, op: await conPermiso(op),
+        error: `Ya pasó la hora de entrada (${hora12(HORA_LIMITE)}). Para registrar tu entrada pide acceso a soporte.` } };
+    }
     if (!op.equipoId) return { status: 409, json: { ok: false, error: textoError("sin_maquina") } };
     const horo = leerNumero(cuerpo.horometro);
     if (!horo) return { status: 400, json: { ok: false, error: "Escribe el número del horómetro, por ejemplo 5764.5" } };
@@ -138,7 +162,8 @@ export async function atenderOperador(cuerpo, token, d) {
     const r = horaCelular ? await d.db.marcarHora(op.id, tipo, horo, horaCelular) : await d.db.marcar(op.id, tipo, horo);
     if (!r?.ok) return { status: 400, json: { ok: false, error: textoError(r?.error) } };
     op = await d.db.operador(quien);
-    await avisarJefes({ tipo, hora: r.hora, horometro: horo, fotoDataUrl: foto, sinSenal: !!horaCelular, llego: r.llego || "" });
+    await avisarJefes({ tipo, hora: r.hora, horometro: horo, fotoDataUrl: foto, sinSenal: !!horaCelular, llego: r.llego || "",
+      fueraHorario: tipo === "entrada" && aplicaHorario(op) && horaRef >= HORA_LIMITE });
     return { status: 200, json: { ok: true, tipo, hora: r.hora, op: resumen(op) } };
   }
 

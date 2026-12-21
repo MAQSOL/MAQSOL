@@ -7,7 +7,7 @@
 // oficina capturó su teléfono en Reportes de operador. Su chat queda ligado y desde ahí ya lo reconoce
 // (por teléfono, o por "col:<id>" si entró con usuario). Con "salir" se desliga.
 
-import { procesar, textoError, hora12, soloPersonal } from "./flujo.js";
+import { procesar, textoError, hora12, soloPersonal, HORA_LIMITE } from "./flujo.js";
 
 const API = (metodo) => `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${metodo}`;
 
@@ -167,7 +167,44 @@ export function textoJefes(ev) {
       (ev.pidio ? `\n📴 Sin señal: la pidió a las ${hora12(ev.pidio)}${ev.pidioFecha ? " del " + ev.pidioFecha : ""}` : "");
   }
   if (ev.personal) return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🧰 Personal operativo${op.obra ? "\n📍 " + op.obra : ""}`;
-  return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina}\n⏱ Horómetro: ${ev.horometro || "—"}${ev.sinSenal ? `\n📴 Sin señal: la marcó a las ${hora12(ev.hora)} y llegó a las ${hora12(ev.llego)}` : ""}`;
+  return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina}\n⏱ Horómetro: ${ev.horometro || "—"}${ev.fueraHorario ? "\n⏰ Fuera de horario (con acceso de soporte)" : ""}${ev.sinSenal ? `\n📴 Sin señal: la marcó a las ${hora12(ev.hora)} y llegó a las ${hora12(ev.llego)}` : ""}`;
+}
+
+// ---- soporte: da acceso para registrar la entrada después de la hora límite ----
+// Le llega SOLO a soporte (en privado) con la hora y la razón; el grupo solo ve la entrada cuando se registra.
+// chatId: el chat de Telegram del operador para avisarle cuando le den acceso ("" si lo pidió desde la app).
+export function crearPedirSoporte(d, chatId = "", desdeApp = false) {
+  return async ({ op, razon, hora }) => {
+    const soporte = await d.db.soporte();
+    if (!soporte) return false;
+    await d.db.guardarPermiso(op.id, { fecha: op.fechaISO, estado: "pendiente", razon, hora, chatId: chatId ? String(chatId) : "", pedidoEn: new Date().toISOString() });
+    const maquina = [op.equipo, op.obra].filter(Boolean).join(" · ");
+    await d.tg.botones(soporte,
+      `⏰ *Entrada fuera de horario*\n👷 *${op.nombre || ""}*${maquina ? "\n🚜 " + maquina : ""}\n🕒 Quiere registrar su entrada a las ${hora12(hora)} (límite ${hora12(HORA_LIMITE)})\n💬 Razón: ${razon}${desdeApp ? "\n📱 _desde la app_" : ""}\n\n¿Le das acceso para registrar su entrada?`,
+      [{ id: `perm:ok:${op.id}`, title: "✓ Dar acceso" }, { id: `perm:no:${op.id}`, title: "✗ No" }]);
+    return true;
+  };
+}
+
+// soporte tocó "Dar acceso" o "No"
+async function atenderPermiso(data, chatId, d) {
+  const [, accion, colab] = String(data).split(":");
+  if (String(chatId) !== (await d.db.soporte())) return d.tg.texto(chatId, "Solo soporte puede dar este acceso.");
+  const p = (await d.db.permiso(colab)) || {};
+  const op = await d.db.operador("col:" + colab);
+  const nombre = op?.ok ? op.nombre : "el operador";
+  if (!p.fecha || (op?.ok && p.fecha !== op.fechaISO)) return d.tg.texto(chatId, `Esa solicitud de ${nombre} ya no es de hoy.`);
+  if (op?.ok && op.entrada) return d.tg.texto(chatId, `${nombre} ya registró su entrada a las ${hora12(op.entrada)}.`);
+  const si = accion === "ok";
+  await d.db.guardarPermiso(colab, { ...p, estado: si ? "autorizado" : "negado", respondidoEn: new Date().toISOString() });
+  if (p.chatId) {
+    try {
+      await d.tg.texto(p.chatId, si
+        ? "✓ Soporte te dio acceso. Mándame la *foto del horómetro* con el número para registrar tu entrada."
+        : "Soporte no autorizó registrar tu entrada de hoy. Comunícate con la oficina.");
+    } catch (e) { console.error("Permiso → operador:", e?.message || e); }
+  }
+  return d.tg.texto(chatId, si ? `✓ Listo, ${nombre} ya puede registrar su entrada.` : `Listo, no se le dio acceso a ${nombre}.`);
 }
 
 export function crearAvisoJefes(d) {
@@ -200,6 +237,19 @@ async function atenderGrupo(m, d) {
     await d.db.guardarGrupoJefes(chatId);
     return d.tg.texto(chatId, "✓ Listo. Aquí les llegará cada *entrada* y *salida* de los operadores con la foto del horómetro, y el *PDF* de cada reporte.");
   }
+  // quien escribe /soporte en el grupo de los jefes recibe (en privado) las solicitudes de entrada fuera de horario
+  if (cmd === "soporte") {
+    if (activo !== chatId) return d.tg.texto(chatId, "Primero activen este grupo con /activar.");
+    const quien = m.from?.id;
+    if (!quien) return;
+    try {
+      await d.tg.texto(quien, "✓ Listo, tú eres *soporte*: aquí te llegarán las solicitudes de los operadores que llegan después de las " + hora12(HORA_LIMITE) + ", con la hora y la razón, para que les des acceso.");
+    } catch {
+      return d.tg.texto(chatId, "No te puedo escribir en privado. Abre el bot en privado, toca *Iniciar* y vuelve a escribir /soporte aquí.");
+    }
+    await d.db.guardarSoporte(quien, [m.from.first_name, m.from.last_name].filter(Boolean).join(" "));
+    return d.tg.texto(chatId, `✓ ${m.from.first_name || "Listo"}: las solicitudes de entrada fuera de horario te llegarán en privado.`);
+  }
   if (cmd === "desactivar") {
     if (activo !== chatId) return d.tg.texto(chatId, "Este grupo no está recibiendo las asistencias.");
     await d.db.guardarGrupoJefes("");
@@ -221,6 +271,7 @@ export async function atenderTelegram(update, d) {
   if (cb) {
     try { await d.tg.responderBoton(cb.id); } catch { /* ya respondido */ }
     try { await d.tg.quitarBotones(chatId, cb.message.message_id); } catch { /* mensaje viejo */ }
+    if (/^perm:(ok|no):/.test(cb.data || "")) return atenderPermiso(cb.data, chatId, d);
   }
 
   let tel = await d.db.telDeChat(chatId);
@@ -289,5 +340,5 @@ export async function atenderTelegram(update, d) {
     botones: (_to, body, bs) => d.tg.botones(chatId, body, bs),
     documento: (_to, pdf, caption, bs) => d.tg.documento(chatId, pdf, caption, bs)
   };
-  return correr(msg, { db: d.db, wa: canal, media: d.media, pdf: d.pdf, avisar: crearAvisoJefes(d) });
+  return correr(msg, { db: d.db, wa: canal, media: d.media, pdf: d.pdf, avisar: crearAvisoJefes(d), pedirSoporte: crearPedirSoporte(d, chatId) });
 }

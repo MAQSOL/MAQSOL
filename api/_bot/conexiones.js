@@ -94,6 +94,12 @@ export function crearDb() {
     // grupo de Telegram de los jefes (se activa con /activar en el grupo)
     grupoJefes: async () => String((await leerFila("config:grupo_jefes")).chatId || ""),
     guardarGrupoJefes: (chatId) => escribir("config:grupo_jefes", { chatId: String(chatId || ""), desde: new Date().toISOString() }),
+    // soporte: la persona que da acceso para registrar la entrada fuera de horario (se activa con /soporte en el grupo)
+    soporte: async () => String((await leerFila("config:soporte")).chatId || ""),
+    guardarSoporte: (chatId, nombre) => escribir("config:soporte", { chatId: String(chatId || ""), nombre: nombre || "", desde: new Date().toISOString() }),
+    // permiso del día para registrar la entrada después de la hora límite: { fecha, estado, razon, hora, chatId }
+    permiso: (colab) => leerFila(`permiso:${colab}`),
+    guardarPermiso: (colab, data) => escribir(`permiso:${colab}`, data),
     // todos los chats de Telegram ya ligados a un teléfono (para los mensajes de las 8 y las 6)
     async chatsTelegram() {
       const filas = await sb("whatsapp_bot?id=like.tg:*&select=id,data");

@@ -25,9 +25,21 @@ const ahoraCancun = () => new Intl.DateTimeFormat("en-GB", { timeZone: "America/
 const PIDE_COMBUSTIBLE = /^(\/)?(combustible|diesel|gasolina|gas|pedir (combustible|diesel)|solicitar (combustible|diesel))$/;
 const PISTA_COMBUSTIBLE = "\n\n⛽ ¿Necesitas combustible? Escribe *combustible*.";
 
+// ---- hora límite de entrada (solo operadores; los de "horario variable" en su ficha, no) ----
+export const HORA_LIMITE = "08:15"; // desde esta hora ya no marca solo: pide acceso a soporte
+// sin el SQL nuevo (no llega horarioLibre) no se aplica, para no bloquear a nadie por error
+export const aplicaHorario = (op) => !!op && "horarioLibre" in op && !op.horarioLibre && !soloPersonal(op);
+// ¿esta entrada (a la hora "hora") necesita permiso? → "" si puede marcar, o el estado del permiso ("ninguno", "pendiente", "negado")
+export async function permisoEntrada(op, hora, db) {
+  if (!aplicaHorario(op) || !hora || hora < HORA_LIMITE) return "";
+  const p = (await db.permiso(op.id)) || {};
+  if (p.fecha !== op.fechaISO) return "ninguno";
+  return p.estado === "autorizado" ? "" : p.estado || "ninguno";
+}
+
 export const B = {
   NORMAL: "todo_normal", OTRA_COMIDA: "otra_comida", INCIDENCIA: "incidencia",
-  SIN_INCIDENCIA: "sin_incidencia", COMIDA_OK: "comida_ok", CORREGIR: "corregir", VER: "ver_reporte",
+  SIN_INCIDENCIA: "sin_incidencia", COMIDA_OK: "comida_ok", CORREGIR: "corregir", VER: "ver_reporte", SOPORTE: "contactar_soporte",
   MODO_MAQ: "modo_maquina", MODO_PER: "modo_personal"
 };
 
@@ -103,6 +115,14 @@ export async function procesar(msg, d) {
       [{ id: B.MODO_MAQ, title: "Operador maquinaria" }, { id: B.MODO_PER, title: "Personal operativo" }]);
   };
 
+  // ya pasó la hora límite y no tiene acceso de soporte
+  const avisoTarde = (estado) => {
+    if (estado === "pendiente") return decir(`⏰ Ya le avisé a soporte que llegaste después de las ${hora12(HORA_LIMITE)}; en cuanto te dé acceso te aviso y me mandas la foto del horómetro.`);
+    if (estado === "negado") return decir("Soporte no autorizó registrar tu entrada de hoy. Comunícate con la oficina.");
+    return botones(`⏰ Ya pasó la hora de entrada (${hora12(HORA_LIMITE)}).\n\nPara registrar tu entrada necesitas que *soporte* te dé acceso.`,
+      [{ id: B.SOPORTE, title: "📞 Contactar a soporte" }]);
+  };
+
   const preguntaGeneral = (encabezado = "") => {
     est.paso = "pregunta"; est.datos = {};
     return botones(`${encabezado}¿Tu comida fue de 1:00 a 2:00 y no hubo ninguna incidencia?`,
@@ -152,7 +172,7 @@ export async function procesar(msg, d) {
     const r = await d.db.marcar(op.id, tipo, horo);
     if (!r?.ok) { reiniciar(); return decir(textoError(r?.error)); }
     op = await d.db.operador(tel);
-    await avisarJefes({ tipo, hora: r.hora, horometro: horo, fotoId });
+    await avisarJefes({ tipo, hora: r.hora, horometro: horo, fotoId, fueraHorario: tipo === "entrada" && aplicaHorario(op) && r.hora >= HORA_LIMITE });
     if (tipo === "entrada") {
       reiniciar();
       await decir(`✓ Entrada marcada a las *${hora12(r.hora)}*\n${op.equipo}${op.obra ? " · " + op.obra : ""}\nHorómetro: ${horo}\n\nAl terminar tu jornada mándame la *foto del horómetro* con el número escrito en el mensaje.`);
@@ -203,6 +223,16 @@ export async function procesar(msg, d) {
     }
     if (msg.tipo === "audio") return decir("Todavía no puedo escuchar audios 🙏 Escríbelo, por favor.");
 
+    // ---- llegó después de la hora límite: pide acceso a soporte ----
+    if (boton === B.SOPORTE || t === "soporte" || t === "contactar a soporte") {
+      if (op.entrada) return decir(`Ya marcaste tu entrada de hoy a las ${hora12(op.entrada)} ✓`);
+      const falta = await permisoEntrada(op, ahoraCancun(), d.db);
+      if (!falta) return decir("Puedes registrar tu entrada: mándame la *foto del horómetro* con el número.");
+      if (falta !== "ninguno") return avisoTarde(falta);
+      est.paso = "razon_tarde";
+      return decir("Escribe en un mensaje *por qué llegaste tarde* y se lo mando a soporte.");
+    }
+
     // ---- solicitar combustible: foto del tablero completo (donde se vea el nivel) → grupo de los jefes ----
     if (PIDE_COMBUSTIBLE.test(t)) {
       if (!op.equipoId) return decir("No tienes máquina asignada, así que no puedo pedir combustible. Avisa a la oficina.");
@@ -222,6 +252,10 @@ export async function procesar(msg, d) {
       if (op.confirmado) return decir("Tu día de hoy ya lo confirmó la oficina ✓");
       const tipo = !op.entrada ? "entrada" : !op.salida ? "salida" : null;
       if (!tipo) return decir("Ya marcaste tu entrada y tu salida de hoy ✓");
+      if (tipo === "entrada") {
+        const falta = await permisoEntrada(op, ahoraCancun(), d.db);
+        if (falta) return avisoTarde(falta);
+      }
       if (!est.modo) {
         // primero que diga cómo viene; la foto queda guardada para usarla en cuanto conteste
         est.fotoPend = { id: msg.imagenId, caption: msg.caption || "" };
@@ -287,6 +321,14 @@ export async function procesar(msg, d) {
         if (c) { est.datos = { ...est.datos, comida: c }; return preguntarTrabajos(); }
         return botones("Toca uno de los botones 👇\n¿Tu comida fue de 1:00 a 2:00?", [{ id: B.COMIDA_OK, title: "Sí, de 1 a 2" }, { id: B.OTRA_COMIDA, title: "Otra hora" }]);
       }
+      case "razon_tarde": {
+        if (texto.length < 3) return decir("Escribe en un mensaje *por qué llegaste tarde*, o *cancelar*.");
+        est.paso = "";
+        const avisado = d.pedirSoporte ? await d.pedirSoporte({ op, razon: texto.slice(0, 300), hora: ahoraCancun() }) : false;
+        return decir(avisado
+          ? "✓ Listo, ya le mandé tu mensaje a soporte. En cuanto te dé acceso te aviso."
+          : "No pude avisar a soporte. Llama a la oficina para que registren tu entrada.");
+      }
       case "trabajos": {
         if (texto.length < 3) return decir("Escribe en un mensaje qué hiciste hoy en la obra.");
         est.datos = { ...est.datos, trabajos: texto.slice(0, 1500) };
@@ -306,6 +348,10 @@ export async function procesar(msg, d) {
     if (op.confirmado) return op.reporte
       ? botones(`Hola ${nombre}. Tu día de hoy ya lo confirmó la oficina ✓`, [{ id: B.VER, title: "Ver mi reporte" }])
       : decir(`Hola ${nombre}. Tu día de hoy ya lo confirmó la oficina ✓`);
+    if (!op.entrada) {
+      const falta = await permisoEntrada(op, ahoraCancun(), d.db);
+      if (falta) return avisoTarde(falta);
+    }
     if (!op.entrada && !est.modo) return preguntarModo(`Hola ${nombre} 👋\n`);
     if (est.modo === "personal") {
       if (!op.entrada) return decir(`Hola ${nombre} 👋\nPara marcar tu *entrada* mándame una *foto* de donde estás trabajando.${fijo ? "" : "\n\n(¿Te equivocaste de opción? Escribe *cancelar*.)"}`);
