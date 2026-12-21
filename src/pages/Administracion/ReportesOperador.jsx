@@ -3,7 +3,7 @@ import { supabase } from "../../supabaseClient";
 import { ReporteDelDia } from "./AsistenciaQR";
 import { CAUSAS_FUERA, reporteOperacionPdf, descargarArchivo } from "../../utils/reporteOperacion";
 import { IconoCandado } from "../../components/Icons";
-import { pareceOperador } from "../../utils/operadoresQR";
+import { rolDe } from "../../utils/operadoresQR";
 
 /*
  * Apartado "Reportes de operador" en Asistencias: todos los Reportes de Operación que llenan
@@ -190,7 +190,8 @@ function AsignacionesOperadores({ esAdmin }) {
       supabase.from("equipos_internos").select("id, data")
     ]);
     setDatos({
-      operadores: (cols || []).filter((c) => (c.data?.rol === "operador" || ((!c.data?.rol || c.data.rol === "operador") && (c.data?.esOperador === true || pareceOperador(c.data?.puesto) || c.data?.telefonoWA))) && !c.data?.baja).sort((a, b) => (a.data.nombre || "").localeCompare(b.data.nombre || "")),
+      // solo operadores (los que llevan máquina): técnicos y administrativos no van aquí
+      operadores: (cols || []).filter((c) => c.data && !c.data.baja && rolDe(c.data) === "operador").sort((a, b) => (a.data.nombre || "").localeCompare(b.data.nombre || "")),
       equipos: (eqs || []).filter((e) => e.data && !e.data.baja).map((e) => ({ id: e.id, nombre: nombreEquipo(e) })).sort((a, b) => a.nombre.localeCompare(b.nombre))
     });
   };
@@ -253,7 +254,7 @@ function AsignacionesOperadores({ esAdmin }) {
                   return (
                     <tr key={c.id} style={{ borderBottom: "1px solid #eee" }}>
                       <td style={{ padding: "9px 6px", fontWeight: 800, whiteSpace: "nowrap" }}>{c.data.nombre}
-                        <div style={{ fontWeight: 500, fontSize: 11.5, color: c.data.telefonoWA ? "#1b7f3b" : "#aaa" }}>{c.data.telefonoWA ? "WhatsApp " + telBonito(c.data.telefonoWA) : "Sin WhatsApp"}</div>
+                        {c.data.usuarioQR && <div style={{ fontWeight: 500, fontSize: 11.5, color: "#888" }}>Usuario · {c.data.usuarioQR}</div>}
                       </td>
                       <td style={{ padding: "9px 6px" }}>{a?.equipoId ? equipoNombre(a.equipoId) || "Equipo ya no existe" : <span style={{ color: "#aaa" }}>La del QR que escanee</span>}</td>
                       <td style={{ padding: "9px 6px" }}>{a && (a.cliente || a.obra) ? [a.cliente, a.obra].filter(Boolean).join(" · ") : <span style={{ color: "#aaa" }}>Sin obra asignada</span>}</td>
@@ -325,30 +326,29 @@ export default function ReportesOperador({ registrosQR, esAdmin, onCambio }) {
     return todos.filter(({ rep }) => [rep.folio, rep.operador, rep.equipo, rep.cliente, rep.obra, rep.fecha].join(" ").toLowerCase().includes(b));
   }, [todos, buscar]);
 
-  // por operador (A→Z) y dentro por semana (la más nueva primero); los días de la semana en orden
-  const grupos = useMemo(() => {
-    const ops = new Map();
+  // por semana (la más nueva primero) y dentro por operador (A→Z), cada quien con sus días en orden
+  const semanas = useMemo(() => {
+    const sem = new Map();
     for (const it of lista) {
-      if (!ops.has(it.colab)) ops.set(it.colab, { colab: it.colab, nombre: it.rep.operador || "Sin nombre", semanas: new Map(), total: 0 });
-      const g = ops.get(it.colab);
-      g.total++;
-      if (!g.semanas.has(it.semana)) g.semanas.set(it.semana, []);
-      g.semanas.get(it.semana).push(it);
+      if (!sem.has(it.semana)) sem.set(it.semana, new Map());
+      const ops = sem.get(it.semana);
+      if (!ops.has(it.colab)) ops.set(it.colab, { colab: it.colab, nombre: it.rep.operador || "Sin nombre", items: [] });
+      ops.get(it.colab).items.push(it);
     }
-    return [...ops.values()]
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
-      .map((g) => ({
-        ...g,
-        semanas: [...g.semanas.entries()]
-          .sort((a, b) => ordenSemana(b[0]) - ordenSemana(a[0]))
-          .map(([semana, items]) => ({ semana, items: items.sort((a, b) => aFecha(a.rep.fecha).localeCompare(aFecha(b.rep.fecha))) }))
-      }));
+    return [...sem.entries()]
+      .sort((a, b) => ordenSemana(b[0]) - ordenSemana(a[0]))
+      .map(([semana, ops]) => {
+        const operadores = [...ops.values()]
+          .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+          .map((o) => ({ ...o, items: o.items.sort((a, b) => aFecha(a.rep.fecha).localeCompare(aFecha(b.rep.fecha))) }));
+        const items = operadores.flatMap((o) => o.items);
+        return { semana, operadores, items };
+      });
   }, [lista]);
-  // abierto/cerrado: lo que el usuario tocó; si no, al buscar se abre todo, y si no, solo la semana más nueva
+  // abierta/cerrada: lo que el usuario tocó; si no, al buscar se abre todo, y si no, solo la semana más nueva
   const [abiertos, setAbiertos] = useState({});
   const alternar = (k, actual) => setAbiertos((a) => ({ ...a, [k]: !actual }));
-  const opAbierto = (g) => abiertos[g.colab] ?? (!!buscar.trim() || grupos.length === 1);
-  const semAbierta = (g, s, i) => abiertos[g.colab + "|" + s.semana] ?? (!!buscar.trim() || i === 0);
+  const semAbierta = (s, i) => abiertos[s.semana] ?? (!!buscar.trim() || i === 0);
 
   async function pdf(item) {
     setOcupado("pdf" + item.rep.folio);
@@ -401,73 +401,67 @@ export default function ReportesOperador({ registrosQR, esAdmin, onCambio }) {
         </div>
       ) : (
         <div style={{ display: "grid", gap: 12 }}>
-          {grupos.map((g) => {
-            const abierto = opAbierto(g);
+          {semanas.map((s, i) => {
+            const sa = semAbierta(s, i);
+            const horas = sumaHoras(s.items);
             return (
-              <div key={g.colab} style={{ border: "1px solid #e3e3e3" }}>
-                <button onClick={() => alternar(g.colab, abierto)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, background: abierto ? "#111" : "#fafafa", color: abierto ? "#fff" : "#111", border: "none", padding: "12px 14px", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
-                  <span style={{ fontWeight: 900, fontSize: 15 }}>{g.nombre}</span>
-                  <span style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.8, whiteSpace: "nowrap" }}>
-                    {g.total} {g.total === 1 ? "reporte" : "reportes"} · {g.semanas.length} {g.semanas.length === 1 ? "semana" : "semanas"} {abierto ? "▲" : "▼"}
+              <div key={s.semana} style={{ border: "1px solid #e3e3e3" }}>
+                <button onClick={() => alternar(s.semana, sa)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", background: sa ? "#111" : "#fafafa", color: sa ? "#fff" : "#111", border: "none", borderLeft: `5px solid ${VINO}`, padding: "11px 14px", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+                  <span style={{ fontWeight: 900, fontSize: 15 }}>{nombreSemana(s.semana, s.items[0]?.rep.fecha)}</span>
+                  <span style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.85, whiteSpace: "nowrap" }}>
+                    {s.operadores.length} {s.operadores.length === 1 ? "operador" : "operadores"} · {s.items.length} {s.items.length === 1 ? "reporte" : "reportes"}{horas ? ` · ${Math.round(horas * 10) / 10} h` : ""} {sa ? "▲" : "▼"}
                   </span>
                 </button>
-                {abierto && (
-                  <div style={{ padding: "8px 10px 12px", display: "grid", gap: 8 }}>
-                    {g.semanas.map((s, i) => {
-                      const sa = semAbierta(g, s, i);
-                      const horas = sumaHoras(s.items);
-                      return (
-                        <div key={s.semana} style={{ border: "1px solid #eee" }}>
-                          <button onClick={() => alternar(g.colab + "|" + s.semana, sa)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, background: "#f2f2f2", border: "none", borderLeft: `4px solid ${VINO}`, padding: "9px 12px", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
-                            <span style={{ fontWeight: 800, fontSize: 13.5 }}>{nombreSemana(s.semana, s.items[0]?.rep.fecha)}</span>
-                            <span style={{ fontSize: 12, color: "#555", fontWeight: 700, whiteSpace: "nowrap" }}>
-                              {s.items.length} {s.items.length === 1 ? "reporte" : "reportes"}{horas ? ` · ${Math.round(horas * 10) / 10} h` : ""} <span style={{ color: VINO }}>{sa ? "▲" : "▼"}</span>
-                            </span>
-                          </button>
-                          {sa && (
-                            <div style={{ overflowX: "auto", width: 0, minWidth: "100%" }}>{/* no ensancha la página: se desplaza dentro */}
-                              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                                <thead>
-                                  <tr>{["FOLIO", "FECHA", "EQUIPO", "CLIENTE / OBRA", "HORAS", "HORÓMETRO", "NOTAS", "ESTADO", ""].map((h) => <th key={h} style={th}>{h}</th>)}</tr>
-                                </thead>
-                                <tbody>
-                                  {s.items.map((item) => {
-                const { rep, reg } = item;
-                return (
-                  <tr key={item.semana + item.colab + item.dia}>
-                    <td style={{ ...td, fontWeight: 900, color: VINO, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>{rep.folio}</td>
-                    <td style={{ ...td, whiteSpace: "nowrap" }}>{rep.fecha}</td>
-                    <td style={td}>{rep.equipo}</td>
-                    <td style={td}>{[rep.cliente, rep.obra].filter(Boolean).join(" · ") || "—"}</td>
-                    <td style={{ ...td, whiteSpace: "nowrap" }}>{rep.horasTrabajadas ? rep.horasTrabajadas + " h" : "—"}</td>
-                    <td style={{ ...td, whiteSpace: "nowrap" }}>{rep.horometroInicial || "—"} → {rep.horometroFinal || "—"}</td>
-                    <td style={td}>
-                      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                        {rep.diesel && <span style={{ fontSize: 10.5, fontWeight: 800, background: "#fff1e0", color: "#8a4b00", padding: "1px 6px" }}>DIÉSEL {rep.litros} L</span>}
-                        {rep.fueraServicio && <span style={{ fontSize: 10.5, fontWeight: 800, background: "#fdecec", color: ROJO, padding: "1px 6px" }}>FUERA {rep.horasFuera} h</span>}
-                        {rep.servicioMecanico && <span style={{ fontSize: 10.5, fontWeight: 800, background: "#eef2ff", color: "#3949ab", padding: "1px 6px" }}>SERVICIO</span>}
-                        {rep.editadoEn && <span title={"Editado por " + (rep.editadoPor || "") + " el " + rep.editadoEn} style={{ fontSize: 10.5, fontWeight: 800, background: "#f2f2f2", color: "#555", padding: "1px 6px" }}>EDITADO</span>}
-                      </div>
-                    </td>
-                    <td style={{ ...td, whiteSpace: "nowrap", fontWeight: 800, color: reg.confirmado ? "#1f8b4c" : "#b26a00" }}>{reg.confirmado ? "Confirmado" : "Por confirmar"}</td>
-                    <td style={{ ...td, whiteSpace: "nowrap" }}>
-                      <div style={{ display: "grid", gridTemplateColumns: "auto auto", gap: 5 }}>
-                        <button style={boton()} onClick={() => setViendo(item)}>Ver</button>
-                        <button style={boton()} disabled={ocupado === "pdf" + rep.folio} onClick={() => pdf(item)}>{ocupado === "pdf" + rep.folio ? "…" : "PDF"}</button>
-                        {esAdmin && <button style={boton("#1565c0")} onClick={() => setEditando(item)}>Editar</button>}
-                        {esAdmin && <button style={boton(ROJO)} disabled={ocupado === "borrar" + rep.folio} onClick={() => borrar(item)}>Borrar</button>}
-                      </div>
-                    </td>
-                  </tr>
-                );
-                                  })}
-                                </tbody>
-                              </table>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                {sa && (
+                  <div style={{ overflowX: "auto", width: 0, minWidth: "100%" }}>{/* no ensancha la página: se desplaza dentro */}
+                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                      <thead>
+                        <tr>{["FOLIO", "FECHA", "EQUIPO · OBRA", "HORAS", "NOTAS", "ESTADO", ""].map((h) => <th key={h} style={th}>{h}</th>)}</tr>
+                      </thead>
+                      {s.operadores.map((o) => (
+                        <tbody key={o.colab}>
+                          <tr>
+                            <td colSpan={7} style={{ background: "#f2f2f2", padding: "7px 10px", fontWeight: 900, fontSize: 13.5, borderBottom: "1px solid #e3e3e3" }}>
+                              {o.nombre} <span style={{ fontWeight: 700, color: "#777", fontSize: 12 }}>· {o.items.length} {o.items.length === 1 ? "reporte" : "reportes"}{sumaHoras(o.items) ? ` · ${Math.round(sumaHoras(o.items) * 10) / 10} h` : ""}</span>
+                            </td>
+                          </tr>
+                          {o.items.map((item) => {
+                            const { rep, reg } = item;
+                            return (
+                              <tr key={item.semana + item.colab + item.dia}>
+                                <td style={{ ...td, fontWeight: 900, color: VINO, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>{rep.folio}</td>
+                                <td style={{ ...td, whiteSpace: "nowrap" }}>{rep.fecha}</td>
+                                <td style={td}>
+                                  <div>{rep.equipo}</div>
+                                  <div style={{ color: "#777", fontSize: 12 }}>{[rep.cliente, rep.obra].filter(Boolean).join(" · ") || "—"}</div>
+                                </td>
+                                <td style={{ ...td, whiteSpace: "nowrap" }}>
+                                  <div>{rep.horasTrabajadas ? rep.horasTrabajadas + " h" : "—"}</div>
+                                  <div style={{ color: "#777", fontSize: 12 }}>{rep.horometroInicial || "—"} → {rep.horometroFinal || "—"}</div>
+                                </td>
+                                <td style={td}>
+                                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                                    {rep.diesel && <span style={{ fontSize: 10.5, fontWeight: 800, background: "#fff1e0", color: "#8a4b00", padding: "1px 6px" }}>DIÉSEL {rep.litros} L</span>}
+                                    {rep.fueraServicio && <span style={{ fontSize: 10.5, fontWeight: 800, background: "#fdecec", color: ROJO, padding: "1px 6px" }}>FUERA {rep.horasFuera} h</span>}
+                                    {rep.servicioMecanico && <span style={{ fontSize: 10.5, fontWeight: 800, background: "#eef2ff", color: "#3949ab", padding: "1px 6px" }}>SERVICIO</span>}
+                                    {rep.editadoEn && <span title={"Editado por " + (rep.editadoPor || "") + " el " + rep.editadoEn} style={{ fontSize: 10.5, fontWeight: 800, background: "#f2f2f2", color: "#555", padding: "1px 6px" }}>EDITADO</span>}
+                                  </div>
+                                </td>
+                                <td style={{ ...td, whiteSpace: "nowrap", fontWeight: 800, color: reg.confirmado ? "#1f8b4c" : "#b26a00" }}>{reg.confirmado ? "Confirmado" : "Por confirmar"}</td>
+                                <td style={{ ...td, whiteSpace: "nowrap" }}>
+                                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                                    <button style={boton()} onClick={() => setViendo(item)}>Ver</button>
+                                    <button style={boton()} disabled={ocupado === "pdf" + rep.folio} onClick={() => pdf(item)}>{ocupado === "pdf" + rep.folio ? "…" : "PDF"}</button>
+                                    {esAdmin && <button style={boton("#1565c0")} onClick={() => setEditando(item)}>Editar</button>}
+                                    {esAdmin && <button style={boton(ROJO)} disabled={ocupado === "borrar" + rep.folio} onClick={() => borrar(item)}>Borrar</button>}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      ))}
+                    </table>
                   </div>
                 )}
               </div>

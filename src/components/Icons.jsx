@@ -170,3 +170,21 @@ export function IconoCasco({ size = 26, style, ...props }) {
     </svg>
   );
 }
+
+// Manipulador telescópico a color (amarillo, pluma y llantas), para la máquina asignada.
+export function IconoManipulador({ size = 22, style, ...props }) {
+  return (
+    <svg width={size * 1.35} height={size} viewBox="0 0 40 30" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.3em", ...style }} {...props}>
+      <path d="M17 14.5 36 4" stroke="#111" strokeWidth="4.6" strokeLinecap="round" />
+      <path d="M17 14.5 36 4" stroke="#FFC107" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M36 4v6.5h3" fill="none" stroke="#111" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3 21v-5.5c0-.8.7-1.5 1.5-1.5H14l2-4.5h5.5c.8 0 1.5.7 1.5 1.5V21z" fill="#FFC107" stroke="#111" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M17 11h4v4h-5.2z" fill="#BFE3F5" stroke="#111" strokeWidth="1.2" strokeLinejoin="round" />
+      <rect x="3" y="18" width="20" height="2.4" fill="#E53935" />
+      <circle cx="8" cy="24" r="4.2" fill="#333" stroke="#111" strokeWidth="1.4" />
+      <circle cx="8" cy="24" r="1.6" fill="#bbb" />
+      <circle cx="19.5" cy="24" r="4.2" fill="#333" stroke="#111" strokeWidth="1.4" />
+      <circle cx="19.5" cy="24" r="1.6" fill="#bbb" />
+    </svg>
+  );
+}

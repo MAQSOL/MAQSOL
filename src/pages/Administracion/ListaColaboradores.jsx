@@ -15,6 +15,7 @@ import FichaColaborador from "./FichaColaborador";
 import ExpedienteModal from "./ExpedienteEmpleado";
 import CartaResponsivaModal from "../../components/CartaResponsivaModal";
 import EnviarFichaModal from "../../components/EnviarFichaModal";
+import { IconoManipulador } from "../../components/Icons";
 
 const sinAcentos = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 // "operador", "Operador " y "OPERADOR" son el mismo puesto
@@ -44,7 +45,9 @@ export default function ListaColaboradores({ colaboradores = [], guardarColabora
   const maquinaDe = (c, completa = false) => {
     const e = equipos[c.asignacionQR?.equipoId];
     if (!e) return "";
-    return (completa ? [e.tipo, e.marca, e.modelo, e.serie && "· " + e.serie] : [e.marca, e.modelo]).filter(Boolean).join(" ") || e.tipo || "Equipo sin nombre";
+    // corta: marca, modelo y los 3 últimos dígitos de la serie (GENIE GTH-1056 · 544)
+    const serie3 = String(e.serie || "").replace(/\s/g, "").slice(-3);
+    return (completa ? [e.tipo, e.marca, e.modelo, e.serie && "· " + e.serie] : [e.marca, e.modelo, serie3 && "· " + serie3]).filter(Boolean).join(" ") || e.tipo || "Equipo sin nombre";
   };
   const [expediente, setExpediente] = useState(null); // { persona, inicial, colabId }
   const [carta, setCarta] = useState(null); // { persona }
@@ -145,7 +148,7 @@ export default function ListaColaboradores({ colaboradores = [], guardarColabora
           <span style={{ fontWeight: 600, flex: "1 1 200px", textDecoration: c.baja ? "line-through" : "none", color: c.baja ? "#999" : "#111" }}>{c.nombre}</span>
           {c.baja && <span style={{ fontSize: 12, color: "#999" }}>{bonito(c.puesto)}</span>}
           {!c.baja && esDeOperador(c) && (maquinaDe(c)
-            ? <span title={"Máquina asignada: " + maquinaDe(c, true) + (c.asignacionQR?.obra ? "\nObra: " + c.asignacionQR.obra : "")} style={{ fontSize: 11.5, fontWeight: 700, padding: "1px 7px", border: "1.5px solid #1d4f91", color: "#1d4f91", background: "#eef4fc" }}>🚜 {maquinaDe(c)}</span>
+            ? <span title={"Máquina asignada: " + maquinaDe(c, true) + (c.asignacionQR?.obra ? "\nObra: " + c.asignacionQR.obra : "")} style={{ fontSize: 11.5, fontWeight: 700, padding: "1px 7px", border: "1.5px solid #1d4f91", color: "#1d4f91", background: "#eef4fc", display: "inline-flex", alignItems: "center", gap: 5 }}><IconoManipulador size={15} /> {maquinaDe(c)}</span>
             : Object.keys(equipos).length > 0 && <span title="Asígnale su máquina en su ficha" style={{ fontSize: 11.5, fontWeight: 700, color: "#c62828" }}>Sin máquina</span>)}
           <span style={{ fontSize: 11, fontWeight: 800, padding: "1px 7px", border: "1.5px solid #111", background: tipoDe(c) === "oficina" ? "#e3f2fd" : "#f3f3f3" }}>
             {tipoDe(c) === "oficina" ? "OFICINA" : "OPERATIVO"}
