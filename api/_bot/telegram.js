@@ -157,7 +157,7 @@ export function textoJefes(ev) {
     return `📄 *Reporte ${r.folio || ""}* · ${op.nombre || ""}\n${maquina}\n${r.fecha || ""} · ${r.horasTrabajadas || "0"} h trabajadas`;
   }
   if (ev.personal) return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🧰 Personal operativo (sin máquina)${op.obra ? "\n📍 " + op.obra : ""}`;
-  return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina}\n⏱ Horómetro: ${ev.horometro || "—"}`;
+  return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina}\n⏱ Horómetro: ${ev.horometro || "—"}${ev.sinSenal ? `\n📴 Sin señal: la marcó a las ${hora12(ev.hora)} y llegó a las ${hora12(ev.llego)}` : ""}`;
 }
 
 export function crearAvisoJefes(d) {

@@ -54,6 +54,12 @@ const resumen = (op) => ({
 
 const FOTO_OK = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const FIRMA_OK = (f) => /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(String(f || "")) && String(f).length <= 120000;
+// fecha (AAAA-MM-DD) y hora (HH:MM) de Cancún de un momento
+function enCancun(fecha) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Cancun", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(fecha).map((x) => [x.type, x.value]));
+  return { fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}` };
+}
 const hora = (h) => /^\d{2}:\d{2}$/.test(String(h || "")) ? h : "";
 
 export async function atenderOperador(cuerpo, token, d) {
@@ -83,6 +89,19 @@ export async function atenderOperador(cuerpo, token, d) {
   if (accion === "marcar") {
     if (op.confirmado) return { status: 409, json: { ok: false, error: "Tu día de hoy ya lo confirmó la oficina ✓" } };
     const tipo = !op.entrada ? "entrada" : !op.salida ? "salida" : null;
+    // marca guardada SIN SEÑAL en el celular: trae la hora en que tocó "Marcar" (solo del mismo día)
+    let horaCelular = "";
+    if (cuerpo.cuando) {
+      const cuando = new Date(cuerpo.cuando);
+      if (Number.isNaN(cuando.getTime())) return { status: 400, json: { ok: false, error: "Hora no válida." } };
+      const c = enCancun(cuando);
+      const nombreTipo = cuerpo.tipo === "salida" ? "salida" : "entrada";
+      if (c.fecha !== op.fechaISO) return { status: 409, json: { ok: false, error: `Tu ${nombreTipo} guardada sin señal era de otro día (${c.fecha.split("-").reverse().join("/")}); ya no se puede enviar. Avisa a la oficina.` } };
+      const minutos = (Date.now() - cuando.getTime()) / 60000;
+      if (minutos < -5) return { status: 400, json: { ok: false, error: "La hora de tu celular está adelantada. Revísala." } };
+      if (minutos > 3) horaCelular = c.hora;
+      if (cuerpo.tipo && cuerpo.tipo !== tipo) return { status: 409, json: { ok: false, error: `Tu ${nombreTipo} de hoy ya estaba marcada.` } };
+    }
     if (!tipo) return { status: 409, json: { ok: false, error: "Ya marcaste tu entrada y tu salida de hoy ✓" } };
     if (!op.equipoId) return { status: 409, json: { ok: false, error: textoError("sin_maquina") } };
     const horo = leerNumero(cuerpo.horometro);
@@ -94,10 +113,10 @@ export async function atenderOperador(cuerpo, token, d) {
     if (!FOTO_OK.test(foto)) return { status: 400, json: { ok: false, error: "Falta la foto del horómetro." } };
     const g = await d.db.guardarFoto(op.id, tipo === "entrada" ? "fotoHoroInicial" : "fotoHoroFinal", foto);
     if (!g?.ok) return { status: 400, json: { ok: false, error: g?.error || "No se pudo guardar la foto." } };
-    const r = await d.db.marcar(op.id, tipo, horo);
+    const r = horaCelular ? await d.db.marcarHora(op.id, tipo, horo, horaCelular) : await d.db.marcar(op.id, tipo, horo);
     if (!r?.ok) return { status: 400, json: { ok: false, error: textoError(r?.error) } };
     op = await d.db.operador(quien);
-    await avisarJefes({ tipo, hora: r.hora, horometro: horo, fotoDataUrl: foto });
+    await avisarJefes({ tipo, hora: r.hora, horometro: horo, fotoDataUrl: foto, sinSenal: !!horaCelular, llego: r.llego || "" });
     return { status: 200, json: { ok: true, tipo, hora: r.hora, op: resumen(op) } };
   }
 

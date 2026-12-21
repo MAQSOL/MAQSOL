@@ -41,14 +41,41 @@ function achicarFoto(file, max = 1280) {
   });
 }
 
+// sinRed: no hubo señal (o el servidor falló): se puede volver a intentar más tarde
 async function llamar(cuerpo, token) {
-  const r = await fetch("/api/operador", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
-    body: JSON.stringify(cuerpo),
-  });
-  const j = await r.json().catch(() => ({ ok: false, error: "No hay conexión con el servidor." }));
-  return j;
+  let r;
+  try {
+    r = await fetch("/api/operador", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+      body: JSON.stringify(cuerpo),
+    });
+  } catch {
+    return { ok: false, sinRed: true, error: "Sin señal." };
+  }
+  if (r.status >= 500 && r.status !== 503) return { ok: false, sinRed: true, error: "El servidor no respondió." };
+  return r.json().catch(() => ({ ok: false, sinRed: true, error: "No hay conexión con el servidor." }));
+}
+
+// ---- lo que se hizo SIN SEÑAL se guarda en el celular y se manda solo cuando vuelve la señal ----
+// Cada pendiente lleva el token de quien lo hizo (si otro entra en el mismo celular, no se mezcla)
+// y "cuando": la hora del celular en que tocó el botón (la oficina la ve marcada como "sin señal").
+const PEND = "maqsol_operador_pendientes";
+const OPGUARDADO = "maqsol_operador_dia";
+const idDe = (tk) => { try { return JSON.parse(atob(String(tk || "").split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))).id || ""; } catch { return ""; } };
+const mismo = (a, b) => !!a && !!b && idDe(a) === idDe(b);
+const leerPend = () => { try { return JSON.parse(localStorage.getItem(PEND) || "[]"); } catch { return []; } };
+const guardarPend = (l) => { try { localStorage.setItem(PEND, JSON.stringify(l)); return true; } catch { return false; } };
+const hoyTexto = () => new Date().toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
+const horaDe = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+// el día guardado sirve sin señal; si ya es otro día, se empieza en blanco (con su máquina y obra)
+function diaGuardado(token) {
+  try {
+    const g = JSON.parse(localStorage.getItem(OPGUARDADO) || "null");
+    if (!g || !mismo(g.token, token)) return null;
+    if (g.op.fecha === hoyTexto()) return g.op;
+    return { ...g.op, fecha: hoyTexto(), entrada: "", salida: "", horoEntrada: "", horoSalida: "", confirmado: false, reporte: null };
+  } catch { return null; }
 }
 
 function descargarPdf(base64, nombre) {
@@ -107,8 +134,69 @@ export default function OperadorPortal() {
   const [supervisor, setSupervisor] = useState("");
   const [firmando, setFirmando] = useState(null); // "op" | "sup"
   const [pdf, setPdf] = useState(null);
+  const [pendientes, setPendientes] = useState(() => leerPend().filter((p) => mismo(p.token, localStorage.getItem(CLAVE))).length);
+  const [sinSenal, setSinSenal] = useState(false);
+  const enviando = useRef(false);
+
+  const ponerOp = (o) => setOp(o);
+  // su día (lo del servidor y lo marcado sin señal) se guarda en el celular para poder abrir sin señal
+  useEffect(() => {
+    if (op && token) try { localStorage.setItem(OPGUARDADO, JSON.stringify({ token, op })); } catch { /* sin espacio */ }
+  }, [op, token]);
+
+  // manda lo pendiente, en orden; si no hay señal, lo deja para después
+  const enviarPendientes = async () => {
+    if (enviando.current || !token) return;
+    enviando.current = true;
+    let mandados = 0;
+    const errores = [];
+    try {
+      for (;;) {
+        const lista = leerPend();
+        const i = lista.findIndex((p) => mismo(p.token, token));
+        if (i < 0) break;
+        const p = lista[i];
+        const j = await llamar(p.cuerpo, p.token);
+        if (j.sinRed) { setSinSenal(true); break; }
+        setSinSenal(false);
+        guardarPend(leerPend().filter((x) => x.id !== p.id));
+        if (j.ok) {
+          mandados++;
+          if (j.op) ponerOp(j.op);
+          if (j.pdf) setPdf({ base64: j.pdf, nombre: j.nombrePdf });
+        } else {
+          errores.push(`No se pudo enviar tu ${p.que}: ${j.error || "error"}`);
+          if (j.salir) break;
+        }
+      }
+    } finally {
+      enviando.current = false;
+      setPendientes(leerPend().filter((p) => mismo(p.token, token)).length);
+    }
+    if (errores.length) setError(errores.join("\n"));
+    if (mandados && !leerPend().some((p) => mismo(p.token, token))) setAviso("✓ Ya hay señal: se envió todo lo que tenías guardado.");
+  };
+
+  // guarda algo para mandarlo después; si no cabe en el celular avisa
+  const guardarParaDespues = (que, cuerpo) => {
+    const ok = guardarPend([...leerPend(), { id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), token, que, cuerpo }]);
+    setPendientes(leerPend().filter((p) => mismo(p.token, token)).length);
+    setSinSenal(true);
+    return ok;
+  };
+
+  useEffect(() => {
+    if (!token) return;
+    const alVolver = () => enviarPendientes();
+    window.addEventListener("online", alVolver);
+    const cada = setInterval(() => { if (leerPend().some((p) => mismo(p.token, token))) enviarPendientes(); }, 30000);
+    return () => { window.removeEventListener("online", alVolver); clearInterval(cada); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   const salir = (mensaje = "") => {
+    if (!mensaje && leerPend().some((p) => mismo(p.token, token)) &&
+      !window.confirm("Tienes cosas guardadas sin enviar. Se enviarán cuando vuelvas a entrar con TU usuario. ¿Salir?")) return;
     localStorage.removeItem(CLAVE);
     setToken(""); setOp(null); setPdf(null); setFoto(""); setHoro(""); setAviso(""); setTrabajos(""); setIncidencia(""); setPaso(1); setHayIncidencia(null); setComida("normal"); setFirmaOp(""); setFirmaSup(""); setSupervisor("");
     setError(mensaje);
@@ -117,13 +205,23 @@ export default function OperadorPortal() {
   useEffect(() => {
     if (!token) return;
     let vivo = true;
-    llamar({ accion: "estado" }, token).then((j) => {
+    // primero se manda lo que haya quedado pendiente y luego se pide cómo va su día
+    Promise.resolve().then(() => enviarPendientes()).then(() => llamar({ accion: "estado" }, token)).then((j) => {
       if (!vivo) return;
-      if (j.ok) setOp(j.op);
-      else if (j.salir) salir(j.error);
-      else setError(j.error || "No se pudo cargar tu día.");
+      if (j.ok) {
+        setSinSenal(false);
+        // si algo sigue pendiente, lo del celular va más adelantado que lo del servidor
+        if (!leerPend().some((p) => mismo(p.token, token))) ponerOp(j.op);
+        else setOp((o) => o || diaGuardado(token) || j.op);
+      } else if (j.salir) salir(j.error);
+      else if (j.sinRed) {
+        setSinSenal(true);
+        const g = diaGuardado(token);
+        if (g) setOp(g); else setError("Sin señal. Para la primera vez necesitas internet.");
+      } else setError(j.error || "No se pudo cargar tu día.");
     });
     return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   const entrar = async (e) => {
@@ -134,8 +232,9 @@ export default function OperadorPortal() {
     if (!j.ok) return setError(j.error || "Usuario o NIP incorrecto");
     localStorage.setItem(CLAVE, j.token);
     setNip("");
-    setOp(j.op);
+    ponerOp(j.op);
     setToken(j.token);
+    setPendientes(leerPend().filter((p) => mismo(p.token, j.token)).length);
   };
 
   const elegirFoto = async (e) => {
@@ -149,12 +248,27 @@ export default function OperadorPortal() {
     setError(""); setAviso("");
     if (!foto) return setError("Primero toma la foto del horómetro.");
     if (!horo.trim()) return setError("Escribe el número que marca el horómetro.");
+    const tipo = !op.entrada ? "entrada" : "salida";
+    const ahora = new Date();
+    const cuerpo = { accion: "marcar", horometro: horo, foto, tipo, cuando: ahora.toISOString() };
     setOcupado(true);
-    const j = await llamar({ accion: "marcar", horometro: horo, foto }, token);
+    // si ya hay cosas esperando señal, esta va detrás de ellas (en orden)
+    const j = leerPend().some((p) => mismo(p.token, token)) ? { ok: false, sinRed: true } : await llamar(cuerpo, token);
     setOcupado(false);
+    if (j.sinRed) {
+      const n = Number(String(horo).replace(/,/g, ""));
+      if (tipo === "salida" && op.horoEntrada && !(n >= Number(op.horoEntrada))) return setError(`El número (${horo}) es menor que el de tu entrada (${op.horoEntrada}). Revisa el horómetro.`);
+      if (!guardarParaDespues(tipo, cuerpo)) return setError("Tu celular no tiene espacio para guardar la foto. Libera espacio o busca señal.");
+      const h = horaDe(ahora);
+      setOp((o) => ({ ...o, [tipo]: h, [tipo === "entrada" ? "horoEntrada" : "horoSalida"]: horo }));
+      setFoto(""); setHoro("");
+      setAviso(`📴 Sin señal: tu ${tipo} quedó guardada en el celular a las ${hora12(h)} y se envía sola cuando haya señal.${tipo === "salida" ? " Ahora contesta las preguntas de tu reporte." : ""}`);
+      if (tipo === "salida") { setPaso(1); setHayIncidencia(null); setComida("normal"); setFirmaOp(""); setFirmaSup(""); }
+      return;
+    }
     if (!j.ok) return j.salir ? salir(j.error) : setError(j.error);
-    setOp(j.op); setFoto(""); setHoro("");
-    setAviso(`✓ ${j.tipo === "entrada" ? "Entrada" : "Salida"} marcada a las ${hora12(j.hora)}${j.tipo === "salida" ? ". Ahora contesta 3 preguntas para tu reporte." : ""}`);
+    ponerOp(j.op); setFoto(""); setHoro("");
+    setAviso(`✓ ${j.tipo === "entrada" ? "Entrada" : "Salida"} marcada a las ${hora12(j.hora)}${j.tipo === "salida" ? " — ahora contesta las preguntas de tu reporte." : ""}`);
     if (j.tipo === "salida") { setPaso(1); setHayIncidencia(null); setComida("normal"); setFirmaOp(""); setFirmaSup(""); }
   };
 
@@ -162,16 +276,23 @@ export default function OperadorPortal() {
     setError(""); setAviso("");
     if (comida === "otra" && !(comidaInicio && comidaFin && comidaFin > comidaInicio)) return setError("Revisa la hora de tu comida.");
     if (trabajos.trim().length < 3) return setError("Escribe qué hiciste hoy en la obra.");
-    setOcupado(true);
     const horas = comida === "normal" ? ["13:00", "14:00"] : comida === "otra" ? [comidaInicio, comidaFin] : ["", ""];
     if (!firmaOp) return setError("Falta tu firma.");
     if (supervisor.trim().length < 3) return setError("Escribe el nombre de tu supervisor.");
     if (!firmaSup) return setError("Falta la firma de tu supervisor.");
-    const j = await llamar({ accion: "reporte", comidaInicio: horas[0], comidaFin: horas[1], incidencia: hayIncidencia ? incidencia : "", trabajos,
-      firmaOperador: firmaOp, firmaSupervisor: firmaSup, supervisor: supervisor.trim() }, token);
+    const cuerpo = { accion: "reporte", comidaInicio: horas[0], comidaFin: horas[1], incidencia: hayIncidencia ? incidencia : "", trabajos,
+      firmaOperador: firmaOp, firmaSupervisor: firmaSup, supervisor: supervisor.trim() };
+    setOcupado(true);
+    const j = leerPend().some((p) => mismo(p.token, token)) ? { ok: false, sinRed: true } : await llamar(cuerpo, token);
     setOcupado(false);
+    if (j.sinRed) {
+      if (!guardarParaDespues("reporte", cuerpo)) return setError("Tu celular no tiene espacio para guardar el reporte. Busca señal.");
+      setOp((o) => ({ ...o, reporte: { folio: "", horasTrabajadas: "", pendiente: true } }));
+      setAviso("📴 Sin señal: tu reporte quedó guardado en el celular. Se envía solo cuando haya señal y ahí te sale tu folio y tu PDF.");
+      return;
+    }
     if (!j.ok) return j.salir ? salir(j.error) : setError(j.error);
-    setOp(j.op);
+    ponerOp(j.op);
     setPdf({ base64: j.pdf, nombre: j.nombrePdf });
     setAviso(`✓ Reporte ${j.op?.reporte?.folio || ""} enviado a la oficina`);
   };
@@ -188,7 +309,16 @@ export default function OperadorPortal() {
   const tarjeta = { background: "#fff", border: "3px solid #111", boxShadow: "8px 8px 0 #111", padding: "24px 20px", width: "100%", maxWidth: 420, boxSizing: "border-box" };
   const mensajes = (
     <>
-      {error && <p style={{ color: "#c62828", fontSize: 14, margin: "0 0 12px", fontWeight: 600 }}>{error}</p>}
+      {token && (pendientes > 0 || sinSenal) && (
+        <div style={{ background: "#fff6d8", border: "2px solid #111", padding: "10px 12px", margin: "0 0 12px", fontSize: 13.5 }}>
+          <b>📴 {sinSenal ? "Sin señal" : "Hay señal"}.</b>{" "}
+          {pendientes > 0
+            ? <>Tienes <b>{pendientes}</b> {pendientes === 1 ? "cosa guardada" : "cosas guardadas"} en el celular. Se {pendientes === 1 ? "envía sola" : "envían solas"} cuando haya señal; <b>no borres la app ni cierres sesión</b>.</>
+            : <>Puedes marcar y hacer tu reporte: se guarda en el celular y se envía solo.</>}
+          {pendientes > 0 && <button type="button" onClick={enviarPendientes} style={{ display: "block", marginTop: 8, background: "#111", color: "#fff", border: "none", padding: "8px 12px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>↻ Enviar ahora</button>}
+        </div>
+      )}
+      {error && <p style={{ color: "#c62828", fontSize: 14, margin: "0 0 12px", fontWeight: 600, whiteSpace: "pre-line" }}>{error}</p>}
       {aviso && <p style={{ color: "#1f8b4c", fontSize: 15, margin: "0 0 12px", fontWeight: 700 }}>{aviso}</p>}
     </>
   );
@@ -263,7 +393,9 @@ export default function OperadorPortal() {
           </div>
         ) : op.reporte ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <p style={{ margin: 0, fontWeight: 700 }}>Tu reporte de hoy es el <b>{op.reporte.folio}</b> ✓ ({op.reporte.horasTrabajadas || 0} h trabajadas)</p>
+            {op.reporte.pendiente
+              ? <p style={{ margin: 0, fontWeight: 700 }}>📴 Tu reporte de hoy está guardado en el celular. Se envía solo cuando haya señal.</p>
+              : <p style={{ margin: 0, fontWeight: 700 }}>Tu reporte de hoy es el <b>{op.reporte.folio}</b> ✓ ({op.reporte.horasTrabajadas || 0} h trabajadas)</p>}
             {pdf && <button type="button" onClick={() => descargarPdf(pdf.base64, pdf.nombre)} style={botonGrande("#1d4f91")}>📄 Descargar mi reporte (PDF)</button>}
             <p style={{ margin: 0, color: "#888", fontSize: 13 }}>Listo por hoy. ¡Buen trabajo!</p>
           </div>

@@ -1756,7 +1756,7 @@ function Asistencias() {
                       <div style={{ fontWeight: 800, color: "#1565c0", marginBottom: "4px" }}>Lo que marcó por QR (pestaña Por QR)</div>
                       {registrosQR[claveSemana][detalle.colaborador.id][detalle.indiceDia].marcas.map((m, k) => (
                         <div key={k} style={{ color: "#333" }}>
-                          <b>{m.tipo === "entrada" ? "Entrada" : "Salida"} {m.hora}</b> · {m.equipo}{m.horometro ? " · horómetro " + m.horometro : ""}
+                          <b>{m.tipo === "entrada" ? "Entrada" : "Salida"} {m.hora}</b> · {m.equipo}{m.horometro ? " · horómetro " + m.horometro : ""}{m.sinSenal && <span title="La marcó sin señal con la hora del celular; llegó después" style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8a6d00", background: "#fff6d8", border: "1px solid #e0c96a", padding: "0 6px" }}>📴 sin señal · llegó {m.llego}</span>}
                         </div>
                       ))}
                     </div>

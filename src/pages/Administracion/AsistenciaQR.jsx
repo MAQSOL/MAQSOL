@@ -66,6 +66,7 @@ export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar }) {
         style={{ display: "inline-flex", alignItems: "center", gap: 5, margin: "6px auto 0", border: "1px solid #cfe8d5", background: "#f1f9f3", borderRadius: 20, cursor: "pointer", fontSize: 10.5, fontWeight: 800, color: VERDE, padding: "3px 9px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
         <span style={{ fontSize: 8.5, letterSpacing: 0.6, opacity: 0.8 }}>QR ✓</span>
         {r.entrada || "—"} – {r.salida || "—"}
+        {(r.marcas || []).some((m) => m.sinSenal) && <span title="Marcó sin señal (hora del celular)">📴</span>}
         {r.reporte && <span title="Llenó su reporte del día" style={{ fontSize: 8.5, background: VERDE, color: "#fff", borderRadius: 8, padding: "0 5px" }}>R</span>}
       </button>
     );
@@ -83,6 +84,7 @@ export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar }) {
         </div>
         <FilaHora texto="Entrada" hora={r.entrada} color="#1b6e3d" />
         <FilaHora texto="Salida" hora={r.salida} color="#333" />
+        {(r.marcas || []).some((m) => m.sinSenal) && <div title="La marcó sin señal con la hora del celular; revisa el detalle" style={{ fontSize: 9.5, fontWeight: 800, color: "#8a6d00", marginTop: 2 }}>📴 Sin señal: revisar</div>}
         <MarcasReporte rep={r.reporte} />
       </button>
       {solicitud ? (
@@ -143,7 +145,7 @@ const textoMarca = (mk) => {
     const a = mk.antes || {};
     return <><b>Corrigió a las {mk.hora}</b> · entrada {mk.entrada || "—"}, salida {mk.salida || "—"} <span style={{ color: "#888" }}>(antes {a.entrada || "—"} a {a.salida || "—"})</span></>;
   }
-  return <><b>{mk.tipo === "entrada" ? "Entrada" : "Salida"} {mk.hora}</b> · {mk.equipo}{mk.horometro ? " · horómetro " + mk.horometro : ""}</>;
+  return <><b>{mk.tipo === "entrada" ? "Entrada" : "Salida"} {mk.hora}</b> · {mk.equipo}{mk.horometro ? " · horómetro " + mk.horometro : ""}{mk.sinSenal && <span title="La marcó sin señal con la hora del celular; llegó después" style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8a6d00", background: "#fff6d8", border: "1px solid #e0c96a", padding: "0 6px" }}>📴 sin señal · llegó {mk.llego}</span>}</>;
 };
 
 // Reporte del día que llenó el operador (comida, horas, diésel, fuera de servicio, encargado, trabajos)
