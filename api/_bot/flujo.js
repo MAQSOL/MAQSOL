@@ -20,6 +20,10 @@ import { rolDe } from "../../src/utils/operadoresQR.js";
 export const soloPersonal = (op) => !!op && "rol" in op &&
   rolDe({ rol: op.rol, puesto: op.puesto, tipo: op.tipoColab, esOperador: op.esOperador }) !== "operador";
 
+const ahoraCancun = () => new Intl.DateTimeFormat("en-GB", { timeZone: "America/Cancun", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+const PIDE_COMBUSTIBLE = /^(\/)?(combustible|diesel|gasolina|gas|pedir (combustible|diesel)|solicitar (combustible|diesel))$/;
+const PISTA_COMBUSTIBLE = "\n\n⛽ ¿Necesitas combustible? Escribe *combustible*.";
+
 export const B = {
   NORMAL: "todo_normal", OTRA_COMIDA: "otra_comida", INCIDENCIA: "incidencia",
   SIN_INCIDENCIA: "sin_incidencia", COMIDA_OK: "comida_ok", CORREGIR: "corregir", VER: "ver_reporte",
@@ -191,6 +195,20 @@ export async function procesar(msg, d) {
     }
     if (msg.tipo === "audio") return decir("Todavía no puedo escuchar audios 🙏 Escríbelo, por favor.");
 
+    // ---- solicitar combustible: foto del tablero completo (donde se vea el nivel) → grupo de los jefes ----
+    if (PIDE_COMBUSTIBLE.test(t)) {
+      if (!op.equipoId) return decir("No tienes máquina asignada, así que no puedo pedir combustible. Avisa a la oficina.");
+      if (est.paso !== "combustible") est.pasoAntes = est.paso || "";
+      est.paso = "combustible";
+      return decir("⛽ Mándame una *foto del tablero completo* donde se vea el *nivel de combustible*.\n\nSi quieres, escribe un comentario en el mensaje de la foto (ej. *queda 1/4*).\n\n(Para no pedirlo, escribe *cancelar*.)");
+    }
+    if (est.paso === "combustible") {
+      if (msg.tipo !== "image") return decir("Mándame la *foto del tablero* donde se vea el nivel de combustible, o escribe *cancelar*.");
+      await avisarJefes({ tipo: "combustible", hora: ahoraCancun(), fotoId: msg.imagenId, nota: String(msg.caption || "").trim().slice(0, 200) });
+      est.paso = est.pasoAntes || ""; delete est.pasoAntes;
+      return decir("✓ Tu solicitud de combustible ya le llegó a la oficina.");
+    }
+
     // ---- foto del horómetro: marca entrada o salida según cómo va su día ----
     if (msg.tipo === "image") {
       if (op.confirmado) return decir("Tu día de hoy ya lo confirmó la oficina ✓");
@@ -287,8 +305,8 @@ export async function procesar(msg, d) {
       return decir(`Hola ${nombre}. Ya marcaste tu entrada y tu salida de hoy ✓`);
     }
     if (!op.equipoId) return decir(`Hola ${nombre} 👋\n${textoError("sin_maquina")}\n\nSi hoy vienes como *personal operativo*, escribe *cancelar* y elige esa opción.`);
-    if (!op.entrada) return decir(`Hola ${nombre} 👋\nHoy: ${op.equipo}${op.obra ? " · " + op.obra : ""}\n\nPara marcar tu *entrada* mándame la *foto del horómetro* con el número escrito en el mensaje de la foto.`);
-    if (!op.salida) return decir(`Hola ${nombre}. Ya marcaste tu entrada a las ${hora12(op.entrada)} ✓\n\nAl terminar tu jornada mándame la *foto del horómetro* con el número para marcar tu *salida*.`);
+    if (!op.entrada) return decir(`Hola ${nombre} 👋\nHoy: ${op.equipo}${op.obra ? " · " + op.obra : ""}\n\nPara marcar tu *entrada* mándame la *foto del horómetro* con el número escrito en el mensaje de la foto.${PISTA_COMBUSTIBLE}`);
+    if (!op.salida) return decir(`Hola ${nombre}. Ya marcaste tu entrada a las ${hora12(op.entrada)} ✓\n\nAl terminar tu jornada mándame la *foto del horómetro* con el número para marcar tu *salida*.${PISTA_COMBUSTIBLE}`);
     if (!op.reporte) return preguntaGeneral("Te falta tu reporte de hoy:\n");
     return botones(`Hola ${nombre}. Tu reporte de hoy es el *${op.reporte.folio}* ✓`, [{ id: B.VER, title: "Ver mi reporte" }, { id: B.CORREGIR, title: "Corregir" }]);
   } finally {

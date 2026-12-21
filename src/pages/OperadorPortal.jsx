@@ -131,6 +131,11 @@ export default function OperadorPortal() {
   const [nip, setNip] = useState("");
   // marcar
   const [foto, setFoto] = useState("");
+  // solicitar combustible
+  const [comb, setComb] = useState(false);
+  const [fotoComb, setFotoComb] = useState("");
+  const [notaComb, setNotaComb] = useState("");
+  const entradaComb = useRef(null);
   const [horo, setHoro] = useState("");
   const entradaFoto = useRef(null);
   // reporte
@@ -153,7 +158,7 @@ export default function OperadorPortal() {
 
   // al abrir la app (o volver a ella) revisa si hay versión nueva: si no está a medio llenar algo, se recarga sola
   const aMedias = useRef(false);
-  const llenando = !!(foto || horo || trabajos || incidencia || firmaOp || firmaSup || paso > 1);
+  const llenando = !!(foto || horo || trabajos || incidencia || firmaOp || firmaSup || paso > 1 || fotoComb || notaComb);
   useEffect(() => { aMedias.current = llenando; }, [llenando]);
   useEffect(() => {
     const revisar = async () => {
@@ -226,6 +231,7 @@ export default function OperadorPortal() {
       !window.confirm("Tienes cosas guardadas sin enviar. Se enviarán cuando vuelvas a entrar con TU usuario. ¿Salir?")) return;
     localStorage.removeItem(CLAVE);
     setToken(""); setOp(null); setPdf(null); setFoto(""); setHoro(""); setAviso(""); setTrabajos(""); setIncidencia(""); setPaso(1); setHayIncidencia(null); setComida("normal"); setFirmaOp(""); setFirmaSup(""); setSupervisor("");
+    setComb(false); setFotoComb(""); setNotaComb("");
     setError(mensaje);
   };
 
@@ -269,6 +275,29 @@ export default function OperadorPortal() {
     e.target.value = "";
     if (!f) return;
     try { setFoto(await achicarFoto(f)); setError(""); } catch { setError("No se pudo leer la foto. Tómala otra vez."); }
+  };
+
+  const elegirFotoComb = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    try { setFotoComb(await achicarFoto(f)); setError(""); } catch { setError("No se pudo leer la foto. Tómala otra vez."); }
+  };
+
+  // ⛽ foto del tablero completo (donde se vea el nivel) → le llega a la oficina por el grupo de los jefes
+  const pedirCombustible = async () => {
+    setError(""); setAviso("");
+    if (!fotoComb) return setError("Toma la foto del tablero completo donde se vea el nivel de combustible.");
+    const cuerpo = { accion: "combustible", foto: fotoComb, nota: notaComb.trim(), cuando: new Date().toISOString() };
+    setOcupado(true);
+    const j = leerPend().some((p) => mismo(p.token, token)) ? { ok: false, sinRed: true } : await llamar(cuerpo, token);
+    setOcupado(false);
+    if (j.sinRed) {
+      if (!guardarParaDespues("solicitud de combustible", cuerpo)) return setError("Tu celular no tiene espacio para guardar la foto. Busca señal.");
+      setAviso("📴 Sin señal: tu solicitud de combustible quedó guardada en el celular y se envía sola cuando haya señal.");
+    } else if (!j.ok) return j.salir ? salir(j.error) : setError(j.error);
+    else setAviso(`✓ Tu solicitud de combustible ya le llegó a la oficina (${hora12(j.hora)}).`);
+    setComb(false); setFotoComb(""); setNotaComb("");
   };
 
   const marcar = async () => {
@@ -540,6 +569,34 @@ export default function OperadorPortal() {
                 onCancelar={() => setFirmando(null)}
                 onGuardar={async (png) => { const chica = await achicarFirma(png); (firmando === "op" ? setFirmaOp : setFirmaSup)(chica); setFirmando(null); setError(""); }}
               />
+            )}
+          </div>
+        )}
+
+        {op.tieneMaquina && (
+          <div style={{ marginTop: 22, borderTop: "2px dashed #ccc", paddingTop: 16 }}>
+            {!comb ? (
+              <button type="button" onClick={() => { setComb(true); setError(""); setAviso(""); }} style={botonGrande("#b36b00")}>⛽ Solicitar combustible</button>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <h3 style={{ margin: 0, fontSize: 17 }}>⛽ Solicitar combustible</h3>
+                <p style={{ margin: 0, color: "#555", fontSize: 14 }}>Toma una foto del <b>tablero completo</b> donde se vea el <b>nivel de combustible</b>.</p>
+                <input ref={entradaComb} type="file" accept="image/*" capture="environment" onChange={elegirFotoComb} style={{ display: "none" }} />
+                {fotoComb ? (
+                  <div>
+                    <img src={fotoComb} alt="Foto del tablero" style={{ width: "100%", maxHeight: 260, objectFit: "contain", border: "2px solid #111", background: "#000" }} />
+                    <button type="button" onClick={() => entradaComb.current?.click()} style={{ background: "none", border: "none", color: "#555", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", padding: "6px 0 0" }}>Tomar otra foto</button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => entradaComb.current?.click()} style={botonGrande("#1d4f91")}>📷 Tomar foto del tablero</button>
+                )}
+                <div>
+                  <label style={etiqueta}>COMENTARIO (OPCIONAL)</label>
+                  <input style={campo} value={notaComb} maxLength={200} onChange={(e) => setNotaComb(e.target.value)} placeholder="ej. queda 1/4, se acaba hoy" />
+                </div>
+                <button type="button" disabled={ocupado} onClick={pedirCombustible} style={{ ...botonGrande("#b36b00"), opacity: ocupado ? 0.7 : 1 }}>{ocupado ? "Enviando…" : "✓ Enviar solicitud"}</button>
+                <button type="button" onClick={() => { setComb(false); setFotoComb(""); setNotaComb(""); }} style={{ background: "none", border: "none", color: "#555", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: 14 }}>Cancelar</button>
+              </div>
             )}
           </div>
         )}

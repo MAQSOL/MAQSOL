@@ -156,6 +156,10 @@ export function textoJefes(ev) {
     const r = ev.reporte || {};
     return `📄 *Reporte ${r.folio || ""}* · ${op.nombre || ""}\n${maquina}\n${r.fecha || ""} · ${r.horasTrabajadas || "0"} h trabajadas`;
   }
+  if (ev.tipo === "combustible") {
+    return `⛽ *SOLICITUD DE COMBUSTIBLE* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina || "—"}${ev.nota ? "\n💬 " + ev.nota : ""}` +
+      (ev.pidio ? `\n📴 Sin señal: la pidió a las ${hora12(ev.pidio)}${ev.pidioFecha ? " del " + ev.pidioFecha : ""}` : "");
+  }
   if (ev.personal) return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🧰 Personal operativo${op.obra ? "\n📍 " + op.obra : ""}`;
   return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina}\n⏱ Horómetro: ${ev.horometro || "—"}${ev.sinSenal ? `\n📴 Sin señal: la marcó a las ${hora12(ev.hora)} y llegó a las ${hora12(ev.llego)}` : ""}`;
 }

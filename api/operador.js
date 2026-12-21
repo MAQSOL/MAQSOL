@@ -86,6 +86,28 @@ export async function atenderOperador(cuerpo, token, d) {
 
   if (accion === "estado") return { status: 200, json: { ok: true, op: resumen(op) } };
 
+  // solicitar combustible: foto del tablero completo (donde se vea el nivel) → grupo de los jefes
+  if (accion === "combustible") {
+    if (!op.equipoId) return { status: 409, json: { ok: false, error: "No tienes máquina asignada. Avisa a la oficina." } };
+    const foto = String(cuerpo.foto || "");
+    if (!FOTO_OK.test(foto)) return { status: 400, json: { ok: false, error: "Falta la foto del tablero." } };
+    const nota = String(cuerpo.nota || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    if (!(await d.db.grupoJefes())) return { status: 409, json: { ok: false, error: "La oficina todavía no activa el grupo de avisos. Llámales para pedir el combustible." } };
+    // guardada sin señal: se dice a qué hora la pidió
+    let pidio = "", pidioFecha = "";
+    const cuando = cuerpo.cuando ? new Date(cuerpo.cuando) : null;
+    if (cuando && !Number.isNaN(cuando.getTime()) && (Date.now() - cuando.getTime()) / 60000 > 3) {
+      const c = enCancun(cuando);
+      pidio = c.hora;
+      if (c.fecha !== op.fechaISO) pidioFecha = c.fecha.split("-").reverse().join("/");
+    }
+    const ahora = enCancun(new Date()).hora;
+    // si el aviso falla, error 502: la app lo guarda y lo vuelve a intentar
+    try { await avisar({ tipo: "combustible", hora: ahora, fotoDataUrl: foto, nota, pidio, pidioFecha, op }); }
+    catch (e) { console.error("Combustible:", e?.message || e); return { status: 502, json: { ok: false, error: "No se pudo avisar a la oficina. Intenta otra vez." } }; }
+    return { status: 200, json: { ok: true, hora: ahora, op: resumen(op) } };
+  }
+
   if (accion === "marcar") {
     if (op.confirmado) return { status: 409, json: { ok: false, error: "Tu día de hoy ya lo confirmó la oficina ✓" } };
     const tipo = !op.entrada ? "entrada" : !op.salida ? "salida" : null;
