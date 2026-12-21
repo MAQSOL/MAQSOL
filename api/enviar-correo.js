@@ -34,10 +34,16 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "El servidor no tiene configurado el correo remitente (SMTP_USER / SMTP_PASS)." });
   }
 
-  const { to, subject, text, attachments } = req.body || {};
+  const { to, cc, subject, text, attachments } = req.body || {};
   const destinatarios = String(to || "").split(/[,;]\s*/).map((s) => s.trim()).filter(Boolean);
   if (!destinatarios.length || destinatarios.length > 5 || !destinatarios.every((c) => RE_CORREO.test(c))) {
     return res.status(400).json({ error: "Correo del destinatario no válido." });
+  }
+  // con copia (opcional): hasta 5, sin repetir los de "Para"
+  const enPara = new Set(destinatarios.map((c) => c.toLowerCase()));
+  const copias = [...new Set(String(cc || "").split(/[,;]\s*/).map((s) => s.trim()).filter(Boolean))].filter((c) => !enPara.has(c.toLowerCase()));
+  if (copias.length > 5 || !copias.every((c) => RE_CORREO.test(c))) {
+    return res.status(400).json({ error: "Correo de la copia no válido." });
   }
   const adj = Array.isArray(attachments) ? attachments : [];
   const tam = adj.reduce((s, a) => s + String(a?.content || "").length, 0);
@@ -54,6 +60,7 @@ export default async function handler(req, res) {
     await transporte.sendMail({
       from: process.env.SMTP_FROM || `MAQSISTEM <${process.env.SMTP_USER}>`,
       to: destinatarios,
+      ...(copias.length ? { cc: copias } : {}),
       subject: String(subject || "").slice(0, 200) || "(sin asunto)",
       text: String(text || ""),
       attachments: adj.map((a) => ({
