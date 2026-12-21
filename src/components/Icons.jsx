@@ -157,3 +157,16 @@ export function IconoCandado(props) {
     </svg>
   );
 }
+
+// Casco de obra a color (amarillo con franja roja MAQSOL), para el saludo del operador.
+export function IconoCasco({ size = 26, style, ...props }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.2em", ...style }} {...props}>
+      <path d="M5 21c0-6.6 4.9-12 11-12s11 5.4 11 12z" fill="#FFC107" stroke="#111" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M13.2 9.4V6.6c0-.9.7-1.6 1.6-1.6h2.4c.9 0 1.6.7 1.6 1.6v2.8" fill="#FFC107" stroke="#111" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M16 9v12" stroke="#E53935" strokeWidth="2.6" />
+      <path d="M9.5 12.5c-1.3 2-2 4.3-2.1 7" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" opacity=".75" />
+      <rect x="2.5" y="21" width="27" height="4" rx="2" fill="#FFB300" stroke="#111" strokeWidth="1.6" />
+    </svg>
+  );
+}

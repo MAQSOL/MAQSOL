@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fraseDelDia, cierreDelDia } from "../utils/frasesOperador";
 import FirmaPad from "../components/FirmaPad";
+import { IconoCasco } from "../components/Icons";
 import logo from "../assets/logo.png";
 
 const CLAVE = "maqsol_operador_token";
@@ -452,7 +453,7 @@ export default function OperadorPortal() {
     const tipo = !op.entrada ? "entrada" : !op.salida ? "salida" : null;
     contenido = (
       <div>
-        <h2 style={{ margin: "0 0 2px", fontSize: 20 }}>Hola, {String(op.nombre || "").split(" ")[0]} 👷</h2>
+        <h2 style={{ margin: "0 0 2px", fontSize: 20, display: "flex", alignItems: "center", gap: 8 }}>Hola, {String(op.nombre || "").split(" ")[0]} <IconoCasco size={28} /></h2>
         <p style={{ margin: "0 0 14px", color: "#888", fontSize: 13 }}>{op.fecha}</p>
         <div style={{ border: "2px solid #111", padding: "10px 12px", marginBottom: 16, fontSize: 14, background: "#fafafa" }}>
           <div><b>Máquina:</b> {op.equipo || "Sin máquina asignada"}</div>
