@@ -76,19 +76,18 @@ export function periodoTexto(lunes) {
 
 export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, descargar = true, nombreArchivo, generado = new Date() }) {
   const doc = new jsPDF({ unit: "mm", format: "letter", orientation: "landscape", compress: true });
-  const W = 279.4, H = 215.9, M = 6;
+  const W = 279.4, H = 215.9, M = 8;
   const ancho = W - M * 2;
 
   // columnas: No | NUM NOM | NOMBRE | PUESTO | 7 × (día + T.E.) | TOTAL DÍAS | TOTAL T.EXT
-  const wNo = 6.5, wNum = 8.5, wNom = 38, wPue = 31, wTot = 9.5;
+  const wNo = 6.5, wNum = 8.5, wNom = 30, wPue = 26, wTot = 9.5;
   const wDiaPar = (ancho - wNo - wNum - wNom - wPue - wTot * 2) / 7;
-  const wTE = 6, wDia = wDiaPar - wTE;
+  const wTE = 5, wDia = wDiaPar - wTE;
   const xNo = M, xNum = xNo + wNo, xNom = xNum + wNum, xPue = xNom + wNom, xDias = xPue + wPue;
   const xDia = (i) => xDias + i * wDiaPar;
   const xTotD = xDias + wDiaPar * 7, xTotE = xTotD + wTot;
 
   const fechas = Array.from({ length: 7 }, (_, i) => { const d = new Date(lunes); d.setDate(lunes.getDate() + i); return d; });
-  const anio = String(lunes.getFullYear());
 
   const caja = (x, y, w, h, fondo) => {
     doc.setDrawColor(...LINEA);
@@ -118,15 +117,15 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
     doc.setFont("helvetica", bold ? "bold" : "normal");
     doc.setFontSize(sz);
     doc.setTextColor(...color);
+    if (espacio && align === "right") { x -= doc.getTextWidth(txt) + espacio * (txt.length - 1); align = "left"; }
     doc.text(txt, x, y, { align, charSpace: espacio });
   };
 
   const H_FILA_HORARIO = 5, H_FILA_FIRMA = 22;
   const H_BLOQUE = H_FILA_HORARIO + H_FILA_FIRMA;
-  const Y_TABLA = 39;
+  const ALTO_ENC = 31; // del inicio del encabezado al primer renglón de la tabla
 
-  const encabezado = () => {
-    const y0 = 8;
+  const encabezado = (y0) => {
     // logo y empresa a la izquierda
     const hLogo = 15, wLogo = hLogo * LOGO_MAQSOL_TRANSPARENTE_RELACION;
     try { doc.addImage(LOGO_MAQSOL_TRANSPARENTE, "PNG", M + 1, y0, wLogo, hLogo); } catch { /* sin logo */ }
@@ -136,15 +135,15 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
     linea(`Asistencias de la semana ${semana}  ·  ${periodoTexto(lunes).charAt(0) + periodoTexto(lunes).slice(1).toLowerCase()}`, xt, y0 + 14.2, { sz: 8.5 });
     // semana y fecha a la derecha
     const xr = W - M;
-    linea("SEMANA", xr - 19, y0 + 3.2, { sz: 7, color: GRIS, align: "right", espacio: 0.6 });
-    linea(String(semana), xr, y0 + 9.5, { sz: 26, bold: true, align: "right" });
-    linea(anio, xr - 19, y0 + 9.5, { sz: 9, color: GRIS, align: "right" });
-    linea(fechaLargaMX(fechaDeHoja(lunes, generado)), xr, y0 + 15, { sz: 7.5, color: GRIS, align: "right", espacio: 0.2 });
+    linea("SEMANA", xr, y0 + 2.6, { sz: 6.5, bold: true, color: GRIS, align: "right", espacio: 0.9 });
+    linea(String(semana), xr, y0 + 12.2, { sz: 30, bold: true, align: "right" });
+    linea(fechaLargaMX(fechaDeHoja(lunes, generado)), xr, y0 + 17, { sz: 7, color: GRIS, align: "right", espacio: 0.3 });
     // línea de acento
     doc.setDrawColor(...ACENTO); doc.setLineWidth(0.6); doc.line(M, y0 + 19.5, W - M, y0 + 19.5);
 
     // encabezado de la tabla
-    const y = Y_TABLA - 9.5;
+    const yT = y0 + ALTO_ENC;
+    const y = yT - 9.5;
     const hT = 9.5;
     const cab = (t, x, w, opt = {}) => { caja(x, y, w, hT, FONDO); texto(t, x, y, w, hT, { sz: 6.2, bold: true, color: GRIS, lineas: 2, ...opt }); };
     cab("No.", xNo, wNo);
@@ -155,11 +154,11 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
       caja(xDia(i), y, wDia, hT, FONDO);
       texto(d, xDia(i), y + 0.6, wDia, hT / 2, { sz: 6.2, bold: true, color: GRIS });
       texto(String(fechas[i].getDate()), xDia(i), y + hT / 2 - 0.4, wDia, hT / 2, { sz: 8.5, bold: true });
-      cab("T.E.", xDia(i) + wDia, wTE, { sz: 5.6 });
+      cab("T.E.", xDia(i) + wDia, wTE, { sz: 5.4, lineas: 1 });
     });
     cab("DÍAS", xTotD, wTot);
     cab("T.E. TOTAL", xTotE, wTot, { sz: 5.6 });
-    return Y_TABLA;
+    return yT;
   };
 
   const pie = (pag, total) => {
@@ -168,15 +167,16 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
   };
 
   const filas = trabajadores.length ? trabajadores : [];
-  const ALTO_UTIL = H - 10;
-  // primero se calcula cuántos caben por hoja con el encabezado
-  const yInicio = Y_TABLA;
-  const porHoja = Math.max(1, Math.floor((ALTO_UTIL - yInicio) / H_BLOQUE));
+  // zona útil entre el margen de arriba y el pie; cada hoja se centra a lo alto dentro de ella
+  const ARRIBA = 8, ABAJO = H - 10;
+  const porHoja = Math.max(1, Math.floor((ABAJO - ARRIBA - ALTO_ENC) / H_BLOQUE));
   const totalHojas = Math.max(1, Math.ceil(filas.length / porHoja));
 
   for (let h = 0; h < totalHojas; h++) {
     if (h > 0) doc.addPage();
-    let y = encabezado();
+    const enHoja = Math.min(porHoja, filas.length - h * porHoja);
+    const alto = ALTO_ENC + Math.max(1, enHoja) * H_BLOQUE;
+    let y = encabezado(ARRIBA + Math.max(0, (ABAJO - ARRIBA - alto) / 2));
     filas.slice(h * porHoja, (h + 1) * porHoja).forEach((t, k) => {
       const n = h * porHoja + k + 1;
       const ent = t.entrada || HORARIO_BASE.entrada, sal = t.salida || HORARIO_BASE.salida, salSab = t.salidaSabado || HORARIO_BASE.salidaSabado;
