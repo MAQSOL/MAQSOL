@@ -7,6 +7,7 @@ import "./styles/checkbox.css";
 import "./styles/select.css";
 import "./styles/tablas.css";
 import "./styles/movil.css";
+import "./utils/instalarApp"; // guarda el aviso de "Instalar app" de Chrome para el botón Descargar app
 
 // para que Chrome ofrezca "Instalar app" (tablet, celular y PC); ver public/sw.js
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

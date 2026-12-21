@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import DeleteButton from "../components/DeleteButton";
 import UserMenu from "../components/UserMenu";
+import DescargarApp from "../components/DescargarApp";
 import logoIndeco from "../assets/indeco-logo.png";
 import Contador from "../components/Contador";
 import { useSharedTable } from "../hooks/useSharedTable";
@@ -776,6 +777,8 @@ function Dashboard() {
               <Link to="/indeco" className="acceso-indeco" title="Portal INDECO · Inventarios">
                 <img src={logoIndeco} alt="INDECO" />
               </Link>
+              {/* instalar MAQSISTEM en el celular (no sale si ya se abrió como app) */}
+              <DescargarApp />
             </div>
             {/* acceso directo: abre Recepción con el formulario de checklist nuevo */}
             <button
