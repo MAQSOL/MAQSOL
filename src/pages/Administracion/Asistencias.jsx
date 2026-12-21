@@ -21,6 +21,7 @@ import { useListaCompartida } from "../../hooks/useSharedTable";
 import EnviarCorreoModal from "../../components/EnviarCorreoModal";
 import { descargarAsistenciaPDF } from "../../utils/asistenciaPDF";
 import ReportesOperador from "./ReportesOperador";
+import HojaFirmasModal from "./HojaFirmasModal";
 import ListaColaboradores from "./ListaColaboradores";
 import AsistenciaQuincenal from "./AsistenciaQuincenal";
 
@@ -104,6 +105,7 @@ function Asistencias() {
 
   const [pestana, setPestana] = useState("semanal");
   const [enviarCorreo, setEnviarCorreo] = useState(false);
+  const [hojaFirmas, setHojaFirmas] = useState(false);
 
   // ==========================
   // COLABORADORES
@@ -983,6 +985,22 @@ function Asistencias() {
                   </button>
 
                   <button
+                    className="btn-sys"
+                    onClick={() => setHojaFirmas(true)}
+                    title="Hoja de la semana para imprimir y que cada trabajador firme"
+                    style={{
+                      border: "2px solid #111",
+                      borderRadius: 0,
+                      padding: "11px 18px",
+                      cursor: "pointer",
+                      fontWeight: "700",
+                      fontFamily: "'Montserrat',sans-serif"
+                    }}
+                  >
+                    ✍ Hoja para firmar
+                  </button>
+
+                  <button
                     className="btn-sys btn-word"
                     onClick={() => setEnviarCorreo(true)}
                     style={{
@@ -1540,6 +1558,17 @@ function Asistencias() {
                 </div>
           </div>
         </div>
+      )}
+
+      {hojaFirmas && (
+        <HojaFirmasModal
+          lista={semanales}
+          colaboradores={colaboradores}
+          guardarColaboradores={guardarColaboradores}
+          lunes={lunes}
+          semana={numeroDeSemana(lunes)}
+          onCerrar={() => setHojaFirmas(false)}
+        />
       )}
 
       {obsModal && (
