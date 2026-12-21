@@ -8,7 +8,8 @@
 //
 // msg: { de, tipo: "text" | "image" | "interactive" | "audio" | "otro", texto, boton, imagenId, caption }
 // d:   { db: { operador, estado, guardarEstado, marcar, guardarFoto, guardarReporte, archivos },
-//        wa: { texto, botones, documento }, media(imagenId) → dataURL, pdf(reporte, archivos) → { nombre, bytes } }
+//        wa: { texto, botones, documento }, media(imagenId) → dataURL, pdf(reporte, archivos) → { nombre, bytes },
+//        avisar?(evento) → aviso al grupo de los jefes (Telegram); si falla, no afecta al operador }
 
 export const B = {
   NORMAL: "todo_normal", OTRA_COMIDA: "otra_comida", INCIDENCIA: "incidencia",
@@ -80,14 +81,18 @@ export async function procesar(msg, d) {
     return botones(`${encabezado}¿Tu comida fue de 1:00 a 2:00 y no hubo ninguna incidencia?`,
       [{ id: B.NORMAL, title: "Sí, todo normal" }, { id: B.OTRA_COMIDA, title: "Otra hora de comida" }, { id: B.INCIDENCIA, title: "Hubo incidencia" }]);
   };
+  // aviso al grupo de los jefes: nunca detiene la plática con el operador
+  const avisarJefes = async (ev) => { if (!d.avisar) return; try { await d.avisar({ ...ev, op }); } catch (e) { console.error("Aviso a jefes:", e?.message || e); } };
   const preguntarTrabajos = () => { est.paso = "trabajos"; return decir("¿Qué hiciste hoy en la obra? Escríbelo en un mensaje."); };
 
-  async function mandarPdf(reporte, botonCorregir = true) {
+  async function mandarPdf(reporte, botonCorregir = true, aJefes = false) {
     const archivos = await d.db.archivos(op.id, op.fechaISO);
     const pdf = await d.pdf(reporte, archivos);
     const pie = botonCorregir ? "Ya le llegó a la oficina. Si algo está mal, toca *Corregir*." : "";
     const caption = `📄 Reporte de operación *${reporte.folio}*\n${reporte.fecha} · ${reporte.horasTrabajadas || "0"} h trabajadas\n${pie}`.trim();
-    return d.wa.documento(tel, pdf, caption, botonCorregir && !op.confirmado ? [{ id: B.CORREGIR, title: "Corregir" }] : []);
+    const enviado = await d.wa.documento(tel, pdf, caption, botonCorregir && !op.confirmado ? [{ id: B.CORREGIR, title: "Corregir" }] : []);
+    if (aJefes) await avisarJefes({ tipo: "reporte", reporte, pdf });
+    return enviado;
   }
 
   async function terminarReporte() {
@@ -104,7 +109,7 @@ export async function procesar(msg, d) {
     if (!r?.ok) return decir(textoError(r?.error));
     est = { fecha: op.fechaISO, paso: "listo" };
     op = { ...op, reporte: r.reporte };
-    return mandarPdf(r.reporte);
+    return mandarPdf(r.reporte, true, true);
   }
 
   // marcar entrada o salida con el número del horómetro (la foto ya se guardó)
@@ -113,9 +118,11 @@ export async function procesar(msg, d) {
       est.paso = "salida_num";
       return decir(`El número (${horo}) es menor que el de tu entrada (${op.horoEntrada}). Revisa el horómetro y escribe el número correcto.`);
     }
+    const fotoId = msg.imagenId || est.fotoId || "";
     const r = await d.db.marcar(op.id, tipo, horo);
     if (!r?.ok) { est = { fecha: op.fechaISO }; return decir(textoError(r?.error)); }
     op = await d.db.operador(tel);
+    await avisarJefes({ tipo, hora: r.hora, horometro: horo, fotoId });
     if (tipo === "entrada") {
       est = { fecha: op.fechaISO };
       return decir(`✓ Entrada marcada a las *${hora12(r.hora)}*\n${op.equipo}${op.obra ? " · " + op.obra : ""}\nHorómetro: ${horo}\n\nAl terminar tu jornada mándame la *foto del horómetro* con el número escrito en el mensaje.`);
@@ -147,6 +154,7 @@ export async function procesar(msg, d) {
       const horo = leerNumero(msg.caption);
       if (horo) return await marcar(tipo, horo);
       est.paso = tipo + "_num";
+      est.fotoId = msg.imagenId;
       return decir(`${avisoFoto}📸 Recibí la foto. ¿Qué número marca el horómetro?`);
     }
 

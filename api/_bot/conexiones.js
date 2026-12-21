@@ -87,6 +87,9 @@ export function crearDb() {
     // Telegram: de qué teléfono es cada chat (se guarda cuando el operador comparte su número)
     telDeChat: async (chatId) => (await leerFila(`tg:${chatId}`)).tel || "",
     guardarChat: async (chatId, tel) => escribir(`tg:${chatId}`, { ...(await leerFila(`tg:${chatId}`)), tel, desde: new Date().toISOString() }),
+    // grupo de Telegram de los jefes (se activa con /activar en el grupo)
+    grupoJefes: async () => String((await leerFila("config:grupo_jefes")).chatId || ""),
+    guardarGrupoJefes: (chatId) => escribir("config:grupo_jefes", { chatId: String(chatId || ""), desde: new Date().toISOString() }),
     // todos los chats de Telegram ya ligados a un teléfono (para los mensajes de las 8 y las 6)
     async chatsTelegram() {
       const filas = await sb("whatsapp_bot?id=like.tg:*&select=id,data");

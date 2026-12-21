@@ -54,6 +54,10 @@ export const tg = {
     if (bs.length) form.append("reply_markup", JSON.stringify(teclado(bs)));
     return form;
   }),
+  // foto ya subida a Telegram (por su file_id), con texto abajo
+  foto: (chat, fileId, caption) => conFormato("sendPhoto", (fmt) => ({
+    chat_id: chat, photo: fileId, caption: (fmt ? caption : sinFormato(caption)).slice(0, 1024), ...(fmt ? { parse_mode: "Markdown" } : {})
+  })),
   // al tocar un botón: quita el "cargando" del botón y los botones de ese mensaje (para que no se toquen dos veces)
   responderBoton: (id) => llamar("answerCallbackQuery", { callback_query_id: id }),
   quitarBotones: (chat, mensajeId) => llamar("editMessageReplyMarkup", { chat_id: chat, message_id: mensajeId, reply_markup: { inline_keyboard: [] } })
@@ -118,6 +122,58 @@ export async function avisarTelegram(tipo, d) {
   return cuenta;
 }
 
+// ---- grupo de los jefes ----
+// Un grupo de Telegram donde están los jefes y el bot. Ahí llega cada entrada y salida (con la foto
+// del horómetro) y el PDF de cada reporte. Los operadores no están en ese grupo ni se ven entre ellos.
+// Se activa escribiendo /activar en el grupo; solo puede haber uno. Para cambiarlo: /desactivar en el
+// grupo activo y /activar en el nuevo.
+const SIGNO = { entrada: "🟢", salida: "🔴" };
+export function textoJefes(ev) {
+  const op = ev.op || {};
+  const maquina = [op.equipo, op.obra].filter(Boolean).join(" · ");
+  if (ev.tipo === "reporte") {
+    const r = ev.reporte || {};
+    return `📄 *Reporte ${r.folio || ""}* · ${op.nombre || ""}\n${maquina}\n${r.fecha || ""} · ${r.horasTrabajadas || "0"} h trabajadas`;
+  }
+  return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina}\n⏱ Horómetro: ${ev.horometro || "—"}`;
+}
+
+export function crearAvisoJefes(d) {
+  return async (ev) => {
+    const grupo = await d.db.grupoJefes();
+    if (!grupo) return;
+    const texto = textoJefes(ev);
+    if (ev.tipo === "reporte" && ev.pdf) return d.tg.documento(grupo, ev.pdf, texto);
+    if (ev.fotoId) return d.tg.foto(grupo, ev.fotoId, texto);
+    return d.tg.texto(grupo, texto);
+  };
+}
+
+const AYUDA_GRUPO = "Hola 👋 Soy el bot de asistencias de *MAQSOL*.\n\nEscriban /activar y aquí les mando cada *entrada* y *salida* de los operadores con la foto del horómetro, y el *PDF* de cada reporte.\n\nLos operadores no ven este grupo.";
+
+async function atenderGrupo(m, d) {
+  const chatId = String(m.chat.id);
+  const activo = await d.db.grupoJefes();
+  // Telegram cambia el número del grupo cuando lo vuelve "supergrupo": se actualiza solo
+  if (m.migrate_to_chat_id) {
+    if (activo === chatId) await d.db.guardarGrupoJefes(String(m.migrate_to_chat_id));
+    return;
+  }
+  if ((m.new_chat_members || []).some((u) => u.is_bot)) return d.tg.texto(chatId, activo === chatId ? "Este grupo ya recibe las asistencias ✓" : AYUDA_GRUPO);
+  const cmd = (String(m.text || "").match(/^\/(\w+)/) || [])[1];
+  if (cmd === "activar") {
+    if (activo === chatId) return d.tg.texto(chatId, "Este grupo ya recibe las asistencias ✓");
+    if (activo) return d.tg.texto(chatId, "Ya hay otro grupo recibiendo las asistencias. Para cambiarlo, escriban /desactivar en ese grupo y luego /activar aquí.");
+    await d.db.guardarGrupoJefes(chatId);
+    return d.tg.texto(chatId, "✓ Listo. Aquí les llegará cada *entrada* y *salida* de los operadores con la foto del horómetro, y el *PDF* de cada reporte.");
+  }
+  if (cmd === "desactivar") {
+    if (activo !== chatId) return d.tg.texto(chatId, "Este grupo no está recibiendo las asistencias.");
+    await d.db.guardarGrupoJefes("");
+    return d.tg.texto(chatId, "Listo, aquí ya no llegan las asistencias. Para recibirlas en otro grupo, escriban /activar allá.");
+  }
+}
+
 // update de Telegram → plática del bot.
 // d: { tg, db (con telDeChat y guardarChat), media(fileId), pdf, procesar? }
 export async function atenderTelegram(update, d) {
@@ -125,7 +181,8 @@ export async function atenderTelegram(update, d) {
   const cb = update.callback_query;
   const m = update.message || cb?.message;
   const chat = m?.chat;
-  if (!chat || chat.type !== "private") return;   // solo pláticas uno a uno
+  if (chat && (chat.type === "group" || chat.type === "supergroup") && update.message) return atenderGrupo(update.message, d);
+  if (!chat || chat.type !== "private") return;   // con los operadores, solo pláticas uno a uno
   const chatId = chat.id;
 
   if (cb) {
@@ -175,5 +232,5 @@ export async function atenderTelegram(update, d) {
     botones: (_to, body, bs) => d.tg.botones(chatId, body, bs),
     documento: (_to, pdf, caption, bs) => d.tg.documento(chatId, pdf, caption, bs)
   };
-  return correr(msg, { db: d.db, wa: canal, media: d.media, pdf: d.pdf });
+  return correr(msg, { db: d.db, wa: canal, media: d.media, pdf: d.pdf, avisar: crearAvisoJefes(d) });
 }
