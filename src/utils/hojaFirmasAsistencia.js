@@ -20,7 +20,7 @@ const DIAS = ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SABADO", "DO
 
 // diseño minimalista: blanco, grises y una sola línea de acento (rojo MAQSOL)
 const TEXTO = [28, 28, 28];
-const GRIS = [125, 125, 125];
+const GRIS = [90, 90, 90];
 const LINEA = [208, 208, 208];
 const FONDO = [224, 224, 224];
 const ACENTO = [200, 16, 46];
