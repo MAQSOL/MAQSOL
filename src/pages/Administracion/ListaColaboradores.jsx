@@ -2,7 +2,7 @@
 // (Operativo = semanal, Oficina = quincenal). Al tocar un nombre se abre su ficha: datos, expediente,
 // usuario y NIP del QR, máquina y obra, y gafete. Aquí vive todo lo que antes estaba en
 // "Documentos de Personal Nuevo".
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabaseClient";
 import logo from "../../assets/logo.png";
 import { useAuth } from "../../contexts/AuthContext";
@@ -31,6 +31,21 @@ export default function ListaColaboradores({ colaboradores = [], guardarColabora
   const [verBajas, setVerBajas] = useState(false);
   const [filtro, setFiltro] = useState("todos");
   const [fichaId, setFichaId] = useState(null);
+  // máquinas, para mostrar a un lado del nombre la que tiene asignada cada operador
+  const [equipos, setEquipos] = useState({});
+  useEffect(() => {
+    let vivo = true;
+    supabase.from("equipos_internos").select("id, data").then(({ data }) => {
+      if (vivo) setEquipos(Object.fromEntries((data || []).map((e) => [e.id, e.data || {}])));
+    });
+    return () => { vivo = false; };
+  }, []);
+  // corta (marca y modelo) para que quepa en el renglón; completa al pasar el mouse
+  const maquinaDe = (c, completa = false) => {
+    const e = equipos[c.asignacionQR?.equipoId];
+    if (!e) return "";
+    return (completa ? [e.tipo, e.marca, e.modelo, e.serie && "· " + e.serie] : [e.marca, e.modelo]).filter(Boolean).join(" ") || e.tipo || "Equipo sin nombre";
+  };
   const [expediente, setExpediente] = useState(null); // { persona, inicial, colabId }
   const [carta, setCarta] = useState(null); // { persona }
   const [enviarFicha, setEnviarFicha] = useState(null); // persona
@@ -129,6 +144,9 @@ export default function ListaColaboradores({ colaboradores = [], guardarColabora
         >
           <span style={{ fontWeight: 600, flex: "1 1 200px", textDecoration: c.baja ? "line-through" : "none", color: c.baja ? "#999" : "#111" }}>{c.nombre}</span>
           {c.baja && <span style={{ fontSize: 12, color: "#999" }}>{bonito(c.puesto)}</span>}
+          {!c.baja && esDeOperador(c) && (maquinaDe(c)
+            ? <span title={"Máquina asignada: " + maquinaDe(c, true) + (c.asignacionQR?.obra ? "\nObra: " + c.asignacionQR.obra : "")} style={{ fontSize: 11.5, fontWeight: 700, padding: "1px 7px", border: "1.5px solid #1d4f91", color: "#1d4f91", background: "#eef4fc" }}>🚜 {maquinaDe(c)}</span>
+            : Object.keys(equipos).length > 0 && <span title="Asígnale su máquina en su ficha" style={{ fontSize: 11.5, fontWeight: 700, color: "#c62828" }}>Sin máquina</span>)}
           <span style={{ fontSize: 11, fontWeight: 800, padding: "1px 7px", border: "1.5px solid #111", background: tipoDe(c) === "oficina" ? "#e3f2fd" : "#f3f3f3" }}>
             {tipoDe(c) === "oficina" ? "OFICINA" : "OPERATIVO"}
           </span>
