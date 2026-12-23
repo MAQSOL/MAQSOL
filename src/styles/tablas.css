@@ -10,3 +10,29 @@ tbody tr:nth-child(even):not([style*="background: rgb"]):not([style*="background
 
 /* Tablas con todo centrado (ej. Equipos internos) */
 .tabla-centrada th, .tabla-centrada td { text-align: center !important; vertical-align: middle; }
+
+/* ============================================
+   FILA BAJO EL CURSOR: en todas las tablas del sistema la fila donde está el mouse
+   se pinta amarilla clarita, con una barra vino que entra desde la izquierda y
+   bordes arriba/abajo, para que se vea clarito en qué renglón estás.
+   - Las celdas con color propio (inline) lo conservan.
+   - También funciona con teclado (Tab) gracias a :focus-within.
+   ============================================ */
+tbody tr > td {
+  transition: background-color .18s ease, box-shadow .22s ease;
+}
+tbody tr:hover > td:not([style*="background"]),
+tbody tr:focus-within > td:not([style*="background"]) {
+  background-color: #fff5cf !important;
+}
+tbody tr:hover > td,
+tbody tr:focus-within > td {
+  box-shadow: inset 0 2px 0 #111, inset 0 -2px 0 #111;
+}
+tbody tr:hover > td:first-child,
+tbody tr:focus-within > td:first-child {
+  box-shadow: inset 6px 0 0 var(--acento, #8F1D2C), inset 0 2px 0 #111, inset 0 -2px 0 #111;
+}
+@media (prefers-reduced-motion: reduce) {
+  tbody tr > td { transition: none; }
+}
