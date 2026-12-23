@@ -204,24 +204,6 @@ function Asistencias() {
   const [lunes, setLunes] = useState(() => lunesDeLaSemana(new Date()));
   const hoy = new Date();
 
-  const [irSemana, setIrSemana] = useState("");
-  const [irAnio, setIrAnio] = useState(new Date().getFullYear());
-
-  const irASemana = () => {
-    const semana = parseInt(irSemana, 10);
-    if (!semana || semana < 1 || semana > 53) {
-      alert("Escribe un número de semana válido (1 a 53)");
-      return;
-    }
-    const anio = parseInt(irAnio, 10) || new Date().getFullYear();
-    const simple = new Date(anio, 0, 1 + (semana - 1) * 7);
-    const dow = simple.getDay();
-    const destino = new Date(simple);
-    if (dow <= 4) destino.setDate(simple.getDate() - dow + 1);
-    else destino.setDate(simple.getDate() + 8 - dow);
-    setLunes(lunesDeLaSemana(destino));
-  };
-
   const fechasSemana = DIAS.map((_, i) => {
     const d = new Date(lunes);
     d.setDate(d.getDate() + i);
@@ -978,50 +960,6 @@ function Asistencias() {
                   style={{
                     display: "flex",
                     justifyContent: "center",
-                    alignItems: "center",
-                    gap: "8px",
-                    flexWrap: "wrap",
-                    marginBottom: "14px"
-                  }}
-                >
-                  <small style={{ color: "#999" }}>Ir directo a la semana:</small>
-                  <input
-                    type="number"
-                    min="1"
-                    max="53"
-                    placeholder="Núm."
-                    value={irSemana}
-                    onChange={(e) => setIrSemana(e.target.value)}
-                    style={{ ...input, width: "70px", padding: "8px 10px" }}
-                  />
-                  <input
-                    type="number"
-                    placeholder="Año"
-                    value={irAnio}
-                    onChange={(e) => setIrAnio(e.target.value)}
-                    style={{ ...input, width: "85px", padding: "8px 10px" }}
-                  />
-                  <button
-                    onClick={irASemana}
-                    style={{
-                      background: VINO,
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: 0,
-                      padding: "8px 18px",
-                      cursor: "pointer",
-                      fontWeight: "600",
-                      fontSize: "13px"
-                    }}
-                  >
-                    Ir
-                  </button>
-                </div>
-
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "center",
                     gap: "10px",
                     flexWrap: "wrap",
                     marginBottom: "20px"
@@ -1212,7 +1150,7 @@ function Asistencias() {
                       </thead>
 
                       <tbody>
-                        <tr style={{ display: "none" }}><td><style>{`.fila-asis:hover > td { background-color: #f4f4f4 !important; } .fila-asis.sel > td { background-color: #ebebeb !important; }`}</style></td></tr>
+                        <tr style={{ display: "none" }}><td><style>{`.fila-asis > td { transition: background-color .18s ease, box-shadow .22s ease; } .fila-asis.sel > td { background-color: #fff0b8 !important; } .fila-asis.sel > td:first-child { box-shadow: inset 6px 0 0 var(--acento, #8F1D2C); } .fila-asis:hover > td { background-color: #fff5cf !important; box-shadow: inset 0 2px 0 #111, inset 0 -2px 0 #111; } .fila-asis:hover > td:first-child { box-shadow: inset 6px 0 0 var(--acento, #8F1D2C), inset 0 2px 0 #111, inset 0 -2px 0 #111; }`}</style></td></tr>
                         {semanales.map((c, fila) => {
                           const r = resumenColaborador(c.id);
 
