@@ -28,36 +28,36 @@ export function generarGafete(persona, logoUrl, acceso = null) {
   .card{width:54mm;height:85.6mm;background:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 34px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.08);}
 
   /* encabezado */
-  .top{height:26mm;background:#8F1D2C;position:relative;flex-shrink:0;}
-  .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:7mm;background:#fff;clip-path:polygon(0 100%,100% 0,100% 100%);}
+  .top{height:22.5mm;background:#8F1D2C;position:relative;flex-shrink:0;}
+  .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:6mm;background:#fff;clip-path:polygon(0 100%,100% 0,100% 100%);}
   .top .marca{position:absolute;top:3.4mm;left:3.6mm;right:3.6mm;display:flex;align-items:center;justify-content:space-between;}
-  .top .izq{display:flex;align-items:center;gap:1.8mm;}
-  .top .placa{background:#fff;height:6.6mm;padding:.5mm 1mm;display:flex;align-items:center;}
-  .top .placa img{height:100%;width:auto;display:block;}
-  .top .empresa{color:#fff;font-size:8pt;font-weight:900;letter-spacing:1.2px;line-height:1;}
+  .top .empresa{color:#fff;font-size:9pt;font-weight:900;letter-spacing:1.2px;line-height:1;}
   .top .empresa small{display:block;font-size:4.2pt;font-weight:700;letter-spacing:1.3px;opacity:.75;margin-top:.7mm;}
   .top .txt{color:#fff;font-size:4.6pt;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;opacity:.85;text-align:right;line-height:1.3;}
 
   /* foto */
-  .foto{position:absolute;top:13mm;left:50%;transform:translateX(-50%);width:21.5mm;height:25.5mm;background:#f4f4f4;border:.6mm solid #fff;outline:.25mm solid #d9d9d9;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;}
+  .foto{position:absolute;top:10.5mm;left:50%;transform:translateX(-50%);width:19.5mm;height:23mm;background:#f4f4f4;border:.6mm solid #fff;outline:.25mm solid #d9d9d9;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;}
   .foto img{width:100%;height:100%;object-fit:cover;display:block;}
   .foto .vacia{display:flex;flex-direction:column;align-items:center;gap:1.2mm;color:#b5b5b5;font-size:5pt;font-weight:700;letter-spacing:.8px;}
   .foto:hover{outline-color:#8F1D2C;}
 
   /* datos */
-  .cuerpo{flex:1;padding:15mm 3.6mm 0;text-align:center;display:flex;flex-direction:column;align-items:center;}
+  .cuerpo{flex:1;min-height:0;padding:12.5mm 3.6mm 1.6mm;text-align:center;display:flex;flex-direction:column;align-items:center;overflow:hidden;}
+  .cuerpo > *{flex-shrink:0;}
+  .logo{margin-top:auto;padding-top:1.2mm;height:10mm;flex-shrink:1;min-height:7mm;display:flex;align-items:flex-end;justify-content:center;}
+  .logo img{height:100%;width:auto;display:block;}
   .nombre{font-size:10.5pt;font-weight:800;line-height:1.15;letter-spacing:-.1px;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .puesto{margin-top:1.4mm;font-size:5.6pt;font-weight:800;color:#8F1D2C;letter-spacing:1.3px;text-transform:uppercase;}
-  .linea{width:8mm;height:.5mm;background:#8F1D2C;margin:2.2mm auto 2mm;}
+  .linea{width:8mm;height:.5mm;background:#8F1D2C;margin:1.8mm auto 1.8mm;}
 
   .datos{width:100%;display:grid;grid-template-columns:var(--cols);border-top:.2mm solid #e4e4e4;border-bottom:.2mm solid #e4e4e4;}
-  .dato{padding:1.6mm .5mm;min-width:0;}
+  .dato{padding:1.3mm .5mm;min-width:0;}
   .dato + .dato{border-left:.2mm solid #e4e4e4;}
   .dato small{display:block;font-size:4.2pt;font-weight:700;letter-spacing:.9px;color:#8a8a8a;text-transform:uppercase;}
   .dato span{display:block;margin-top:.5mm;font-size:6.2pt;font-weight:800;color:#141414;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .dato.sangre span{color:#8F1D2C;}
 
-  .acceso{margin-top:2.2mm;display:flex;border:.25mm solid #141414;}
+  .acceso{margin-top:1.8mm;display:flex;border:.25mm solid #141414;}
   .acceso div{padding:.7mm 2.4mm;text-align:left;}
   .acceso div + div{border-left:.25mm solid #141414;}
   .acceso small{display:block;font-size:4pt;font-weight:800;letter-spacing:.8px;color:#8F1D2C;}
@@ -65,7 +65,7 @@ export function generarGafete(persona, logoUrl, acceso = null) {
   body.sin-acceso .acceso{display:none;}
 
   /* pie */
-  .pie{height:7mm;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center;gap:1.6mm;font-size:5pt;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;flex-shrink:0;position:relative;}
+  .pie{height:5.6mm;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center;gap:1.6mm;font-size:5pt;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;flex-shrink:0;position:relative;}
   .pie::before{content:"";position:absolute;top:0;left:0;right:0;height:.7mm;background:#8F1D2C;}
   .pie b{color:#e2a1aa;font-weight:800;}
 
@@ -94,10 +94,7 @@ export function generarGafete(persona, logoUrl, acceso = null) {
   <div class="card" id="card">
     <div class="top">
       <div class="marca">
-        <div class="izq">
-          ${logo ? `<div class="placa"><img src="${logo}" alt="" onerror="this.parentNode.remove()"/></div>` : ''}
-          <div class="empresa">MAQSOL<small>MAQSISTEM</small></div>
-        </div>
+        <div class="empresa">MAQSOL<small>MAQSISTEM</small></div>
         <div class="txt">Personal<br/>autorizado</div>
       </div>
     </div>
@@ -116,6 +113,7 @@ export function generarGafete(persona, logoUrl, acceso = null) {
         return ds.length ? `<div class="datos" style="--cols:${ds.map(([e]) => e === 'Teléfono' ? '1.7fr' : e === 'Sangre' ? '.8fr' : '1fr').join(' ')}">${ds.map(([e, v, c]) => `<div class="dato ${c}"><small>${e}</small><span>${v}</span></div>`).join('')}</div>` : ''
       })()}
       ${usuario ? `<div class="acceso"><div><small>USUARIO</small><span>${usuario}</span></div>${nip ? `<div><small>NIP</small><span>${nip}</span></div>` : ''}</div>` : ''}
+      ${logo ? `<div class="logo"><img src="${logo}" alt="MAQSOL" onerror="this.parentNode.remove()"/></div>` : ''}
     </div>
     <div class="pie">maqsol.com.mx</div>
   </div>

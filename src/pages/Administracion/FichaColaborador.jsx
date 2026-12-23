@@ -21,6 +21,8 @@ const btn = { padding: "7px 14px", fontSize: 13.5, minHeight: 0 };
 // puestos que se ofrecen al escribir (se puede escribir cualquier otro)
 const PUESTOS = ["Operador", "Operador de Maquinaria", "Técnico", "Auxiliar Técnico", "Ayudante General", "Soldador", "Chofer", "Almacenista", "Supervisor", "Administrativo"];
 
+const PREFIJO_GAFETE = { operador: "OP", tecnico: "TEC", administrativo: "ADM", otro: "COL" };
+
 const nombreEquipo = (d = {}) => [d.tipo, d.marca, d.modelo].filter(Boolean).join(" ") || "Equipo sin nombre";
 
 export default function FichaColaborador({ c, colaboradores, guardarColaboradores, nipPropio, onNipCambiado, onVolver,
@@ -122,10 +124,22 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
     setMsgAsig({ ok: true, texto: esOp ? "Máquina y obra guardadas." : "Obra guardada." });
   }
 
+  // número de empleado del gafete por rol: OP1, OP2… (operadores), TEC1… (técnicos), ADM1…, COL1…
+  // Se asigna la primera vez que se genera su gafete y se queda guardado (no cambia si alguien se va).
+  const prefijo = PREFIJO_GAFETE[rol] || "COL";
+  const numeroGafete = () => {
+    if (new RegExp("^" + prefijo + "\\d+$").test(c.numGafete || "")) return c.numGafete;
+    const usados = colaboradores.map((x) => new RegExp("^" + prefijo + "(\\d+)$").exec(x.numGafete || "")).filter(Boolean).map((m) => +m[1]);
+    return prefijo + ((usados.length ? Math.max(...usados) : 0) + 1);
+  };
+
   function gafete() {
-    const datos = persona || { id: c.id, nombre: c.nombre, puesto: c.puesto };
+    const datos = persona || { nombre: c.nombre, puesto: c.puesto };
     const acceso = tieneUsuario ? { usuario: c.usuarioQR.trim().toLowerCase(), nip: nipPropio ? "" : NIP_GENERAL_QR } : null;
-    generarGafete({ ...datos, nombre: datos.nombre || c.nombre, puesto: datos.puesto || c.puesto }, new URL(logo, window.location.href).href, acceso);
+    const num = numeroGafete();
+    // primero se abre (si se espera a guardar, el navegador bloquea la ventana) y luego se guarda el número
+    generarGafete({ ...datos, id: num, nombre: datos.nombre || c.nombre, puesto: datos.puesto || c.puesto }, new URL(logo, window.location.href).href, acceso);
+    if (num !== c.numGafete) actualizar({ numGafete: num });
   }
 
   const equipo = equipos?.find((e) => e.id === asig.equipoId);
@@ -270,6 +284,10 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
         <h4 style={tituloSeccion}>GAFETE</h4>
         <div style={{ ...cuerpo, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <button type="button" className="btn-sys btn-pdf" style={btn} onClick={gafete}>Generar gafete</button>
+          <span style={{ fontSize: 13, fontWeight: 800, border: "1.5px solid #8F1D2C", color: "#8F1D2C", padding: "3px 10px", letterSpacing: 0.5 }}
+            title={c.numGafete ? "Número de empleado del gafete" : "Se le asigna al generar su gafete"}>
+            {numeroGafete()}{!c.numGafete || !c.numGafete.startsWith(prefijo) ? " (nuevo)" : ""}
+          </span>
           <span style={{ fontSize: 12.5, color: "#888" }}>
             {persona ? "Con los datos de su expediente" : "Sin expediente en Documentos de personal: sale con nombre y puesto"}
             {tieneUsuario ? " · incluye su usuario del QR" : ""}.
