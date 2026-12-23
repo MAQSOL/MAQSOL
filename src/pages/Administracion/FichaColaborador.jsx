@@ -155,23 +155,23 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
               <button type="button" className="btn-sys btn-excel" style={btn} onClick={guardarDatos}>Guardar nombre y puesto</button>
             </div>
           )}
-          <span style={{ ...etq, marginTop: 12 }}>ROL {!c.rol && <span style={{ fontWeight: 600, color: "#b26a00" }}>· sugerido, tócalo para confirmarlo</span>}</span>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <span style={{ ...etq, marginTop: 20, marginBottom: 10 }}>ROL {!c.rol && <span style={{ fontWeight: 600, color: "#b26a00" }}>· sugerido, tócalo para confirmarlo</span>}</span>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {ROLES.map(([v, t]) => (
               <button key={v} type="button" className={"btn-sys" + (rol === v && c.rol ? " btn-activo" : "")} style={{ ...btn, outline: rol === v && !c.rol ? "2px dashed #b26a00" : "none" }} onClick={() => cambiarRol(v)}>
                 {rol === v && c.rol ? "✓ " : ""}{t}
               </button>
             ))}
           </div>
-          <p style={{ margin: "6px 0 0", fontSize: 12, color: "#888" }}>Solo los operadores llevan máquina y firman carta responsiva.</p>
+          <p style={{ margin: "10px 0 0", fontSize: 12, color: "#888" }}>Solo los operadores llevan máquina y firman carta responsiva.</p>
           {esOp && (
-            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 12, fontSize: 13.5, cursor: "pointer" }}>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 16, fontSize: 13.5, lineHeight: 1.45, cursor: "pointer" }}>
               <input type="checkbox" checked={c.horarioLibre === true} onChange={(e) => actualizar({ horarioLibre: e.target.checked })} style={{ marginTop: 3, width: 17, height: 17 }} />
               <span><b>Horario libre</b> (horario variable): registra su entrada a cualquier hora, sin el límite de las 8:15 a. m. Si no está marcado, después de las 8:15 a. m. tiene que pedir acceso a soporte.</span>
             </label>
           )}
-          <span style={{ ...etq, marginTop: 12 }}>TIPO DE EMPLEADO</span>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <span style={{ ...etq, marginTop: 22, marginBottom: 10 }}>TIPO DE EMPLEADO</span>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {[["operativo", "Operativo · semanal"], ["oficina", "Oficina · quincenal"]].map(([v, t]) => (
               <button key={v} type="button" className={"btn-sys" + (tipo === v ? " btn-activo" : "")} style={btn} onClick={() => cambiarTipo(v)}>
                 {tipo === v ? "✓ " : ""}{t}
