@@ -106,6 +106,8 @@ button[style*="background: var(--acento)"]:disabled { transform: none; box-shado
 .tarjeta-min > *:nth-child(n+3) { display: none !important; }
 .tarjeta-min h2 { margin-bottom: 0 !important; }
 .tarjeta-min > *:nth-child(2) { margin-bottom: 0 !important; }
+/* las flechas para subir/bajar la sección se ven aunque esté minimizada */
+.tarjeta-min > .sec-mover { display: inline-flex !important; }
 
 /* Pago del cliente en Rentas Activas */
 .btn-sys.btn-pagado { background: #e3f5ea !important; color: #17663a !important; border-color: #1f8b4c !important; }

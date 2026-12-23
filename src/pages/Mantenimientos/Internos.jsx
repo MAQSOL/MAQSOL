@@ -122,16 +122,31 @@ function fFecha(f){return f?new Date(f+'T00:00:00').toLocaleDateString('es-MX',{
 function uid(){return 'x'+Date.now()+Math.random().toString(36).slice(2,6)}
 
 // Sección de la ficha que se puede minimizar (se recuerda en este navegador)
-function Tarjeta({id,children}){
+// orden de las secciones de la ficha: cada quien lo acomoda con ▲ ▼ (se guarda en este navegador)
+const SECCIONES=['info','filtros','suministros','foto','notas','pendientes','historial']
+const CLAVE_ORDEN='eq_sec_orden'
+function leerOrden(){
+  try{const o=JSON.parse(localStorage.getItem(CLAVE_ORDEN)||'[]');if(Array.isArray(o))return[...o.filter(x=>SECCIONES.includes(x)),...SECCIONES.filter(x=>!o.includes(x))]}catch{/* sin orden guardado */}
+  return SECCIONES
+}
+const btnMover={width:30,height:34,padding:0,display:'inline-flex',alignItems:'center',justifyContent:'center',background:'#fff',color:'#111',border:'2px solid #111',borderRadius:0,boxShadow:'0 3px 0 #111',cursor:'pointer'}
+
+function Tarjeta({id,children,orden,onSubir,onBajar}){
   const clave="eq_sec_min_"+id
   const[min,setMin]=useState(()=>{try{return localStorage.getItem(clave)==="1"}catch{return false}})
   const cambiar=()=>setMin(m=>{const n=!m;try{localStorage.setItem(clave,n?"1":"0")}catch{/* sin almacenamiento */};return n})
   return(
-    <div className={min?"tarjeta-min":""} style={{...S.card,position:"relative",paddingRight:66,...(min?{paddingBottom:14,marginBottom:20}:{})}}>
+    <div className={min?"tarjeta-min":""} style={{...S.card,position:"relative",paddingRight:onSubir||onBajar?140:66,order:orden,...(min?{paddingBottom:14,marginBottom:20}:{})}}>
       <button type="button" className="btn-reducir" onClick={cambiar} title={min?"Mostrar sección":"Minimizar sección"} aria-label={min?"Mostrar sección":"Minimizar sección"} aria-expanded={!min}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{transform:min?"rotate(180deg)":"none",transition:"transform .2s"}}><path d="m6 15 6-6 6 6"/></svg>
       </button>
       {children}
+      {(onSubir||onBajar)&&(
+        <span className="sec-mover" style={{position:'absolute',top:14,right:58,display:'inline-flex',gap:6}}>
+          <button type="button" onClick={onSubir} disabled={!onSubir} title="Subir esta sección" aria-label="Subir sección" style={{...btnMover,opacity:onSubir?1:.3,cursor:onSubir?'pointer':'default'}}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button type="button" onClick={onBajar} disabled={!onBajar} title="Bajar esta sección" aria-label="Bajar sección" style={{...btnMover,opacity:onBajar?1:.3,cursor:onBajar?'pointer':'default'}}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        </span>
+      )}
     </div>
   )
 }
@@ -353,6 +368,12 @@ export default function EquiposInternos(){
   const[busqueda,setBusqueda]=useState('')
   const[fTipo,setFTipo]=useState('')
   const[modalMantto,setModalMantto]=useState(false)
+  const[ordenSec,setOrdenSec]=useState(leerOrden)
+  function moverSec(id,paso){
+    setOrdenSec(o=>{const i=o.indexOf(id),j=i+paso;if(i<0||j<0||j>=o.length)return o;const n=[...o];[n[i],n[j]]=[n[j],n[i]];try{localStorage.setItem(CLAVE_ORDEN,JSON.stringify(n))}catch{/* sin almacenamiento */};return n})
+  }
+  // props de cada sección: su lugar y sus flechas
+  const sec=(id)=>{const i=ordenSec.indexOf(id);return{id,orden:i,onSubir:i>0?()=>moverSec(id,-1):undefined,onBajar:i<ordenSec.length-1?()=>moverSec(id,1):undefined}}
   // alta rápida desde la tabla: al cerrar el mantenimiento (guardado o cancelado) se regresa a la lista
   const[manttoRapido,setManttoRapido]=useState(false)
   const[mForm,setMForm]=useState(MANTTO_NUEVO)
@@ -627,8 +648,9 @@ export default function EquiposInternos(){
           </div>
         </div>
 
+        <div style={{display:'flex',flexDirection:'column'}}>
         {/* INFORMACIÓN GENERAL */}
-        <Tarjeta id="info">
+        <Tarjeta {...sec('info')}>
           <h2 style={{...S.h2,marginBottom:18}}>Información General</h2>
           <EstadoFicha e={activo}/>
           <div style={S.grid4}>
@@ -641,7 +663,7 @@ export default function EquiposInternos(){
         </Tarjeta>
 
         {/* FILTROS MULTI-MARCA */}
-        <Tarjeta id="filtros">
+        <Tarjeta {...sec('filtros')}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
             <div><h2 style={S.h2}>Filtros de la Máquina</h2><p style={{color:'#777',fontSize:13,margin:'-4px 0 0'}}>{editFiltrosId===activo.id?'Editando: puedes agregar varias marcas por tipo de filtro.':'Vista de los filtros del equipo. Para cambiarlos usa “Editar filtros”.'}</p></div>
             <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end'}}>
@@ -689,7 +711,7 @@ export default function EquiposInternos(){
         </Tarjeta>
 
         {/* SUMINISTROS */}
-        <Tarjeta id="suministros">
+        <Tarjeta {...sec('suministros')}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
             <div><h2 style={S.h2}>Suministros del Equipo</h2><p style={{color:'#777',fontSize:13,margin:'-4px 0 0'}}>Capacidades y especificaciones de lo que lleva la máquina.</p></div>
             <button style={S.btnSm} onClick={agregarSuministro}><IconoMas />Agregar suministro</button>
@@ -710,7 +732,7 @@ export default function EquiposInternos(){
         </Tarjeta>
 
         {/* FOTOGRAFÍA */}
-        <Tarjeta id="foto">
+        <Tarjeta {...sec('foto')}>
 <h2 style={S.h2}>Fotografía del Equipo</h2>
           <div style={{display:'flex',gap:22,alignItems:'center',flexWrap:'wrap',marginTop:12}}>
             {activo.fotoUrl?(
@@ -746,12 +768,12 @@ export default function EquiposInternos(){
         </Tarjeta>
 
         {/* NOTAS */}
-        <Tarjeta id="notas">
+        <Tarjeta {...sec('notas')}>
           <NotasEquipo lista={notasDe(activo)} onCambiar={nueva=>actualizarCampos({notasLista:nueva,notas:''})}/>
         </Tarjeta>
 
         {/* PENDIENTES */}
-        <Tarjeta id="pendientes">
+        <Tarjeta {...sec('pendientes')}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
             <h2 style={S.h2}>Pendientes del Equipo</h2>
             <button style={S.btnSm} onClick={agregarPendiente}><IconoMas />Agregar pendiente</button>
@@ -768,7 +790,7 @@ export default function EquiposInternos(){
         </Tarjeta>
 
         {/* HISTORIAL DE MANTENIMIENTOS */}
-        <Tarjeta id="historial">
+        <Tarjeta {...sec('historial')}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}>
             <h2 style={{...S.h2,margin:0}}>Historial de Mantenimientos</h2>
             <button className="btn-sys" style={S.btn} onClick={abrirNuevoMantto}><IconoMas />Agregar mantenimiento</button>
@@ -795,6 +817,7 @@ export default function EquiposInternos(){
             </table></div>
           )}
         </Tarjeta>
+        </div>
 
         {/* DETALLE MANTTO */}
         {verMantto&&(<div style={S.modalBg} onClick={()=>setVerMantto(null)}><div style={S.modal} onClick={ev=>ev.stopPropagation()}>
