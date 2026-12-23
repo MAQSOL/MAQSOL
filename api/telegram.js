@@ -14,6 +14,7 @@ import crypto from "crypto";
 import { atenderTelegram, avisarTelegram, tg, bajarImagenTG } from "./_bot/telegram.js";
 import { pdfReporteOperacion } from "./_bot/pdf.js";
 import { crearDb } from "./_bot/conexiones.js";
+import { avisarEquipos } from "./_bot/avisosEquipos.js";
 
 export const config = { maxDuration: 60 };
 
@@ -39,9 +40,11 @@ export default async function handler(req, res) {
     const q = req.query || {};
     // mensajes diarios: los manda Vercel (con CRON_SECRET) o a mano con ?avisar=entrada&clave=<TELEGRAM_WEBHOOK_SECRET>
     if (q.avisar) {
-      if (!["entrada", "salida", "diesel11", "diesel15"].includes(q.avisar)) return res.status(400).json({ error: "avisar=entrada, salida, diesel11 o diesel15" });
+      if (!["entrada", "salida", "diesel11", "diesel15", "equipos"].includes(q.avisar)) return res.status(400).json({ error: "avisar=entrada, salida, diesel11, diesel15 o equipos" });
       const deVercel = process.env.CRON_SECRET && igual(req.headers.authorization, `Bearer ${process.env.CRON_SECRET}`);
       if (!deVercel && !igual(q.clave, process.env.TELEGRAM_WEBHOOK_SECRET)) return res.status(401).json({ error: "Clave incorrecta." });
+      // rentas por vencer y mantenimientos próximos → grupo de los jefes (una vez al día; a mano con clave, aunque ya se haya mandado)
+      if (q.avisar === "equipos") return res.status(200).json(await avisarEquipos({ tg, db: crearDb() }, { forzar: !deVercel }));
       // los de Vercel: a cada quien a la hora de SU zona; a mano (con clave): a todos los que les falte
       return res.status(200).json(await avisarTelegram(q.avisar, { tg, db: crearDb() }, { porHora: !!deVercel }));
     }

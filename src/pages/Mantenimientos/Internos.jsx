@@ -12,6 +12,7 @@ import { IconoMas, IconoLapiz } from '../../components/Icons'
 import { descargarExpedienteEquipoPDF } from '../../utils/expedienteEquipo'
 import CargandoMaq from '../../components/CargandoMaq'
 import CampoFecha from "../../components/CampoFecha"
+import { tokenFresco } from '../../utils/sesion'
 
 const VINO = 'var(--acento)'
 const KEY_EQUIPOS = 'equiposInternos'
@@ -533,7 +534,14 @@ export default function EquiposInternos(){
     const nuevos=existe?manttos.map(m=>m.mid===mForm.mid?reg:m):[...manttos,reg]
     const updates={mantenimientos:nuevos}
     if(mForm.proximoMantto)updates.proximoMantto=mForm.proximoMantto
-    guardarEquipoRow(eq.id,{...eq,...updates});cerrarMantto()
+    guardarEquipoRow(eq.id,{...eq,...updates}).then(ok=>{if(ok)avisarMantto(eq.id,reg.mid,!existe)});cerrarMantto()
+  }
+  // aviso al grupo de los jefes en Telegram (si falla no pasa nada: el mantenimiento ya quedó guardado)
+  async function avisarMantto(equipoId,mid,nuevo){
+    try{
+      const token=await tokenFresco()
+      await fetch('/api/avisar-jefes',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({tipo:'mantto',equipoId,mid,nuevo})})
+    }catch{/* sin conexión: no se avisa */}
   }
   function cerrarMantto(){setModalMantto(false);if(manttoRapido){setManttoRapido(false);setVista('lista')}}
   function altaRapidaMantto(e,ev){ev?.stopPropagation();setActivoId(e.id);setVista('ficha');setManttoRapido(true);abrirNuevoMantto()}

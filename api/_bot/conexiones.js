@@ -95,6 +95,18 @@ export function crearDb() {
     guardarChat: async (chatId, tel) => escribir(`tg:${chatId}`, { ...(await leerFila(`tg:${chatId}`)), tel, desde: new Date().toISOString() }),
     // grupo de Telegram de los jefes (se activa con /activar en el grupo)
     grupoJefes: async () => String((await leerFila("config:grupo_jefes")).chatId || ""),
+    // avisos de equipos: rentas y equipos internos (solo estas tablas), y marcas de "ya se avisó hoy"
+    async filas(tabla) {
+      if (!["alquileres", "equipos_internos"].includes(tabla)) throw new Error("Tabla no permitida: " + tabla);
+      return ((await sb(`${tabla}?select=id,data`)) || []).map((r) => ({ ...(r.data || {}), id: r.id }));
+    },
+    async fila(tabla, id) {
+      if (!["alquileres", "equipos_internos"].includes(tabla)) throw new Error("Tabla no permitida: " + tabla);
+      const r = ((await sb(`${tabla}?id=eq.${encodeURIComponent(id)}&select=id,data`)) || [])[0];
+      return r ? { ...(r.data || {}), id: r.id } : null;
+    },
+    config: (clave) => leerFila("config:" + clave),
+    guardarConfig: (clave, data) => escribir("config:" + clave, data),
     guardarGrupoJefes: (chatId) => escribir("config:grupo_jefes", { chatId: String(chatId || ""), desde: new Date().toISOString() }),
     // soporte: la persona que da acceso para registrar la entrada fuera de horario (se activa con /soporte en el grupo)
     soporte: async () => String((await leerFila("config:soporte")).chatId || ""),
