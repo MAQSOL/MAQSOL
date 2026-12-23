@@ -5,6 +5,8 @@
 // - "reiniciar": la oficina borró su entrada y salida del día para que las vuelva a marcar; si es HOY,
 //   además le da acceso para marcar aunque ya pasó la hora de entrada (no tiene que pedirlo a soporte).
 //   POST { tipo: "reiniciar", colaborador, dia: "Lunes 21/12", hoy: true }
+// - "manual": la oficina le registró a mano su entrada o su salida de hoy (no pudo marcarla).
+//   POST { tipo: "manual", colaborador, marca: "entrada" | "salida", hora: "07:30" }
 // Authorization: Bearer <sesión de la oficina>
 import { usuarioValido } from "./_bot/sesion.js";
 import { tg } from "./_bot/telegram.js";
@@ -29,6 +31,12 @@ export function textoReinicio({ nombre, dia }) {
   return `🔄 *Registro reiniciado*\n\nHola ${nombre}, la oficina reinició tu registro del *${dia}*. Ya puedes volver a marcar tu *entrada* y tu *salida*.`;
 }
 
+export function textoManual({ nombre, marca, hora }) {
+  return marca === "salida"
+    ? `📝 *Salida registrada por la oficina*\n\nHola ${nombre}, la oficina registró tu *salida* de hoy a las *${hora12(hora)}*`
+    : `📝 *Entrada registrada por la oficina*\n\nHola ${nombre}, la oficina registró tu *entrada* de hoy a las *${hora12(hora)}*\n\nAl terminar tu jornada marca tu *salida* con la *foto del horómetro*.`;
+}
+
 const hoyCancun = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Cancun" }); // AAAA-MM-DD
 
 export default async function handler(req, res) {
@@ -38,7 +46,7 @@ export default async function handler(req, res) {
   if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.SUPABASE_SERVICE_ROLE_KEY) return res.status(503).json({ error: "El bot de Telegram no está configurado." });
 
   const b = req.body || {};
-  if (b.tipo !== "incorrecto" && b.tipo !== "reiniciar") return res.status(400).json({ error: "Aviso no válido." });
+  if (!["incorrecto", "reiniciar", "manual"].includes(b.tipo)) return res.status(400).json({ error: "Aviso no válido." });
   const colaborador = limpio(b.colaborador, 60);
   if (!colaborador) return res.status(400).json({ error: "Falta el colaborador." });
 
@@ -60,7 +68,9 @@ export default async function handler(req, res) {
       const op = await db.operador(c.tel);
       if (!op?.ok || op.id !== colaborador) continue;
       const nombre = String(op.nombre || "").split(" ")[0];
-      await tg.texto(c.chatId, b.tipo === "reiniciar"
+      await tg.texto(c.chatId, b.tipo === "manual"
+        ? textoManual({ nombre, marca: b.marca === "salida" ? "salida" : "entrada", hora: limpio(b.hora, 5) })
+        : b.tipo === "reiniciar"
         ? textoReinicio({ nombre, dia: limpio(b.dia, 40) })
         : textoIncorrecto({ nombre, dia: limpio(b.dia, 40), entrada: limpio(b.entrada, 5), salida: limpio(b.salida, 5), razon: limpio(b.razon, 300) }));
       enviados++;

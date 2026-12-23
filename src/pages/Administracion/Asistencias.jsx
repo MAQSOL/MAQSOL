@@ -12,9 +12,9 @@ import { supabase } from "../../supabaseClient";
 import { registrarActividad } from "../../utils/actividad";
 import { DIAS, DIA_DESCANSO, lunesDeLaSemana, numeroDeSemana, formatoCorto, minutosATexto, extrasDelDia } from "../../utils/semanas";
 import HistorialAsistencias from "./HistorialAsistencias";
-import DetalleQR, { CeldaQR, AvisoPendientesQR, EtiquetaUsuarioQR } from "./AsistenciaQR";
+import DetalleQR, { CeldaQR, AvisoPendientesQR, EtiquetaUsuarioQR, RegistroManualQR } from "./AsistenciaQR";
 import CampoOperador from "../../components/CampoOperador";
-import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion, pareceOperador, tipoDe } from "../../utils/operadoresQR";
+import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion, pareceOperador, tipoDe, rolDe } from "../../utils/operadoresQR";
 import { useAuth } from "../../contexts/AuthContext";
 import { tokenFresco } from "../../utils/sesion";
 import { IconoLapiz, IconoHojaFirma } from "../../components/Icons";
@@ -422,6 +422,42 @@ function Asistencias() {
       else if (!j.enviados) alert(`Se reinició. ${c.nombre} no tiene el bot de Telegram abierto, así que avísale tú que vuelva a marcar.`);
     } catch {
       alert("Se reinició, pero no se pudo avisar por Telegram (sin conexión).");
+    }
+  };
+
+  // La oficina registra a mano la entrada o la salida de un operador que no pudo marcarla (queda en su
+  // registro del día, así ya puede marcar lo que sigue con la app o el bot). Si es de hoy, el bot le avisa.
+  const registrarManualQR = async (c, i, tipo, hora, horometro) => {
+    if (!esAdminReal || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora || "")) return;
+    const r = qrDe(c.id, i) || {};
+    if (r.confirmado) return alert("Ese día ya está confirmado.");
+    if (r[tipo]) return alert(`Ya tiene su ${tipo} a las ${r[tipo]}.`);
+    if (tipo === "salida" && hora <= (r.entrada || "")) return alert(`La salida (${hora}) tiene que ser después de la entrada (${r.entrada}).`);
+    const dia = `${DIAS[i]} ${formatoCorto(fechasSemana[i])}`;
+    if (!window.confirm(`¿Registrar la ${tipo} de ${c.nombre} del ${dia.toLowerCase()} a las ${hora}?`)) return;
+    const marca = { tipo, hora, equipo: "Registrada por la oficina", equipoId: c.asignacionQR?.equipoId || null, horometro: horometro || null,
+      origen: "oficina", porOficina: true, en: new Date().toISOString() };
+    await escribirQR((sem) => {
+      if (!sem[c.id]) sem[c.id] = {};
+      const prev = sem[c.id][i] || { entrada: "", salida: "" };
+      if (prev[tipo]) return sem; // alguien la marcó mientras tanto
+      sem[c.id][i] = { ...prev, [tipo]: hora, marcas: [...(prev.marcas || []), marca] };
+      return sem;
+    });
+    registrarActividad("asistencias", "editar", { registroManual: tipo, colaborador: c.nombre, dia, hora }, claveSemana);
+    if (!esHoyQR(i)) return;
+    try {
+      const token = await tokenFresco();
+      const resp = await fetch("/api/avisar-operador", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ tipo: "manual", colaborador: c.id, marca: tipo, hora }),
+      });
+      const j = await resp.json().catch(() => ({}));
+      if (!resp.ok) alert("Se registró, pero no se pudo avisar por Telegram: " + (j.error || "intenta más tarde."));
+      else if (!j.enviados) alert(`Se registró. ${c.nombre} no tiene el bot de Telegram abierto, así que avísale tú.`);
+    } catch {
+      alert("Se registró, pero no se pudo avisar por Telegram (sin conexión).");
     }
   };
 
@@ -1849,6 +1885,15 @@ function Asistencias() {
                       />
                     </div>
                   </div>
+
+                  {esAdminReal && rolDe(detalle.colaborador) === "operador" && fechasSemana[detalle.indiceDia] <= hoy && (
+                    <RegistroManualQR
+                      key={detalle.colaborador.id + "-" + detalle.indiceDia + "-" + (qrDe(detalle.colaborador.id, detalle.indiceDia)?.entrada || "")}
+                      r={qrDe(detalle.colaborador.id, detalle.indiceDia)}
+                      esHoy={esHoyQR(detalle.indiceDia)}
+                      onRegistrar={(tipo, hora, horo) => registrarManualQR(detalle.colaborador, detalle.indiceDia, tipo, hora, horo)}
+                    />
+                  )}
 
                   {(registrosQR?.[claveSemana]?.[detalle.colaborador.id]?.[detalle.indiceDia]?.marcas || []).length > 0 && (
                     <div style={{ background: "#e8f1fb", borderLeft: "4px solid #1565c0", padding: "10px 14px", marginBottom: "16px", fontSize: "13px", textAlign: "left" }}>

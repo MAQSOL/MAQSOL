@@ -167,7 +167,7 @@ export default function FichaColaborador({ c, colaboradores, guardarColaboradore
           {esOp && (
             <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 12, fontSize: 13.5, cursor: "pointer" }}>
               <input type="checkbox" checked={c.horarioLibre === true} onChange={(e) => actualizar({ horarioLibre: e.target.checked })} style={{ marginTop: 3, width: 17, height: 17 }} />
-              <span><b>Horario variable</b> — puede registrar su entrada a cualquier hora. Si no está marcado, después de las 8:15 a. m. tiene que pedir acceso a soporte.</span>
+              <span><b>Horario libre</b> (horario variable): registra su entrada a cualquier hora, sin el límite de las 8:15 a. m. Si no está marcado, después de las 8:15 a. m. tiene que pedir acceso a soporte.</span>
             </label>
           )}
           <span style={{ ...etq, marginTop: 12 }}>TIPO DE EMPLEADO</span>

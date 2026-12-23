@@ -343,3 +343,42 @@ export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar
     </div>
   );
 }
+
+// La oficina registra a mano la entrada (y después la salida) de un operador que no pudo marcarla.
+// Queda en su registro del día como si la hubiera marcado ("registrada por la oficina"): así ya puede
+// marcar su salida con la app o el bot. Después se confirma como cualquier otro día.
+const ahoraHHMM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+export function RegistroManualQR({ r, esHoy, onRegistrar }) {
+  const tipo = !r?.entrada ? "entrada" : !r?.salida ? "salida" : null;
+  const [hora, setHora] = useState(esHoy ? ahoraHHMM() : "");
+  const [horo, setHoro] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  if (!tipo || r?.confirmado) return null;
+  const campo = { width: "100%", padding: "10px 11px", border: "2px solid #222", borderRadius: 0, fontSize: 14, boxSizing: "border-box", marginTop: 5, fontFamily: "inherit" };
+  const registrar = async () => {
+    setGuardando(true);
+    try { await onRegistrar(tipo, hora, horo.trim()); } finally { setGuardando(false); }
+  };
+  return (
+    <div style={{ border: "2px dashed #1d4f91", background: "#f5f9ff", padding: "12px 14px", marginBottom: 16, textAlign: "left" }}>
+      <div style={{ fontWeight: 800, color: "#1d4f91", fontSize: 13.5 }}>Registrar su {tipo} a mano</div>
+      <div style={{ fontSize: 12, color: "#555", margin: "3px 0 8px", lineHeight: 1.45 }}>
+        {tipo === "entrada"
+          ? "Si no pudo marcar su entrada. Después él marca su salida con la app o el bot."
+          : `Entró a las ${r.entrada}. Si no pudo marcar su salida, regístrala aquí.`}
+      </div>
+      <div style={{ display: "flex", gap: 10 }}>
+        <label style={{ flex: 1, fontSize: 12, fontWeight: 700, color: "#666" }}>Hora de {tipo}
+          <input type="time" value={hora} onChange={(e) => setHora(e.target.value)} style={campo} />
+        </label>
+        <label style={{ flex: 1, fontSize: 12, fontWeight: 700, color: "#666" }}>Horómetro (si lo sabes)
+          <input inputMode="decimal" value={horo} onChange={(e) => setHoro(e.target.value.replace(/[^\d.,]/g, "").slice(0, 10))} placeholder="Ej. 1500" style={campo} />
+        </label>
+      </div>
+      <button type="button" disabled={!hora || guardando} onClick={registrar}
+        style={{ marginTop: 10, width: "100%", background: hora ? "#1d4f91" : "#9bb0cc", color: "#fff", border: "2px solid #111", borderRadius: 0, padding: "10px 14px", fontWeight: 800, fontSize: 13, cursor: hora ? "pointer" : "default", fontFamily: "'Montserrat',sans-serif" }}>
+        {guardando ? "Guardando…" : `Registrar ${tipo}${hora ? " a las " + hora : ""}`}
+      </button>
+    </div>
+  );
+}
