@@ -12,6 +12,7 @@ import { supabase } from "../../supabaseClient";
 import { registrarActividad } from "../../utils/actividad";
 import { DIAS, DIA_DESCANSO, lunesDeLaSemana, numeroDeSemana, formatoCorto, minutosATexto, extrasDelDia } from "../../utils/semanas";
 import HistorialAsistencias from "./HistorialAsistencias";
+import { hora12 } from "../../utils/hora12";
 import DetalleQR, { CeldaQR, AvisoPendientesQR, EtiquetaUsuarioQR, RegistroManualQR } from "./AsistenciaQR";
 import CampoOperador from "../../components/CampoOperador";
 import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion, pareceOperador, tipoDe, rolDe } from "../../utils/operadoresQR";
@@ -331,6 +332,8 @@ function Asistencias() {
     else setRegistrosQR((prev) => ({ ...prev, [clave]: semana }));
   };
 
+  // marca por QR (o puede): operadores y cualquiera con usuario de QR, aunque su puesto sea técnico (ej. Jonatan)
+  const marcaQR = (c) => rolDe(c) === "operador" || c?.esOperador === true || !!(c?.usuarioQR || "").trim();
   const qrDe = (id, i) => registrosQR?.[claveSemana]?.[id]?.[i] || null;
 
   // Confirmar lo que marcó el operador por QR: queda como "Asistió" con su entrada y salida
@@ -591,7 +594,7 @@ function Asistencias() {
         const extras = extrasDelDia(dia, i);
         filas.push([
           c.nombre, c.puesto, nombreDia, formatoCorto(fechasSemana[i]),
-          estadoTexto, dia.entrada, dia.salida,
+          estadoTexto, hora12(dia.entrada), hora12(dia.salida),
           extras > 0 ? minutosATexto(extras) : "",
           dia.observaciones || "",
           i === 0 ? obsSemana(c.id) : ""
@@ -1383,17 +1386,6 @@ function Asistencias() {
                                       onReiniciar={esHoyQR(i) ? () => reiniciarQR(c, i) : undefined}
                                     />
 
-                                    {/* hoy: la oficina registra a mano la hora del operador que no pudo marcarla (días pasados: en "detalle") */}
-                                    {esAdminReal && rolDe(c) === "operador" && esHoy && dia.estado !== "F" && !qr?.confirmado && (!qr?.entrada || !qr?.salida) && (
-                                      <button
-                                        onClick={() => setDetalle({ colaborador: c, indiceDia: i })}
-                                        title={!qr?.entrada ? "No marcó su entrada: regístrala a mano" : "No marcó su salida: regístrala a mano"}
-                                        style={{ display: "block", margin: "5px auto 0", border: "1px dashed #1d4f91", background: "#f5f9ff", color: "#1d4f91", cursor: "pointer", fontSize: "10.5px", fontWeight: 800, padding: "2px 8px", borderRadius: 0, fontFamily: "inherit", whiteSpace: "nowrap" }}
-                                      >
-                                        + {!qr?.entrada ? "Entrada" : "Salida"} a mano
-                                      </button>
-                                    )}
-
                                     {extras > 0 && (
                                       <div
                                         style={{
@@ -1437,11 +1429,49 @@ function Asistencias() {
                               </td>
 
                               <td style={celda}>
-                                <DeleteButton
-                                  size="sm"
-                                  title="Eliminar colaborador"
-                                  onConfirm={() => eliminarColaborador(c.id)}
-                                />
+                                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
+                                  {(() => {
+                                    // lápiz: abre la asistencia de la persona (todos los días de la semana) para modificarla
+                                    const iHoy = fechasSemana.findIndex((f) => esMismoDia(f, hoy));
+                                    const qrHoy = iHoy >= 0 ? qrDe(c.id, iHoy) : null;
+                                    const sinMarcar = iHoy >= 0 && esAdminReal && marcaQR(c) && obtenerDia(c.id, iHoy).estado !== "F" && !qrHoy?.confirmado && (!qrHoy?.entrada || !qrHoy?.salida);
+                                    return (
+                                      <button
+                                        type="button"
+                                        className="btn-lapiz-asist"
+                                        onClick={() => setDetalle({ colaborador: c, indiceDia: iHoy >= 0 ? iHoy : 0 })}
+                                        title={sinMarcar ? (!qrHoy?.entrada ? "Hoy no marcó su entrada: clic para registrarla a mano" : "Hoy no marcó su salida: clic para registrarla a mano") : "Modificar asistencias, horas y observaciones"}
+                                        aria-label={"Modificar asistencias de " + c.nombre}
+                                        style={{
+                                          position: "relative",
+                                          width: "30px",
+                                          height: "30px",
+                                          boxSizing: "border-box",
+                                          display: "inline-flex",
+                                          alignItems: "center",
+                                          justifyContent: "center",
+                                          padding: 0,
+                                          borderRadius: "4px",
+                                          border: "2px solid " + (sinMarcar ? "#1d4f91" : "#333"),
+                                          background: sinMarcar ? "#e8f0fb" : "#f0f0f0",
+                                          color: sinMarcar ? "#1d4f91" : "#333",
+                                          boxShadow: "2px 2px 0 " + (sinMarcar ? "#1d4f91" : "#333"),
+                                          cursor: "pointer"
+                                        }}
+                                      >
+                                        <IconoLapiz width={15} height={15} />
+                                        {sinMarcar && (
+                                          <span aria-hidden="true" style={{ position: "absolute", top: "-6px", right: "-6px", width: "11px", height: "11px", borderRadius: "50%", background: "#e0a800", border: "2px solid #fff" }} />
+                                        )}
+                                      </button>
+                                    );
+                                  })()}
+                                  <DeleteButton
+                                    size="sm"
+                                    title="Eliminar colaborador"
+                                    onConfirm={() => eliminarColaborador(c.id)}
+                                  />
+                                </div>
                               </td>
                             </tr>
                           );
@@ -1826,6 +1856,30 @@ function Asistencias() {
               {detalle.indiceDia === DIA_DESCANSO && " · día de descanso"}
             </p>
 
+            {/* cambiar de día sin cerrar: aquí se modifica toda la semana de la persona */}
+            <div style={{ display: "flex", gap: "4px", margin: "-8px 0 22px" }}>
+              {DIAS.map((d, k) => {
+                const est = obtenerDia(detalle.colaborador.id, k).estado;
+                const sel = k === detalle.indiceDia;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setDetalle({ ...detalle, indiceDia: k })}
+                    title={d + " " + formatoCorto(fechasSemana[k])}
+                    aria-pressed={sel}
+                    style={{ flex: 1, padding: "6px 0 5px", border: "2px solid " + (sel ? "#111" : "#ddd"), background: sel ? "#111" : "#fff", color: sel ? "#fff" : "#555", cursor: "pointer", fontWeight: 800, fontSize: "11.5px", borderRadius: 0, fontFamily: "inherit", lineHeight: 1.25 }}
+                  >
+                    {d.slice(0, 3)}
+                    <br />
+                    <span style={{ fontSize: "12px", color: sel ? "#fff" : est === "A" ? VERDE : est === "F" ? ROJO : "#bbb" }}>
+                      {est === "A" ? "✓" : est === "F" ? "✕" : "—"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             {(() => {
               const dia = obtenerDia(detalle.colaborador.id, detalle.indiceDia);
               const extras = extrasDelDia(dia, detalle.indiceDia);
@@ -1897,7 +1951,7 @@ function Asistencias() {
                     </div>
                   </div>
 
-                  {esAdminReal && rolDe(detalle.colaborador) === "operador" && fechasSemana[detalle.indiceDia] <= hoy && (
+                  {esAdminReal && marcaQR(detalle.colaborador) && fechasSemana[detalle.indiceDia] <= hoy && (
                     <RegistroManualQR
                       key={detalle.colaborador.id + "-" + detalle.indiceDia + "-" + (qrDe(detalle.colaborador.id, detalle.indiceDia)?.entrada || "")}
                       r={qrDe(detalle.colaborador.id, detalle.indiceDia)}
@@ -1911,7 +1965,7 @@ function Asistencias() {
                       <div style={{ fontWeight: 800, color: "#1565c0", marginBottom: "4px" }}>Lo que marcó por QR (pestaña Por QR)</div>
                       {registrosQR[claveSemana][detalle.colaborador.id][detalle.indiceDia].marcas.map((m, k) => (
                         <div key={k} style={{ color: "#333" }}>
-                          <b>{m.tipo === "entrada" ? "Entrada" : "Salida"} {m.hora}</b> · {m.equipo}{m.horometro ? " · horómetro " + m.horometro : ""}{m.sinSenal && <span title="La marcó sin señal con la hora del celular; llegó después" style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8a6d00", background: "#fff6d8", border: "1px solid #e0c96a", padding: "0 6px" }}>📴 sin señal · llegó {m.llego}</span>}
+                          <b>{m.tipo === "entrada" ? "Entrada" : "Salida"} {hora12(m.hora)}</b> · {m.equipo}{m.horometro ? " · horómetro " + m.horometro : ""}{m.sinSenal && <span title="La marcó sin señal con la hora del celular; llegó después" style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8a6d00", background: "#fff6d8", border: "1px solid #e0c96a", padding: "0 6px" }}>📴 sin señal · llegó {hora12(m.llego)}</span>}
                         </div>
                       ))}
                     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { DIAS } from "../../utils/semanas";
+import { hora12 } from "../../utils/hora12";
 import { tieneQR, pendienteQR, pideCorreccion, puedeEntrarQR } from "../../utils/operadoresQR";
 import { IconoCandado } from "../../components/Icons";
 import { supabase } from "../../supabaseClient";
@@ -37,7 +38,7 @@ function FilaHora({ texto, hora, color }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 6, padding: "1px 0" }}>
       <span style={{ fontSize: 9.5, fontWeight: 700, color: "#8a8a8a", textTransform: "uppercase", letterSpacing: 0.6 }}>{texto}</span>
-      <span style={{ fontSize: 13, fontWeight: 800, color: hora ? color : "#c4c4c4", fontVariantNumeric: "tabular-nums" }}>{hora || "—"}</span>
+      <span style={{ fontSize: 13, fontWeight: 800, color: hora ? color : "#c4c4c4", fontVariantNumeric: "tabular-nums" }}>{hora ? hora12(hora) : "—"}</span>
     </div>
   );
 }
@@ -84,7 +85,7 @@ export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar, onIncorrecto, onBorr
       <button onClick={onAbrir} title="Marcó por QR · ya confirmado (clic para ver)"
         style={{ display: "inline-flex", alignItems: "center", gap: 5, margin: "6px auto 0", border: "1px solid #cfe8d5", background: "#f1f9f3", borderRadius: 20, cursor: "pointer", fontSize: 10.5, fontWeight: 800, color: VERDE, padding: "3px 9px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
         <span style={{ fontSize: 8.5, letterSpacing: 0.6, opacity: 0.8 }}>QR ✓</span>
-        {r.entrada || "—"} – {r.salida || "—"}
+        {r.entrada ? hora12(r.entrada) : "—"} – {r.salida ? hora12(r.salida) : "—"}
         {(r.marcas || []).some((m) => m.sinSenal) && <span title="Marcó sin señal (hora del celular)">📴</span>}
         {r.reporte && <span title="Llenó su reporte del día" style={{ fontSize: 8.5, background: VERDE, color: "#fff", borderRadius: 8, padding: "0 5px" }}>R</span>}
       </button>
@@ -180,12 +181,12 @@ const ZONAS_TEXTO = { "America/Merida": "hora del centro", "America/Mexico_City"
 const zonaMarca = (mk) => (mk.zona && mk.zona !== "America/Cancun" ? ZONAS_TEXTO[mk.zona] || mk.zona : "");
 
 const textoMarca = (mk) => {
-  if (mk.tipo === "solicitud") return <b style={{ color: ROJO }}>Pidió corrección a soporte a las {mk.hora}</b>;
+  if (mk.tipo === "solicitud") return <b style={{ color: ROJO }}>Pidió corrección a soporte a las {hora12(mk.hora)}</b>;
   if (mk.tipo === "correccion") {
     const a = mk.antes || {};
-    return <><b>Corrigió a las {mk.hora}</b> · entrada {mk.entrada || "—"}, salida {mk.salida || "—"} <span style={{ color: "#888" }}>(antes {a.entrada || "—"} a {a.salida || "—"})</span></>;
+    return <><b>Corrigió a las {hora12(mk.hora)}</b> · entrada {hora12(mk.entrada) || "—"}, salida {hora12(mk.salida) || "—"} <span style={{ color: "#888" }}>(antes {hora12(a.entrada) || "—"} a {hora12(a.salida) || "—"})</span></>;
   }
-  return <><b>{mk.tipo === "entrada" ? "Entrada" : "Salida"} {mk.hora}</b>{zonaMarca(mk) && <span title="Hora de la zona donde está el trabajador (la de su celular)" style={{ color: "#1d4f91", fontWeight: 700 }}> ({zonaMarca(mk)})</span>} · {mk.equipo}{mk.horometro ? " · horómetro " + mk.horometro : ""}{mk.sinSenal && <span title="La marcó sin señal con la hora del celular; llegó después" style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8a6d00", background: "#fff6d8", border: "1px solid #e0c96a", padding: "0 6px" }}>📴 sin señal · llegó {mk.llego}</span>}</>;
+  return <><b>{mk.tipo === "entrada" ? "Entrada" : "Salida"} {hora12(mk.hora)}</b>{zonaMarca(mk) && <span title="Hora de la zona donde está el trabajador (la de su celular)" style={{ color: "#1d4f91", fontWeight: 700 }}> ({zonaMarca(mk)})</span>} · {mk.equipo}{mk.horometro ? " · horómetro " + mk.horometro : ""}{mk.sinSenal && <span title="La marcó sin señal con la hora del celular; llegó después" style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8a6d00", background: "#fff6d8", border: "1px solid #e0c96a", padding: "0 6px" }}>📴 sin señal · llegó {hora12(mk.llego)}</span>}</>;
 };
 
 // Reporte del día que llenó el operador (comida, horas, diésel, fuera de servicio, encargado, trabajos)
@@ -296,7 +297,7 @@ export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar
 
         {solicitud && (
           <div style={{ background: "#fdecec", borderLeft: `4px solid ${ROJO}`, padding: "10px 14px", marginBottom: 12, fontSize: 13, lineHeight: 1.5, color: "#5a1212" }}>
-            <b>Contactó a soporte a las {r.solicitudCorreccion.hora}</b> porque se equivocó al marcar.
+            <b>Contactó a soporte a las {hora12(r.solicitudCorreccion.hora)}</b> porque se equivocó al marcar.
             {esAdmin ? " Pon la hora correcta (te la mandó por WhatsApp) y confirma." : " Solo un administrador puede corregir la hora y confirmarlo."}
           </div>
         )}
@@ -320,7 +321,7 @@ export default function DetalleQR({ c, i, fecha, r, manual, esAdmin, onConfirmar
 
         <div style={{ fontSize: 12.5, color: "#666", margin: "8px 0 16px" }}>
           En la asistencia este día: <b>{manual.estado === "A" ? "Asistió" : manual.estado === "F" ? "Falta" : "sin marcar"}</b>
-          {(manual.entrada || manual.salida) ? ` · ${manual.entrada || "—"} a ${manual.salida || "—"}` : ""}
+          {(manual.entrada || manual.salida) ? ` · ${hora12(manual.entrada) || "—"} a ${hora12(manual.salida) || "—"}` : ""}
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "space-between" }}>
@@ -365,7 +366,7 @@ export function RegistroManualQR({ r, esHoy, onRegistrar }) {
       <div style={{ fontSize: 12, color: "#555", margin: "3px 0 8px", lineHeight: 1.45 }}>
         {tipo === "entrada"
           ? "Si no pudo marcar su entrada. Después él marca su salida con la app o el bot."
-          : `Entró a las ${r.entrada}. Si no pudo marcar su salida, regístrala aquí.`}
+          : `Entró a las ${hora12(r.entrada)}. Si no pudo marcar su salida, regístrala aquí.`}
       </div>
       <div style={{ display: "flex", gap: 10 }}>
         <label style={{ flex: 1, fontSize: 12, fontWeight: 700, color: "#666" }}>Hora de {tipo}
@@ -377,7 +378,7 @@ export function RegistroManualQR({ r, esHoy, onRegistrar }) {
       </div>
       <button type="button" disabled={!hora || guardando} onClick={registrar}
         style={{ marginTop: 10, width: "100%", background: hora ? "#1d4f91" : "#9bb0cc", color: "#fff", border: "2px solid #111", borderRadius: 0, padding: "10px 14px", fontWeight: 800, fontSize: 13, cursor: hora ? "pointer" : "default", fontFamily: "'Montserrat',sans-serif" }}>
-        {guardando ? "Guardando…" : `Registrar ${tipo}${hora ? " a las " + hora : ""}`}
+        {guardando ? "Guardando…" : `Registrar ${tipo}${hora ? " a las " + hora12(hora) : ""}`}
       </button>
     </div>
   );
