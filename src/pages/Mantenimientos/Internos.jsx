@@ -595,8 +595,9 @@ export default function EquiposInternos(){
           <div style={{flex:1}}>
             <h1 style={S.h1}>{activo.tipo||'Equipo'}</h1>
             <p style={S.sub}>{activo.marca} {activo.modelo} · Serie {activo.serie||'s/n'}</p>
-            <div style={{display:'flex',gap:10,marginTop:14}}>
+            <div style={{display:'flex',gap:10,marginTop:14,flexWrap:'wrap'}}>
               <button className="btn-sys" style={S.btnGris} onClick={()=>setVista('lista')}>← Regresar a la lista</button>
+              <button className="btn-sys btn-verde" style={{...S.btnVerde,display:'inline-flex',alignItems:'center',gap:6}} onClick={abrirNuevoMantto} title="Registrar un mantenimiento de este equipo"><IconoMas />Agregar mantenimiento</button>
               <button className="btn-sys btn-word" style={{...S.btn,display:'inline-flex',alignItems:'center',gap:7}} onClick={()=>abrirEditar(activo)}><IconoLapiz width={16} height={16}/>Editar datos generales</button>
               <button className="btn-sys btn-qr" style={S.btnGris} onClick={()=>setModalQr(true)}>Generar código QR</button>
               <button className="btn-sys btn-pdf" style={S.btn} onClick={()=>descargarExpedienteEquipoPDF(activo)}>Descargar PDF</button>
