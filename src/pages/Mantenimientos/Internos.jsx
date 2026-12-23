@@ -31,6 +31,53 @@ const ordenarFiltros = (lista) => (lista||[]).map((f,i)=>({f,i})).sort((a,b)=>
   CLASES_FILTRO.indexOf(claseFiltro(a.f.tipo))-CLASES_FILTRO.indexOf(claseFiltro(b.f.tipo)) ||
   TIPOS_FILTRO.indexOf(a.f.tipo)-TIPOS_FILTRO.indexOf(b.f.tipo) || a.i-b.i).map(x=>x.f)
 // marcas más usadas; "Otra" deja escribir cualquier otra
+// Aceites del mantenimiento: de cajón va DELO 400; se pueden agregar más (motor, transmisión, hidráulico…)
+const ACEITES = ['DELO 400 15W-40','DELO 400 SAE 30','DELO 400 SAE 40','HIDRÁULICO AW 68','HIDRÁULICO AW 46','HIDRÁULICO AW 32','TRANSMISIÓN 10W','TRANSMISIÓN SAE 30','80W-90','85W-140','ATF']
+const DONDE_ACEITE = ['MOTOR','TRANSMISIÓN','HIDRÁULICO','DIFERENCIAL','MANDOS FINALES','OTRO']
+const INSUMOS_RAPIDOS = ['ACEITE HIDRÁULICO','ANTICONGELANTE','GRASA','ACEITE DE TRANSMISIÓN','LÍQUIDO DE FRENOS','LIMPIADOR DE CONTACTOS','DESENGRASANTE']
+const aceiteNuevo = () => ({id:uid(),donde:'MOTOR',tipo:'DELO 400 15W-40',cantidad:''})
+// texto corto de los aceites (para la vista, el PDF y los registros viejos)
+const textoAceites = (lista) => (lista||[]).filter(a=>a.tipo).map(a=>[a.donde,a.tipo,a.cantidad].filter(Boolean).join(' — ')).join('\n')
+// mantenimientos viejos traían el aceite como texto libre
+const aceitesDe = (m) => Array.isArray(m.aceites) ? m.aceites : (m.aceiteDetalle ? [{id:uid(),donde:'',tipo:m.aceiteDetalle,cantidad:''}] : [])
+
+function FilaAceite({a,onCambio,onQuitar}){
+  const lista=ACEITES.includes(a.tipo)||!a.tipo
+  const[otro,setOtro]=useState(!lista)
+  const sel={...S.input,padding:'9px 10px'}
+  return(
+    <div style={{display:'grid',gridTemplateColumns:'150px 1.4fr 1fr auto',gap:8,marginBottom:6,alignItems:'center'}}>
+      <select style={sel} value={a.donde||''} title="Dónde se puso" onChange={ev=>onCambio({...a,donde:ev.target.value})}>
+        <option value="">¿Dónde?</option>{DONDE_ACEITE.map(x=><option key={x}>{x}</option>)}
+      </select>
+      {otro
+        ?<div style={{display:'flex',gap:6}}><input style={{...S.input,flex:1}} autoFocus placeholder="Escribe el aceite" value={a.tipo} onChange={ev=>onCambio({...a,tipo:ev.target.value})}/><button type="button" style={S.btnGrisSm} title="Elegir de la lista" onClick={()=>{setOtro(false);onCambio({...a,tipo:ACEITES[0]})}}>Lista</button></div>
+        :<select style={sel} value={a.tipo||''} title="Tipo de aceite" onChange={ev=>{if(ev.target.value==='__otro__'){setOtro(true);onCambio({...a,tipo:''});return}onCambio({...a,tipo:ev.target.value})}}>
+          {ACEITES.map(x=><option key={x}>{x}</option>)}<option value="__otro__">Otro (escribir)…</option>
+        </select>}
+      <input style={S.input} placeholder="Cantidad (ej. 12 L)" value={a.cantidad||''} onChange={ev=>onCambio({...a,cantidad:ev.target.value})}/>
+      <DeleteButton size="sm" title="Quitar este aceite" onConfirm={onQuitar}/>
+    </div>
+  )
+}
+
+// quién autoriza: de cajón uno de los dos; "Otro" para escribir
+const AUTORIZAN = ['LIC. FRANCISCO TORRES','ING. DAMIÁN TORRES']
+function Autoriza({valor,onCambio}){
+  const[otro,setOtro]=useState(!!valor&&!AUTORIZAN.includes(String(valor).toUpperCase()))
+  if(otro)return(
+    <div style={{display:'flex',gap:6}}>
+      <input style={{...S.input,flex:1}} autoFocus placeholder="Escribe el nombre" value={valor||''} onChange={ev=>onCambio(ev.target.value)}/>
+      <button type="button" style={S.btnGrisSm} title="Elegir de la lista" onClick={()=>{setOtro(false);onCambio(AUTORIZAN[0])}}>Lista</button>
+    </div>)
+  return(
+    <select style={S.input} value={AUTORIZAN.includes(String(valor||'').toUpperCase())?String(valor).toUpperCase():''} onChange={ev=>{if(ev.target.value==='__otro__'){setOtro(true);onCambio('');return}onCambio(ev.target.value)}}>
+      <option value="">Elige quién autoriza…</option>
+      {AUTORIZAN.map(x=><option key={x}>{x}</option>)}
+      <option value="__otro__">Otro (escribir)…</option>
+    </select>)
+}
+
 const MARCAS_FILTRO = ['Donaldson','Fleetguard','Baldwin','MANN-FILTER','WIX','Caterpillar (Cat)','John Deere','Genie original']
 function MarcaFiltro({valor,onGuardar}){
   const[otra,setOtra]=useState(!!valor&&!MARCAS_FILTRO.includes(valor))
@@ -469,7 +516,7 @@ export default function EquiposInternos(){
   function quitarPendiente(pid){const a=actual();if(!a)return;actualizarCampo('pendientes',(a.pendientes||[]).filter(p=>p.id!==pid))}
 
   // --- mantenimientos ---
-  function abrirNuevoMantto(){setMForm({...MANTTO_NUEVO,mid:'M-'+Date.now(),fecha:new Date().toISOString().slice(0,10),filtrosUsados:[]});setModalMantto(true)}
+  function abrirNuevoMantto(){setMForm({...MANTTO_NUEVO,mid:'M-'+Date.now(),fecha:new Date().toISOString().slice(0,10),filtrosUsados:[],aceites:[aceiteNuevo()],autorizadoPor:AUTORIZAN[0]});setModalMantto(true)}
   function guardarMantto(){
     if(!mForm.fecha&&!mForm.horometro){alert('Llena al menos la fecha o el horómetro.');return}
     const eq=getActivo();if(!eq)return
@@ -479,6 +526,8 @@ export default function EquiposInternos(){
     const M=(v)=>typeof v==='string'?v.toUpperCase():v
     const reg={...mForm}
     ;['descripcion','aceiteDetalle','grasaDetalle','realizadoPor','autorizadoPor','lugarRealizado','insumos','observaciones','supervisor','horometro'].forEach(k=>{reg[k]=M(reg[k])})
+    reg.aceites=(reg.aceites||[]).filter(a=>a.tipo).map(a=>({...a,donde:M(a.donde),tipo:M(a.tipo),cantidad:M(a.cantidad)}))
+    reg.aceiteDetalle=textoAceites(reg.aceites)
     reg.filtrosManuales=(reg.filtrosManuales||[]).map(x=>({...x,tipo:M(x.tipo),marca:M(x.marca),parte:M(x.parte)}))
     reg.extras=(reg.extras||[]).map(x=>({...x,nombre:M(x.nombre),valor:M(x.valor)}))
     const nuevos=existe?manttos.map(m=>m.mid===mForm.mid?reg:m):[...manttos,reg]
@@ -488,7 +537,7 @@ export default function EquiposInternos(){
   }
   function cerrarMantto(){setModalMantto(false);if(manttoRapido){setManttoRapido(false);setVista('lista')}}
   function altaRapidaMantto(e,ev){ev?.stopPropagation();setActivoId(e.id);setVista('ficha');setManttoRapido(true);abrirNuevoMantto()}
-  function editarMantto(m){setMForm({...MANTTO_NUEVO,...m,filtrosUsados:m.filtrosUsados||[]});setModalMantto(true)}
+  function editarMantto(m){setMForm({...MANTTO_NUEVO,...m,filtrosUsados:m.filtrosUsados||[],aceites:aceitesDe(m)});setModalMantto(true)}
   function eliminarMantto(mid){
     const eq=getActivo();if(!eq)return
     guardarEquipoRow(eq.id,{...eq,mantenimientos:(eq.mantenimientos||[]).filter(m=>m.mid!==mid)});setVerMantto(null)
@@ -850,7 +899,7 @@ export default function EquiposInternos(){
               <div>{(verMantto.filtrosUsados||[]).map(fid=>{const f=(activo.filtros||[]).find(x=>x.id===fid);return f?<div key={fid} style={{fontSize:14,padding:'2px 0'}}>{f.tipo} — {f.marca} — {f.parte}</div>:<div key={fid} style={{color:'#999',fontSize:13}}>Filtro eliminado</div>})}</div>
             }
           </div>
-          <div style={S.grid2}><div><div style={S.label}>ACEITE</div><div>{verMantto.aceiteDetalle||'—'}</div></div><div><div style={S.label}>GRASA</div><div>{verMantto.grasaDetalle||'—'}</div></div></div>
+          <div style={S.grid2}><div><div style={S.label}>ACEITE</div><div style={{whiteSpace:'pre-wrap'}}>{verMantto.aceiteDetalle||'—'}</div></div><div><div style={S.label}>GRASA</div><div>{verMantto.grasaDetalle||'—'}</div></div></div>
           {verMantto.insumos&&<div style={{margin:'10px 0'}}><div style={S.label}>INSUMOS ADICIONALES</div><div style={{whiteSpace:'pre-wrap'}}>{verMantto.insumos}</div></div>}
           {verMantto.observaciones&&<div style={{margin:'10px 0'}}><div style={S.label}>OBSERVACIONES</div><div style={{whiteSpace:'pre-wrap'}}>{verMantto.observaciones}</div></div>}
           {(verMantto.pdfArchivo?.path||verMantto.pdfUrl)&&<div style={{margin:'10px 0'}}><div style={S.label}>REPORTE PDF FIRMADO</div>
@@ -935,16 +984,30 @@ export default function EquiposInternos(){
             ))}
           </div>
 
-          <div style={S.grid2}>
-            <div><label style={S.label}>ACEITE (tipo y cantidad)</label><input style={S.input} value={mForm.aceiteDetalle} onChange={ev=>setMForm({...mForm,aceiteDetalle:ev.target.value})} placeholder="Ej. 15W-40, 12 litros"/></div>
-            <div><label style={S.label}>GRASA (detalle)</label><input style={S.input} value={mForm.grasaDetalle} onChange={ev=>setMForm({...mForm,grasaDetalle:ev.target.value})} placeholder="Ej. Grasa EP2"/></div>
+          {/* ACEITES: de cajón DELO 400; se pueden agregar más */}
+          <div style={{marginBottom:14}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+              <label style={{...S.label,margin:0}}>ACEITE (dónde, tipo y cantidad)</label>
+              <button type="button" style={S.btnGrisSm} onClick={()=>setMForm(m=>({...m,aceites:[...(m.aceites||[]),{...aceiteNuevo(),donde:(m.aceites||[]).length?'':'MOTOR'}]}))}><IconoMas />Agregar otro aceite</button>
+            </div>
+            {(mForm.aceites||[]).length===0&&<div style={{fontSize:13,color:'#999',marginBottom:6}}>Sin aceite en este mantenimiento.</div>}
+            {(mForm.aceites||[]).map(a=>(
+              <FilaAceite key={a.id} a={a} onCambio={n=>setMForm(m=>({...m,aceites:(m.aceites||[]).map(x=>x.id===a.id?n:x)}))} onQuitar={()=>setMForm(m=>({...m,aceites:(m.aceites||[]).filter(x=>x.id!==a.id)}))}/>
+            ))}
           </div>
-          <div style={{marginBottom:14}}><label style={S.label}>INSUMOS ADICIONALES</label><textarea style={{...S.input,minHeight:52,resize:'vertical'}} value={mForm.insumos||''} onChange={ev=>setMForm({...mForm,insumos:ev.target.value})} placeholder="Ej. 2 L de anticongelante, 1 cartucho de grasa, limpiador de contactos..."/></div>
+          <div style={{marginBottom:14}}><label style={S.label}>GRASA (detalle)</label><input style={S.input} value={mForm.grasaDetalle} onChange={ev=>setMForm({...mForm,grasaDetalle:ev.target.value})} placeholder="Ej. Grasa EP2"/></div>
+          <div style={{marginBottom:14}}>
+            <label style={S.label}>INSUMOS ADICIONALES</label>
+            <div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:8}}>
+              {INSUMOS_RAPIDOS.map(x=><button key={x} type="button" style={{...S.btnGrisSm,padding:'5px 10px',fontSize:12}} title={'Agregar '+x.toLowerCase()} onClick={()=>setMForm(m=>{const prev=(m.insumos||'').replace(/\s+$/,'');return{...m,insumos:(prev?prev+'\n':'')+x+' — '}})}>+ {x.charAt(0)+x.slice(1).toLowerCase()}</button>)}
+            </div>
+            <textarea style={{...S.input,minHeight:60,resize:'vertical'}} value={mForm.insumos||''} onChange={ev=>setMForm({...mForm,insumos:ev.target.value})} placeholder="Toca un botón de arriba y escribe la cantidad. Ej. ANTICONGELANTE — 2 L"/>
+          </div>
           <div style={{marginBottom:14}}><label style={S.label}>OBSERVACIONES</label><textarea style={{...S.input,minHeight:60,resize:'vertical'}} value={mForm.observaciones||''} onChange={ev=>setMForm({...mForm,observaciones:ev.target.value})} placeholder="Algo que se detectó, pendientes, recomendaciones..."/></div>
-          <div style={S.grid4}>
+          <div style={{...S.grid4,gridTemplateColumns:'1fr 1fr 1.45fr 1fr'}}>
             <div><label style={S.label}>REALIZADO POR</label><input style={S.input} list="empleados-mantto" placeholder="Elige o escribe" value={mForm.realizadoPor} onChange={ev=>setMForm({...mForm,realizadoPor:ev.target.value})}/></div>
             <div><label style={S.label}>SUPERVISOR</label><input style={S.input} list="empleados-mantto" value={mForm.supervisor||''} onChange={ev=>setMForm({...mForm,supervisor:ev.target.value})} placeholder="Elige o escribe"/></div>
-            <div><label style={S.label}>AUTORIZADO POR</label><input style={S.input} list="empleados-mantto" placeholder="Elige o escribe" value={mForm.autorizadoPor} onChange={ev=>setMForm({...mForm,autorizadoPor:ev.target.value})}/></div>
+            <div><label style={S.label}>AUTORIZADO POR</label><Autoriza key={mForm.mid} valor={mForm.autorizadoPor} onCambio={v=>setMForm(m=>({...m,autorizadoPor:v}))}/></div>
             {/* empleados de Asistencias para elegir; también se puede escribir a mano */}
             <datalist id="empleados-mantto">{operadores.map(o=><option key={o} value={o}/>)}</datalist>
             <div><label style={S.label}>LUGAR</label><input style={S.input} value={mForm.lugarRealizado} onChange={ev=>setMForm({...mForm,lugarRealizado:ev.target.value})} placeholder="Ej. Taller MAQSOL"/></div>
