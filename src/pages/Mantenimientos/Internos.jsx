@@ -131,6 +131,10 @@ function leerOrden(){
 }
 const btnMover={width:30,height:34,padding:0,display:'inline-flex',alignItems:'center',justifyContent:'center',background:'#fff',color:'#111',border:'2px solid #111',borderRadius:0,boxShadow:'0 3px 0 #111',cursor:'pointer'}
 
+// celdas un poco más compactas en la tabla de equipos (para que quepa el botón "+ Mantto")
+const TD={...S.td,padding:'10px 7px'}
+const TH={...S.th,padding:'12px 7px',whiteSpace:'normal',lineHeight:1.25}
+
 function Tarjeta({id,children,orden,onSubir,onBajar}){
   const clave="eq_sec_min_"+id
   const[min,setMin]=useState(()=>{try{return localStorage.getItem(clave)==="1"}catch{return false}})
@@ -175,7 +179,7 @@ function Semaforo({fecha}){
   if(d===null)return <span style={{color:'#999'}}>Sin fecha</span>
   let color='#1f8b4c',texto='Faltan '+d+' d'
   if(d<0){color='#c62828';texto='Vencido '+Math.abs(d)+' d'} else if(d<=15){color='#c98a00'}
-  return(<span style={{display:'inline-flex',alignItems:'center',gap:7}}><span style={{width:9,height:9,borderRadius:'50%',background:color,display:'inline-block'}}/><span>{fFecha(fecha)}</span><span style={{color,fontSize:12,fontWeight:700}}>({texto})</span></span>)
+  return(<span style={{display:'inline-flex',flexDirection:'column',alignItems:'center',gap:3}}><span style={{display:'inline-flex',alignItems:'center',gap:6,whiteSpace:'nowrap'}}><span style={{width:9,height:9,borderRadius:'50%',background:color,display:'inline-block'}}/><span>{fFecha(fecha)}</span></span><span style={{color,fontSize:12,fontWeight:700,whiteSpace:'nowrap'}}>{texto}</span></span>)
 }
 
 // Caja del próximo mantenimiento en la ficha: fecha grande y chip de color según lo que falta
@@ -204,13 +208,13 @@ function ProximoMantto({fecha}){
 }
 
 // Lista de arriba: los 3 mantenimientos más cercanos; si hay más, "Ver todos" abre una ventana grande
-function ProximosMantenimientos({equipos,onAbrir}){
+function ProximosMantenimientos({equipos,onAbrir,onMantto}){
   const[verTodos,setVerTodos]=useState(false)
   const lista=equipos.filter(e=>e.proximoMantto).map(e=>({e,d:diasPara(e.proximoMantto)})).sort((a,b)=>a.e.proximoMantto.localeCompare(b.e.proximoMantto))
   const nVencidos=lista.filter(x=>x.d<0).length
   const tabla=(filas,grande)=>(
     <table className="tabla-centrada" style={{width:'100%',borderCollapse:'collapse',minWidth:grande?640:560}}>
-      <thead><tr><th style={S.th}>EQUIPO</th><th style={S.th}>SERIE</th><th style={S.th}>ÚLTIMO OPERADOR</th><th style={S.th}>FECHA</th><th style={S.th}>ESTADO</th></tr></thead>
+      <thead><tr><th style={S.th}>EQUIPO</th><th style={S.th}>SERIE</th><th style={S.th}>ÚLTIMO OPERADOR</th><th style={S.th}>FECHA</th><th style={S.th}>ESTADO</th>{onMantto&&<th style={S.th}></th>}</tr></thead>
       <tbody>{filas.map(({e,d})=>{const t=colorProx(d);return(
         <tr key={e.id} style={{cursor:'pointer'}} title="Abrir la ficha del equipo" onClick={()=>{setVerTodos(false);onAbrir(e)}}>
           <td style={{...S.td,fontWeight:700,padding:grande?'14px 16px':'10px 14px'}}>{e.tipo}<div style={{fontWeight:400,color:'#777',fontSize:12}}>{[e.marca,e.modelo].filter(Boolean).join(' ')}</div></td>
@@ -218,6 +222,9 @@ function ProximosMantenimientos({equipos,onAbrir}){
           <td style={{...S.td,padding:grande?'14px 16px':'10px 14px'}}>{e.operador||'—'}</td>
           <td style={{...S.td,padding:grande?'14px 16px':'10px 14px',fontWeight:800,whiteSpace:'nowrap'}}>{fFecha(e.proximoMantto)}</td>
           <td style={{...S.td,padding:grande?'14px 16px':'10px 14px'}}><span style={{display:'inline-block',fontSize:12,fontWeight:800,color:'#fff',background:t.c,padding:'4px 10px',whiteSpace:'nowrap'}}>{t.txt}</span></td>
+          {onMantto&&<td style={{...S.td,padding:grande?'14px 16px':'10px 14px'}} onClick={ev=>ev.stopPropagation()}>
+            <button className="btn-sys btn-verde" style={{...S.btnVerde,padding:'7px 12px',fontSize:12.5,whiteSpace:'nowrap',display:'inline-flex',alignItems:'center',gap:5}} title="Ya se hizo: registra el mantenimiento y pon la nueva fecha" onClick={()=>{setVerTodos(false);onMantto(e)}}><IconoMas />Agregar mantto</button>
+          </td>}
         </tr>)})}</tbody>
     </table>
   )
@@ -480,7 +487,7 @@ export default function EquiposInternos(){
     guardarEquipoRow(eq.id,{...eq,...updates});cerrarMantto()
   }
   function cerrarMantto(){setModalMantto(false);if(manttoRapido){setManttoRapido(false);setVista('lista')}}
-  function altaRapidaMantto(e,ev){ev.stopPropagation();setActivoId(e.id);setVista('ficha');setManttoRapido(true);abrirNuevoMantto()}
+  function altaRapidaMantto(e,ev){ev?.stopPropagation();setActivoId(e.id);setVista('ficha');setManttoRapido(true);abrirNuevoMantto()}
   function editarMantto(m){setMForm({...MANTTO_NUEVO,...m,filtrosUsados:m.filtrosUsados||[]});setModalMantto(true)}
   function eliminarMantto(mid){
     const eq=getActivo();if(!eq)return
@@ -891,13 +898,20 @@ export default function EquiposInternos(){
           {(activo.filtros||[]).length>0&&(
             <div style={{marginBottom:14}}>
               <label style={S.label}>FILTROS UTILIZADOS (de la lista del equipo)</label>
-              <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:4}}>
+              <div style={{fontSize:12,color:'#777',margin:'-2px 0 8px'}}>Si un filtro está mal, cámbiale el tipo o bórralo; se corrige también en la lista del equipo.</div>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(330px,1fr))',gap:'6px 16px'}}>
                 {ordenarFiltros(activo.filtros).map(f=>(
-                  <label key={f.id} className="chk-sys" style={{padding:'4px 0',fontSize:14}}>
-                    <input type="checkbox" checked={(mForm.filtrosUsados||[]).includes(f.id)} onChange={()=>toggleFiltroMantto(f.id)}/>
-                    <span className="checkmark"></span>
-                    <span>{f.tipo||'Sin tipo'} — <strong>{f.marca}</strong> — {f.parte}</span>
-                  </label>
+                  <div key={f.id} style={{display:'flex',alignItems:'center',gap:8,padding:'3px 0',borderBottom:'1px solid #f0f0f0'}}>
+                    <label className="chk-sys" style={{flex:1,minWidth:0,fontSize:14}}>
+                      <input type="checkbox" checked={(mForm.filtrosUsados||[]).includes(f.id)} onChange={()=>toggleFiltroMantto(f.id)}/>
+                      <span className="checkmark"></span>
+                      <span><strong>{f.marca||'—'}</strong> — {f.parte||'s/n'}</span>
+                    </label>
+                    <select style={{...S.inputSm,width:132,flexShrink:0,fontSize:12.5}} value={f.tipo||''} title="Tipo de filtro" onChange={ev=>editarFiltro(f.id,'tipo',ev.target.value)}>
+                      {!f.tipo&&<option value="">Sin tipo</option>}{tiposFiltroCon(f.tipo).map(x=><option key={x} value={x}>{x}</option>)}
+                    </select>
+                    <DeleteButton size="sm" title="Borrar este filtro de la lista del equipo" onConfirm={()=>{quitarFiltro(f.id);setMForm(m=>({...m,filtrosUsados:(m.filtrosUsados||[]).filter(x=>x!==f.id)}))}}/>
+                  </div>
                 ))}
               </div>
             </div>
@@ -977,7 +991,7 @@ export default function EquiposInternos(){
         <div><h1 style={S.h1}>Equipos Internos</h1><p style={S.sub}>Maquinaria propiedad de MAQSOL · {equipos.length} equipos registrados</p></div>
         <div style={{display:'flex',gap:10}}><button className="btn-sys btn-excel" style={S.btnGris} onClick={exportarLista}>Descargar lista</button><button className="btn-sys btn-pdf" style={S.btnGris} onClick={()=>{setFichaId('');setElegirFicha(true)}}>Descargar ficha</button><button className="btn-sys" style={S.btn} onClick={abrirNuevo}><IconoMas />Agregar equipo</button></div>
       </div>
-      <ProximosMantenimientos equipos={equipos} onAbrir={e=>{setActivoId(e.id);setVista('ficha')}}/>
+      <ProximosMantenimientos equipos={equipos} onAbrir={e=>{setActivoId(e.id);setVista('ficha')}} onMantto={e=>altaRapidaMantto(e)}/>
       <div style={S.card}>
         <div style={{display:'grid',gridTemplateColumns:'2fr 1.4fr',gap:18,alignItems:'start'}}>
           <div><label style={S.label}>BUSCAR</label><input style={S.input} placeholder="Equipo, marca, modelo o serie" value={busqueda} onChange={ev=>setBusqueda(ev.target.value)}/></div>
@@ -992,24 +1006,24 @@ export default function EquiposInternos(){
       </div>
       <div style={{...S.card,padding:0,overflowX:'auto'}}>
         <table className="tabla-centrada" style={{width:'100%',borderCollapse:'collapse',minWidth:950}}>
-          <thead><tr><th style={{...S.th,width:44,textAlign:'center'}}>★</th><th style={S.th}>EQUIPO</th><th style={S.th}>MARCA</th><th style={S.th}>MODELO</th><th style={S.th}>SERIE</th><th style={S.th}>HORÓMETRO</th><th style={S.th}>ÚLTIMO OPERADOR</th><th style={S.th}>UBICACIÓN</th><th style={S.th}>ESTADO</th><th style={S.th}>ÚLT. PREVENTIVO</th><th style={S.th}>ÚLT. CORRECTIVO</th><th style={S.th}>PRÓX. MANTTO</th><th style={{...S.th,width:96,textAlign:'center'}}></th></tr></thead>
+          <thead><tr><th style={{...TH,width:44,textAlign:'center'}}>★</th><th style={TH}>EQUIPO</th><th style={TH}>MARCA</th><th style={TH}>MODELO</th><th style={TH}>SERIE</th><th style={TH}>HORÓMETRO</th><th style={TH}>ÚLTIMO OPERADOR</th><th style={TH}>UBICACIÓN</th><th style={TH}>ESTADO</th><th style={TH}>ÚLT. PREVENTIVO</th><th style={TH}>ÚLT. CORRECTIVO</th><th style={TH}>PRÓX. MANTTO</th><th style={{...TH,width:84,textAlign:'center'}}></th></tr></thead>
           <tbody>
-            {filtrados.length===0?<tr><td style={{...S.td,textAlign:'center',color:'#999',padding:40}} colSpan={13}>No hay equipos. Usa "Agregar equipo".</td></tr>
+            {filtrados.length===0?<tr><td style={{...TD,textAlign:'center',color:'#999',padding:40}} colSpan={13}>No hay equipos. Usa "Agregar equipo".</td></tr>
             :filtrados.map(e=>(<tr key={e.id} style={{cursor:'pointer',transition:'transform 0.15s ease'}} onClick={()=>{setActivoId(e.id);setVista('ficha')}} onMouseOver={ev=>{ev.currentTarget.style.background='#faf5f6';ev.currentTarget.style.transform='translateX(-4px)'}} onMouseOut={ev=>{ev.currentTarget.style.background='transparent';ev.currentTarget.style.transform='none'}}>
-              <td style={{...S.td,textAlign:'center',padding:'0 4px'}} onClick={ev=>toggleFav(e.id,ev)}><span style={{fontSize:20,cursor:'pointer',color:favs.has(e.id)?'#f4b400':'#ddd',transition:'color .15s'}}>★</span></td>
-              <td style={{...S.td,fontWeight:700}}>{e.tipo}</td><td style={S.td}>{e.marca}</td><td style={S.td}>{e.modelo}</td><td style={S.td}>{e.serie}</td>
-              <td style={S.td}>{conHoras(e.horometro)||'—'}</td><td style={S.td}>{e.operador||<span style={{color:'#c98a00',fontWeight:700}}>Sin operador</span>}</td>
-              <td style={S.td}>{e.ubicacion}</td>
-              <td style={{...S.td,minWidth:170,maxWidth:230}} onClick={ev=>ev.stopPropagation()}>
-                <select className={'sel-estado-eq '+(fueraDeServicio(e)?'fuera':'ok')} value={fueraDeServicio(e)?'Fuera de servicio':'Operativo'} onChange={ev=>cambiarEstadoTabla(e,ev.target.value)} title="Cambiar el estado del equipo">
+              <td style={{...TD,textAlign:'center',padding:'0 4px'}} onClick={ev=>toggleFav(e.id,ev)}><span style={{fontSize:20,cursor:'pointer',color:favs.has(e.id)?'#f4b400':'#ddd',transition:'color .15s'}}>★</span></td>
+              <td style={{...TD,fontWeight:700,maxWidth:130}}>{e.tipo}</td><td style={TD}>{e.marca}</td><td style={TD}>{e.modelo}</td><td style={TD}>{e.serie}</td>
+              <td style={TD}>{conHoras(e.horometro)||'—'}</td><td style={{...TD,maxWidth:130}}>{e.operador||<span style={{color:'#c98a00',fontWeight:700}}>Sin operador</span>}</td>
+              <td style={TD}>{e.ubicacion}</td>
+              <td style={{...TD,minWidth:140,maxWidth:170}} onClick={ev=>ev.stopPropagation()}>
+                <select className={'sel-estado-eq '+(fueraDeServicio(e)?'fuera':'ok')} style={{minWidth:0,maxWidth:'100%'}} value={fueraDeServicio(e)?'Fuera de servicio':'Operativo'} onChange={ev=>cambiarEstadoTabla(e,ev.target.value)} title="Cambiar el estado del equipo">
                   <option value="Operativo">✓ Operativo</option>
                   <option value="Fuera de servicio">Fuera de servicio</option>
                 </select>
                 <div onClick={()=>editarComentarioTabla(e)} title="Clic para escribir o cambiar el comentario" style={{cursor:'pointer',fontSize:12,color:e.comentarioEstado?(fueraDeServicio(e)?'#a32020':'#666'):'#aaa',marginTop:6,lineHeight:1.3,overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>{e.comentarioEstado||'+ Agregar comentario'}</div>
               </td>
-              <td style={{...S.td,minWidth:120}}>{(()=>{const m=ultimoDeTipo(e,'Preventivo');return m?<span style={{display:"flex",flexDirection:"column",gap:4,alignItems:"center"}}><span style={{fontSize:13}}>{fFecha(m.fecha)}</span><BadgeMantto tipo="Preventivo"/></span>:<span style={{color:"#999",fontSize:13}}>Sin registro</span>})()}</td>
-              <td style={{...S.td,minWidth:170,maxWidth:240}}>{(()=>{const m=ultimoDeTipo(e,'Correctivo');return m?<span style={{display:"flex",flexDirection:"column",gap:4,alignItems:"center"}}><span style={{fontSize:13}}>{fFecha(m.fecha)}</span><BadgeMantto tipo="Correctivo"/>{m.descripcion&&<span title={m.descripcion} style={{fontSize:12,color:"#6b4e00",lineHeight:1.3,overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{m.descripcion}</span>}</span>:<span style={{color:"#999",fontSize:13}}>Sin registro</span>})()}</td><td style={S.td}><Semaforo fecha={e.proximoMantto}/></td>
-              <td style={{...S.td,textAlign:'center'}} onClick={ev=>ev.stopPropagation()}>
+              <td style={{...TD,minWidth:104}}>{(()=>{const m=ultimoDeTipo(e,'Preventivo');return m?<span style={{display:"flex",flexDirection:"column",gap:4,alignItems:"center"}}><span style={{fontSize:13}}>{fFecha(m.fecha)}</span><BadgeMantto tipo="Preventivo"/></span>:<span style={{color:"#999",fontSize:13}}>Sin registro</span>})()}</td>
+              <td style={{...TD,minWidth:130,maxWidth:170}}>{(()=>{const m=ultimoDeTipo(e,'Correctivo');return m?<span style={{display:"flex",flexDirection:"column",gap:4,alignItems:"center"}}><span style={{fontSize:13}}>{fFecha(m.fecha)}</span><BadgeMantto tipo="Correctivo"/>{m.descripcion&&<span title={m.descripcion} style={{fontSize:12,color:"#6b4e00",lineHeight:1.3,overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{m.descripcion}</span>}</span>:<span style={{color:"#999",fontSize:13}}>Sin registro</span>})()}</td><td style={TD}><Semaforo fecha={e.proximoMantto}/></td>
+              <td style={{...TD,textAlign:'center'}} onClick={ev=>ev.stopPropagation()}>
                 <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:8}}>
                   <button className="btn-sys" style={{...S.btnSm,padding:'6px 10px',fontSize:12,whiteSpace:'nowrap',display:'inline-flex',alignItems:'center',gap:4}} onClick={ev=>altaRapidaMantto(e,ev)} title="Registrar un mantenimiento de este equipo"><IconoMas />Mantto</button>
                   <DeleteButton size="sm" title="Eliminar equipo" onConfirm={()=>eliminarEquipo(e)}/>
