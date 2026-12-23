@@ -172,13 +172,20 @@ export function AvisoPendientesQR({ pendientes, solicitudes = [], esAdmin, nipGe
   );
 }
 
+// la hora se guardó en la zona del celular del trabajador (otro estado): se dice cuál
+const ZONAS_TEXTO = { "America/Merida": "hora del centro", "America/Mexico_City": "hora del centro", "America/Monterrey": "hora del centro",
+  "America/Matamoros": "hora del centro", "America/Bahia_Banderas": "hora del centro", "America/Chihuahua": "hora del centro",
+  "America/Mazatlan": "hora del Pacífico", "America/Hermosillo": "hora del Pacífico", "America/Ciudad_Juarez": "hora de Chihuahua",
+  "America/Ojinaga": "hora de Chihuahua", "America/Tijuana": "hora del noroeste" };
+const zonaMarca = (mk) => (mk.zona && mk.zona !== "America/Cancun" ? ZONAS_TEXTO[mk.zona] || mk.zona : "");
+
 const textoMarca = (mk) => {
   if (mk.tipo === "solicitud") return <b style={{ color: ROJO }}>Pidió corrección a soporte a las {mk.hora}</b>;
   if (mk.tipo === "correccion") {
     const a = mk.antes || {};
     return <><b>Corrigió a las {mk.hora}</b> · entrada {mk.entrada || "—"}, salida {mk.salida || "—"} <span style={{ color: "#888" }}>(antes {a.entrada || "—"} a {a.salida || "—"})</span></>;
   }
-  return <><b>{mk.tipo === "entrada" ? "Entrada" : "Salida"} {mk.hora}</b> · {mk.equipo}{mk.horometro ? " · horómetro " + mk.horometro : ""}{mk.sinSenal && <span title="La marcó sin señal con la hora del celular; llegó después" style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8a6d00", background: "#fff6d8", border: "1px solid #e0c96a", padding: "0 6px" }}>📴 sin señal · llegó {mk.llego}</span>}</>;
+  return <><b>{mk.tipo === "entrada" ? "Entrada" : "Salida"} {mk.hora}</b>{zonaMarca(mk) && <span title="Hora de la zona donde está el trabajador (la de su celular)" style={{ color: "#1d4f91", fontWeight: 700 }}> ({zonaMarca(mk)})</span>} · {mk.equipo}{mk.horometro ? " · horómetro " + mk.horometro : ""}{mk.sinSenal && <span title="La marcó sin señal con la hora del celular; llegó después" style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8a6d00", background: "#fff6d8", border: "1px solid #e0c96a", padding: "0 6px" }}>📴 sin señal · llegó {mk.llego}</span>}</>;
 };
 
 // Reporte del día que llenó el operador (comida, horas, diésel, fuera de servicio, encargado, trabajos)

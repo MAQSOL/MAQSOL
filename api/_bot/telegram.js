@@ -8,6 +8,7 @@
 // (por teléfono, o por "col:<id>" si entró con usuario). Con "salir" se desliga.
 
 import { procesar, textoError, hora12, soloPersonal, HORA_LIMITE } from "./flujo.js";
+import { ZONA_BASE, zonaValida, horaEn } from "./zona.js";
 
 const API = (metodo) => `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${metodo}`;
 
@@ -127,8 +128,12 @@ export function textoAviso(tipo, op) {
   return "";
 }
 
-export async function avisarTelegram(tipo, d) {
-  const cuenta = { tipo, chats: 0, enviados: 0, yaAvisados: 0, sinPendiente: 0, errores: 0 };
+// hora (de SU zona) a la que le toca cada mensaje. Vercel corre cada aviso a la hora de Cancún y una
+// hora después (la del centro del país); con porHora cada quien lo recibe solo cuando en su zona es esa hora.
+const HORA_AVISO = { entrada: "08", diesel11: "11", diesel15: "15", salida: "18" };
+
+export async function avisarTelegram(tipo, d, { porHora = false } = {}) {
+  const cuenta = { tipo, chats: 0, enviados: 0, yaAvisados: 0, sinPendiente: 0, otraHora: 0, errores: 0 };
   const chats = await d.db.chatsTelegram();
   cuenta.chats = chats.length;
   for (const c of chats) {
@@ -136,6 +141,11 @@ export async function avisarTelegram(tipo, d) {
       const op = await d.db.operador(c.tel);
       if (!op?.ok || op.confirmado) { cuenta.sinPendiente++; continue; }
       if (c.avisos[tipo] === op.fechaISO) { cuenta.yaAvisados++; continue; }
+      if (porHora) {
+        let zona = "";
+        try { zona = d.db.zona ? await d.db.zona(op.id) : ""; } catch { /* sin zona: Cancún */ }
+        if (horaEn(zonaValida(zona) || ZONA_BASE).slice(0, 2) !== HORA_AVISO[tipo]) { cuenta.otraHora++; continue; }
+      }
       const texto = textoAviso(tipo, op);
       if (!texto) { cuenta.sinPendiente++; continue; }
       await d.tg.texto(c.chatId, texto);
@@ -157,30 +167,31 @@ export async function avisarTelegram(tipo, d) {
 const SIGNO = { entrada: "🟢", salida: "🔴" };
 export function textoJefes(ev) {
   const op = ev.op || {};
+  const z = ev.zona ? ` _(${ev.zona})_` : ""; // quien trabaja en otro estado: su hora, con el nombre de su zona
   const maquina = [op.equipo, op.obra].filter(Boolean).join(" · ");
   if (ev.tipo === "reporte") {
     const r = ev.reporte || {};
     return `📄 *Reporte ${r.folio || ""}* · ${op.nombre || ""}\n${maquina}\n${r.fecha || ""} · ${r.horasTrabajadas || "0"} h trabajadas`;
   }
   if (ev.tipo === "combustible") {
-    return `⛽ *SOLICITUD DE COMBUSTIBLE* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina || "—"}${ev.nota ? "\n💬 " + ev.nota : ""}` +
+    return `⛽ *SOLICITUD DE COMBUSTIBLE* · ${hora12(ev.hora)}${z}\n👷 *${op.nombre || ""}*\n🚜 ${maquina || "—"}${ev.nota ? "\n💬 " + ev.nota : ""}` +
       (ev.pidio ? `\n📴 Sin señal: la pidió a las ${hora12(ev.pidio)}${ev.pidioFecha ? " del " + ev.pidioFecha : ""}` : "");
   }
-  if (ev.personal) return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🧰 Personal operativo${op.obra ? "\n📍 " + op.obra : ""}`;
-  return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}\n👷 *${op.nombre || ""}*\n🚜 ${maquina}\n⏱ Horómetro: ${ev.horometro || "—"}${ev.fueraHorario ? "\n⏰ Fuera de horario (con acceso de soporte)" : ""}${ev.sinSenal ? `\n📴 Sin señal: la marcó a las ${hora12(ev.hora)} y llegó a las ${hora12(ev.llego)}` : ""}`;
+  if (ev.personal) return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}${z}\n👷 *${op.nombre || ""}*\n🧰 Personal operativo${op.obra ? "\n📍 " + op.obra : ""}`;
+  return `${SIGNO[ev.tipo] || "•"} *${String(ev.tipo || "").toUpperCase()}* · ${hora12(ev.hora)}${z}\n👷 *${op.nombre || ""}*\n🚜 ${maquina}\n⏱ Horómetro: ${ev.horometro || "—"}${ev.fueraHorario ? "\n⏰ Fuera de horario (con acceso de soporte)" : ""}${ev.sinSenal ? `\n📴 Sin señal: la marcó a las ${hora12(ev.hora)} y llegó a las ${hora12(ev.llego)}` : ""}`;
 }
 
 // ---- soporte: da acceso para registrar la entrada después de la hora límite ----
 // Le llega SOLO a soporte (en privado) con la hora y la razón; el grupo solo ve la entrada cuando se registra.
 // chatId: el chat de Telegram del operador para avisarle cuando le den acceso ("" si lo pidió desde la app).
 export function crearPedirSoporte(d, chatId = "", desdeApp = false) {
-  return async ({ op, razon, hora }) => {
+  return async ({ op, razon, hora, zona = "" }) => {
     const soporte = await d.db.soporte();
     if (!soporte) return false;
     await d.db.guardarPermiso(op.id, { fecha: op.fechaISO, estado: "pendiente", razon, hora, chatId: chatId ? String(chatId) : "", pedidoEn: new Date().toISOString() });
     const maquina = [op.equipo, op.obra].filter(Boolean).join(" · ");
     await d.tg.botones(soporte,
-      `⏰ *Entrada fuera de horario*\n👷 *${op.nombre || ""}*${maquina ? "\n🚜 " + maquina : ""}\n🕒 Quiere registrar su entrada a las ${hora12(hora)} (límite ${hora12(HORA_LIMITE)})\n💬 Razón: ${razon}${desdeApp ? "\n📱 _desde la app_" : ""}\n\n¿Le das acceso para registrar su entrada?`,
+      `⏰ *Entrada fuera de horario*\n👷 *${op.nombre || ""}*${maquina ? "\n🚜 " + maquina : ""}\n🕒 Quiere registrar su entrada a las ${hora12(hora)}${zona ? " " + zona : ""} (límite ${hora12(HORA_LIMITE)})\n💬 Razón: ${razon}${desdeApp ? "\n📱 _desde la app_" : ""}\n\n¿Le das acceso para registrar su entrada?`,
       [{ id: `perm:ok:${op.id}`, title: "✓ Dar acceso" }, { id: `perm:no:${op.id}`, title: "✗ No" }]);
     return true;
   };

@@ -21,6 +21,22 @@
     {
       "path": "/api/telegram?avisar=diesel15",
       "schedule": "0 20 * * 1-6"
+    },
+    {
+      "path": "/api/telegram?avisar=entrada",
+      "schedule": "0 14 * * 1-6"
+    },
+    {
+      "path": "/api/telegram?avisar=diesel11",
+      "schedule": "0 17 * * 1-6"
+    },
+    {
+      "path": "/api/telegram?avisar=diesel15",
+      "schedule": "0 21 * * 1-6"
+    },
+    {
+      "path": "/api/telegram?avisar=salida",
+      "schedule": "0 0 * * 0,2-6"
     }
   ]
 }

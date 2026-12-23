@@ -45,13 +45,17 @@ function achicarFoto(file, max = 1280) {
 }
 
 // sinRed: no hubo señal (o el servidor falló): se puede volver a intentar más tarde
+// zona horaria del celular (ej. "America/Mexico_City"): el servidor registra la hora de SU zona,
+// así quien trabaja en otro estado marca con su hora y no con la de Cancún
+const zonaCelular = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
+
 async function llamar(cuerpo, token) {
   let r;
   try {
     r = await fetch("/api/operador", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
-      body: JSON.stringify(cuerpo),
+      body: JSON.stringify({ ...cuerpo, zona: zonaCelular() }),
     });
   } catch {
     return { ok: false, sinRed: true, error: "Sin señal." };

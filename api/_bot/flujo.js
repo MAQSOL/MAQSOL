@@ -15,13 +15,13 @@
 
 import { rolDe } from "../../src/utils/operadoresQR.js";
 import { fraseDelDia, cierreDelDia } from "../../src/utils/frasesOperador.js";
+import { ZONA_BASE, zonaValida, horaEn, nombreZona } from "./zona.js";
 
 // técnicos, ayudantes, administrativos… (ROL de su ficha): siempre personal operativo, sin preguntarles.
 // Si el SQL bot_rol.sql todavía no está, no llega "rol" y se pregunta como antes.
 export const soloPersonal = (op) => !!op && "rol" in op &&
   rolDe({ rol: op.rol, puesto: op.puesto, tipo: op.tipoColab, esOperador: op.esOperador }) !== "operador";
 
-const ahoraCancun = () => new Intl.DateTimeFormat("en-GB", { timeZone: "America/Cancun", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
 const PIDE_COMBUSTIBLE = /^(\/)?(combustible|diesel|gasolina|gas|pedir (combustible|diesel)|solicitar (combustible|diesel))$/;
 const PISTA_COMBUSTIBLE = "\n\n⛽ ¿Necesitas combustible? Escribe *combustible*.";
 
@@ -40,7 +40,8 @@ export async function permisoEntrada(op, hora, db) {
 export const B = {
   NORMAL: "todo_normal", OTRA_COMIDA: "otra_comida", INCIDENCIA: "incidencia",
   SIN_INCIDENCIA: "sin_incidencia", COMIDA_OK: "comida_ok", CORREGIR: "corregir", VER: "ver_reporte", SOPORTE: "contactar_soporte",
-  MODO_MAQ: "modo_maquina", MODO_PER: "modo_personal"
+  MODO_MAQ: "modo_maquina", MODO_PER: "modo_personal",
+  ZONA_CANCUN: "zona_cancun", ZONA_CENTRO: "zona_centro", ZONA_PACIFICO: "zona_pacifico"
 };
 
 const sinAcentos = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -93,6 +94,12 @@ export async function procesar(msg, d) {
 
   let op = await d.db.operador(tel);
   if (!op?.ok) return decir(textoError(op?.error || "sin_registro"));
+  // su zona horaria (la que guardó la app con su celular); si no hay, Cancún. Las horas son las de SU zona.
+  let zona = "";
+  try { zona = d.db.zona ? await d.db.zona(op.id) : ""; } catch { /* sin zona guardada */ }
+  zona = zonaValida(zona) || ZONA_BASE;
+  const ahoraAqui = () => horaEn(zona);
+  const zonaTexto = nombreZona(zona);
 
   // el estado de la plática es solo del día de hoy
   let est = (await d.db.estado(tel)) || {};
@@ -129,7 +136,7 @@ export async function procesar(msg, d) {
       [{ id: B.NORMAL, title: "Sí, todo normal" }, { id: B.OTRA_COMIDA, title: "Otra hora de comida" }, { id: B.INCIDENCIA, title: "Hubo incidencia" }]);
   };
   // aviso al grupo de los jefes: nunca detiene la plática con el operador
-  const avisarJefes = async (ev) => { if (!d.avisar) return; try { await d.avisar({ ...ev, op }); } catch (e) { console.error("Aviso a jefes:", e?.message || e); } };
+  const avisarJefes = async (ev) => { if (!d.avisar) return; try { await d.avisar({ ...ev, op, zona: zonaTexto }); } catch (e) { console.error("Aviso a jefes:", e?.message || e); } };
   const preguntarTrabajos = () => { est.paso = "trabajos"; return decir("¿Qué hiciste hoy en la obra? Escríbelo en un mensaje."); };
 
   async function mandarPdf(reporte, botonCorregir = true, aJefes = false) {
@@ -169,7 +176,7 @@ export async function procesar(msg, d) {
       return decir(`El número (${horo}) es menor que el de tu entrada (${op.horoEntrada}). Revisa el horómetro y escribe el número correcto.`);
     }
     const fotoId = msg.imagenId || est.fotoId || "";
-    const r = await d.db.marcar(op.id, tipo, horo);
+    const r = d.db.marcarEn ? await d.db.marcarEn(op.id, tipo, horo, { hora: ahoraAqui(), zona, origen: "telegram" }) : await d.db.marcar(op.id, tipo, horo);
     if (!r?.ok) { reiniciar(); return decir(textoError(r?.error)); }
     op = await d.db.operador(tel);
     await avisarJefes({ tipo, hora: r.hora, horometro: horo, fotoId, fueraHorario: tipo === "entrada" && aplicaHorario(op) && r.hora >= HORA_LIMITE });
@@ -198,7 +205,7 @@ export async function procesar(msg, d) {
   async function fotoPersonal(tipo, imagenId) {
     const foto = await d.media(imagenId);
     if (foto) await d.db.guardarFoto(op.id, tipo === "entrada" ? "fotoLugarInicial" : "fotoLugarFinal", foto);
-    const r = await d.db.marcarPersonal(op.id, tipo);
+    const r = d.db.marcarPersonalEn ? await d.db.marcarPersonalEn(op.id, tipo, { hora: ahoraAqui(), zona, origen: "telegram" }) : await d.db.marcarPersonal(op.id, tipo);
     reiniciar();
     if (!r?.ok) return decir(textoError(r?.error));
     op = await d.db.operador(tel);
@@ -223,10 +230,22 @@ export async function procesar(msg, d) {
     }
     if (msg.tipo === "audio") return decir("Todavía no puedo escuchar audios 🙏 Escríbelo, por favor.");
 
+    // ---- su zona horaria: quien trabaja en otro estado registra con SU hora ----
+    const ZONA_BOTON = { [B.ZONA_CANCUN]: "America/Cancun", [B.ZONA_CENTRO]: "America/Mexico_City", [B.ZONA_PACIFICO]: "America/Mazatlan" };
+    if (ZONA_BOTON[boton] && d.db.guardarZona) {
+      zona = ZONA_BOTON[boton];
+      await d.db.guardarZona(op.id, zona);
+      return decir(`✓ Listo. Tus registros van con la *${nombreZona(zona) || "hora de Cancún"}*: ahorita son las ${hora12(horaEn(zona))}`);
+    }
+    if (/^(\/)?(zona|zona horaria|mi hora|hora|cambiar hora|hora del centro)$/.test(t) && d.db.guardarZona) {
+      return botones(`Tus registros van con la *${nombreZona(zona) || "hora de Cancún"}* (ahorita ${hora12(ahoraAqui())}).\n\n¿En qué hora estás trabajando?`, [
+        { id: B.ZONA_CANCUN, title: "Cancún / Q. Roo" }, { id: B.ZONA_CENTRO, title: "Centro (CDMX)" }, { id: B.ZONA_PACIFICO, title: "Pacífico (Sinaloa)" }]);
+    }
+
     // ---- llegó después de la hora límite: pide acceso a soporte ----
     if (boton === B.SOPORTE || t === "soporte" || t === "contactar a soporte") {
       if (op.entrada) return decir(`Ya marcaste tu entrada de hoy a las ${hora12(op.entrada)} ✓`);
-      const falta = await permisoEntrada(op, ahoraCancun(), d.db);
+      const falta = await permisoEntrada(op, ahoraAqui(), d.db);
       if (!falta) return decir("Puedes registrar tu entrada: mándame la *foto del horómetro* con el número.");
       if (falta !== "ninguno") return avisoTarde(falta);
       est.paso = "razon_tarde";
@@ -242,7 +261,7 @@ export async function procesar(msg, d) {
     }
     if (est.paso === "combustible") {
       if (msg.tipo !== "image") return decir("Mándame la *foto del tablero* donde se vea el nivel de combustible, o escribe *cancelar*.");
-      await avisarJefes({ tipo: "combustible", hora: ahoraCancun(), fotoId: msg.imagenId, nota: String(msg.caption || "").trim().slice(0, 200) });
+      await avisarJefes({ tipo: "combustible", hora: ahoraAqui(), fotoId: msg.imagenId, nota: String(msg.caption || "").trim().slice(0, 200) });
       est.paso = est.pasoAntes || ""; delete est.pasoAntes;
       return decir("✓ Tu solicitud de combustible ya le llegó a la oficina.");
     }
@@ -253,7 +272,7 @@ export async function procesar(msg, d) {
       const tipo = !op.entrada ? "entrada" : !op.salida ? "salida" : null;
       if (!tipo) return decir("Ya marcaste tu entrada y tu salida de hoy ✓");
       if (tipo === "entrada") {
-        const falta = await permisoEntrada(op, ahoraCancun(), d.db);
+        const falta = await permisoEntrada(op, ahoraAqui(), d.db);
         if (falta) return avisoTarde(falta);
       }
       if (!est.modo) {
@@ -324,7 +343,7 @@ export async function procesar(msg, d) {
       case "razon_tarde": {
         if (texto.length < 3) return decir("Escribe en un mensaje *por qué llegaste tarde*, o *cancelar*.");
         est.paso = "";
-        const avisado = d.pedirSoporte ? await d.pedirSoporte({ op, razon: texto.slice(0, 300), hora: ahoraCancun() }) : false;
+        const avisado = d.pedirSoporte ? await d.pedirSoporte({ op, razon: texto.slice(0, 300), hora: ahoraAqui(), zona: zonaTexto }) : false;
         return decir(avisado
           ? "✓ Listo, ya le mandé tu mensaje a soporte. En cuanto te dé acceso te aviso."
           : "No pude avisar a soporte. Llama a la oficina para que registren tu entrada.");
@@ -349,7 +368,7 @@ export async function procesar(msg, d) {
       ? botones(`Hola ${nombre}. Tu día de hoy ya lo confirmó la oficina ✓`, [{ id: B.VER, title: "Ver mi reporte" }])
       : decir(`Hola ${nombre}. Tu día de hoy ya lo confirmó la oficina ✓`);
     if (!op.entrada) {
-      const falta = await permisoEntrada(op, ahoraCancun(), d.db);
+      const falta = await permisoEntrada(op, ahoraAqui(), d.db);
       if (falta) return avisoTarde(falta);
     }
     if (!op.entrada && !est.modo) return preguntarModo(`Hola ${nombre} 👋\n`);

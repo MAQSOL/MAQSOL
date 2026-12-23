@@ -42,7 +42,8 @@ export default async function handler(req, res) {
       if (!["entrada", "salida", "diesel11", "diesel15"].includes(q.avisar)) return res.status(400).json({ error: "avisar=entrada, salida, diesel11 o diesel15" });
       const deVercel = process.env.CRON_SECRET && igual(req.headers.authorization, `Bearer ${process.env.CRON_SECRET}`);
       if (!deVercel && !igual(q.clave, process.env.TELEGRAM_WEBHOOK_SECRET)) return res.status(401).json({ error: "Clave incorrecta." });
-      return res.status(200).json(await avisarTelegram(q.avisar, { tg, db: crearDb() }));
+      // los de Vercel: a cada quien a la hora de SU zona; a mano (con clave): a todos los que les falte
+      return res.status(200).json(await avisarTelegram(q.avisar, { tg, db: crearDb() }, { porHora: !!deVercel }));
     }
     if (!q.configurar) return res.status(200).json({ ok: true, bot: "MAQSOL" });
     if (!igual(q.configurar, process.env.TELEGRAM_WEBHOOK_SECRET)) return res.status(403).json({ error: "Clave incorrecta." });

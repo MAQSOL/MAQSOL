@@ -66,6 +66,8 @@ async function sb(ruta, opciones = {}) {
   return cuerpo ? JSON.parse(cuerpo) : null;
 }
 const rpc = (fn, args) => sb(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) });
+// la función todavía no existe en Supabase (falta correr su SQL)
+const faltaFuncion = (e) => /PGRST202|Could not find the function|404/.test(String(e?.message || e));
 
 // db para un mensaje: guarda los ids ya atendidos (Meta a veces manda el mismo dos veces)
 export function crearDb() {
@@ -114,6 +116,29 @@ export function crearDb() {
     marcar: (colab, tipo, horo) => rpc("bot_marcar", { p_colaborador: colab, p_tipo: tipo, p_horometro: horo }),
     marcarHora: (colab, tipo, horo, hora) => rpc("bot_marcar_hora", { p_colaborador: colab, p_tipo: tipo, p_horometro: horo, p_hora: hora }),
     marcarPersonal: (colab, tipo) => rpc("bot_marcar_personal", { p_colaborador: colab, p_tipo: tipo }),
+    // zona horaria del celular del trabajador (ver _bot/zona.js)
+    zona: async (colab) => String((await leerFila(`zona:${colab}`)).zona || ""),
+    guardarZona: (colab, zona) => escribir(`zona:${colab}`, { zona, desde: new Date().toISOString() }),
+    // marcar con la hora de SU zona (hora "HH:MM" ya calculada en esa zona). Sin el SQL zona_horaria.sql
+    // se usa lo de antes: Cancún con la hora del servidor, o la hora dada (como "sin señal").
+    async marcarEn(colab, tipo, horo, { hora, zona, sinSenal = false, origen = "app" }) {
+      try {
+        return await rpc("bot_marcar_zona", { p_colaborador: colab, p_tipo: tipo, p_horometro: horo, p_hora: hora, p_zona: zona, p_sin_senal: !!sinSenal, p_origen: origen });
+      } catch (e) {
+        if (!faltaFuncion(e)) throw e;
+        return zona === "America/Cancun" && !sinSenal
+          ? rpc("bot_marcar", { p_colaborador: colab, p_tipo: tipo, p_horometro: horo })
+          : rpc("bot_marcar_hora", { p_colaborador: colab, p_tipo: tipo, p_horometro: horo, p_hora: hora });
+      }
+    },
+    async marcarPersonalEn(colab, tipo, { hora, zona, sinSenal = false, origen = "telegram" }) {
+      try {
+        return await rpc("bot_marcar_personal_zona", { p_colaborador: colab, p_tipo: tipo, p_hora: hora, p_zona: zona, p_sin_senal: !!sinSenal, p_origen: origen });
+      } catch (e) {
+        if (!faltaFuncion(e)) throw e;
+        return rpc("bot_marcar_personal", { p_colaborador: colab, p_tipo: tipo });
+      }
+    },
     guardarFoto: (colab, tipo, contenido) => rpc("bot_guardar_foto", { p_colaborador: colab, p_tipo: tipo, p_contenido: contenido }),
     guardarReporte: (colab, reporte) => rpc("bot_guardar_reporte", { p_colaborador: colab, p_reporte: reporte }),
     async archivos(colab, fechaISO) {
