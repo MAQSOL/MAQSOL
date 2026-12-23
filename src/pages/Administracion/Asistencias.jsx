@@ -1383,6 +1383,17 @@ function Asistencias() {
                                       onReiniciar={esHoyQR(i) ? () => reiniciarQR(c, i) : undefined}
                                     />
 
+                                    {/* hoy: la oficina registra a mano la hora del operador que no pudo marcarla (días pasados: en "detalle") */}
+                                    {esAdminReal && rolDe(c) === "operador" && esHoy && dia.estado !== "F" && !qr?.confirmado && (!qr?.entrada || !qr?.salida) && (
+                                      <button
+                                        onClick={() => setDetalle({ colaborador: c, indiceDia: i })}
+                                        title={!qr?.entrada ? "No marcó su entrada: regístrala a mano" : "No marcó su salida: regístrala a mano"}
+                                        style={{ display: "block", margin: "5px auto 0", border: "1px dashed #1d4f91", background: "#f5f9ff", color: "#1d4f91", cursor: "pointer", fontSize: "10.5px", fontWeight: 800, padding: "2px 8px", borderRadius: 0, fontFamily: "inherit", whiteSpace: "nowrap" }}
+                                      >
+                                        + {!qr?.entrada ? "Entrada" : "Salida"} a mano
+                                      </button>
+                                    )}
+
                                     {extras > 0 && (
                                       <div
                                         style={{
