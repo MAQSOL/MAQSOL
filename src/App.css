@@ -1163,3 +1163,11 @@ html.con-fondo body .contenido:not(.dash) > p {
 }
 /* pestaña Inicio debajo del perfil */
 html body .sidebar .menu-section.menu-inicio{padding-top:10px !important;padding-bottom:0 !important}
+
+/* Inicio: "Nuevo checklist" abajo a la derecha, justo encima de "Migrar ahora" */
+html body .dash > .header{align-items:flex-end !important}
+html body .dash > .header .header-derecha{align-self:flex-end;margin-top:auto}
+@media (max-width:1000px){
+  html body .dash > .header{position:relative !important}
+  html body .dash > .header .header-derecha{position:absolute !important;top:auto !important;bottom:0 !important;right:0 !important}
+}
