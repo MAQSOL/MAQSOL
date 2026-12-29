@@ -45,7 +45,7 @@ export function ControlesFondo({ fondo }) {
   return (
     <>
       <div className="fondo-fila">
-        <strong>Fondo de Inicio</strong>
+        <strong>Fondo</strong>
         <label className="fondo-switch">
           <input type="checkbox" checked={fondo.activo} onChange={(e) => cambiar({ encendido: e.target.checked }, true)} />
           <span>{fondo.activo ? "Encendido" : "Apagado"}</span>

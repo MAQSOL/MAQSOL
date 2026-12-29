@@ -359,3 +359,243 @@ html[data-tema="minimal"] .rail-nav a[aria-current="page"] .rail-icono { backgro
 }
 html[data-tema="minimal"] .sidebar a.logo-container { border-radius: 0; }
 html[data-tema="minimal"] .sidebar a.logo-container:hover { background: transparent !important; }
+
+/* ---------- menú lateral: títulos de sección más grandes (Clientes, Equipos…) ---------- */
+html[data-tema="minimal"] .sidebar .menu-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px !important;
+  font-weight: 700;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: #2a2a27 !important;
+  padding: 18px 10px 8px !important;
+}
+html[data-tema="minimal"] .sidebar .menu-section h4::before {
+  content: "";
+  width: 4px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--acento);
+  flex: 0 0 auto;
+}
+html[data-tema="minimal"] .sidebar .menu-section h4::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .12), transparent);
+}
+
+/* ---------- cotizaciones (Venta, Renta, Refacciones): cada sección en su tarjeta ---------- */
+html[data-tema="minimal"] .ventas-container { gap: 16px !important; }
+html[data-tema="minimal"] .ventas-container > .panel {
+  background: #fff !important;
+  border: 1px solid var(--m-linea) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--m-sombra) !important;
+  padding: 22px 24px 24px !important;
+}
+/* encabezado de sección: número en pastilla del color del sistema */
+html[data-tema="minimal"] .ventas-container .panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15.5px !important;
+  font-weight: 700 !important;
+  color: var(--m-texto) !important;
+  margin: 0 0 18px !important;
+  padding: 0 0 14px !important;
+  border-bottom: 1px solid var(--m-linea) !important;
+}
+html[data-tema="minimal"] .ventas-container .panel h3::before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: var(--acento) !important;
+  background: color-mix(in srgb, var(--acento) 10%, #fff);
+}
+/* el encabezado de la página: solo el título, sin logo ni tarjeta (como en Inicio) */
+html[data-tema="minimal"] .ventas-container > .panel:first-child {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 4px 2px 0 !important;
+}
+html[data-tema="minimal"] .ventas-container > .panel:first-child img { display: none !important; }
+html[data-tema="minimal"] .ventas-container > .panel:first-child > div { margin-bottom: 0 !important; }
+html[data-tema="minimal"] .ventas-container > .panel:first-child h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--m-texto);
+}
+/* campos: misma altura, más compactos */
+html[data-tema="minimal"] .ventas-container .form-grid input,
+html[data-tema="minimal"] .ventas-container .form-grid select,
+html[data-tema="minimal"] .ventas-container .datos-tecnicos-fila input,
+html[data-tema="minimal"] .ventas-container .panel > div > input,
+html[data-tema="minimal"] .ventas-container .panel select {
+  height: 46px !important;
+  min-height: 46px;
+  padding: 0 14px !important;
+  font-size: 14px;
+  background-color: #fbfbfa !important;
+}
+html[data-tema="minimal"] .ventas-container .panel select { font-weight: 500; }
+html[data-tema="minimal"] .ventas-container textarea {
+  height: auto !important;
+  min-height: 110px;
+  padding: 12px 14px !important;
+  background-color: #fbfbfa !important;
+  line-height: 1.5;
+}
+html[data-tema="minimal"] .ventas-container input:focus,
+html[data-tema="minimal"] .ventas-container select:focus,
+html[data-tema="minimal"] .ventas-container textarea:focus {
+  background-color: #fff !important;
+  border-color: var(--acento) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 14%, transparent) !important;
+}
+html[data-tema="minimal"] .ventas-container .form-grid,
+html[data-tema="minimal"] .ventas-container .panel .form-grid { gap: 12px !important; }
+/* botón + del cliente: cuadrado de la misma altura */
+html[data-tema="minimal"] .ventas-container .btn-mas {
+  height: 46px !important;
+  min-width: 46px;
+  width: 46px;
+  padding: 0 !important;
+  font-size: 20px;
+}
+/* botones de agregar (dato técnico, observación, cláusula) */
+html[data-tema="minimal"] .ventas-container .btn-guardar:not(.acciones-panel .btn-guardar) {
+  height: 40px;
+  padding: 0 16px !important;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+/* barra final con Guardar / PDF / Limpiar */
+html[data-tema="minimal"] .ventas-container .acciones-panel {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 16px !important;
+  background: #fff !important;
+  border: 1px solid var(--m-linea) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--m-sombra) !important;
+}
+html[data-tema="minimal"] .ventas-container .acciones-panel button {
+  height: 44px;
+  min-width: 112px;
+  padding: 0 20px !important;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* totales del resumen */
+html[data-tema="minimal"] .ventas-container .panel label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--m-suave);
+}
+/* botón "Cotizaciones" (historial): pastilla arriba a la derecha, ya no pegada al borde */
+html[data-tema="minimal"] .historial-mostrar-btn {
+  top: 22px !important;
+  right: 24px !important;
+  height: 42px;
+  padding: 0 18px !important;
+  border-radius: 12px !important;
+  font-size: 13px !important;
+  font-weight: 600;
+}
+
+/* ---------- tablas: encabezado oscuro más suave en todas las pantallas ---------- */
+html[data-tema="minimal"] thead th[style*="background: rgb(17, 17, 17)"],
+html[data-tema="minimal"] thead th[style*="background: rgb(0, 0, 0)"],
+html[data-tema="minimal"] thead th[style*="background-color: rgb(17, 17, 17)"],
+html[data-tema="minimal"] thead tr[style*="background: rgb(17, 17, 17)"] > th {
+  background: #2a2a27 !important;
+  font-weight: 600 !important;
+  letter-spacing: .04em;
+}
+html[data-tema="minimal"] thead tr > th:first-child { border-top-left-radius: 12px; }
+html[data-tema="minimal"] thead tr > th:last-child { border-top-right-radius: 12px; }
+/* la tarjeta que solo envuelve a Guardar/PDF/Limpiar no lleva marco (evita doble tarjeta) */
+html[data-tema="minimal"] .ventas-container > .panel:has(> .acciones-panel) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+/* "Cotizaciones" se queda arriba junto al título en vez de flotar sobre los campos */
+html[data-tema="minimal"] .historial-mostrar-btn { position: absolute !important; }
+html[data-tema="minimal"] .ventas-container .panel label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+
+/* ---------- más espacio ---------- */
+html[data-tema="minimal"] .ventas-container { gap: 22px !important; }
+html[data-tema="minimal"] .ventas-container > .panel:not(:first-child):not(:has(> .acciones-panel)) { padding: 26px 28px 28px !important; }
+html[data-tema="minimal"] .ventas-container .panel h3 { margin-bottom: 22px !important; }
+html[data-tema="minimal"] .ventas-container .form-grid,
+html[data-tema="minimal"] .ventas-container .panel .form-grid { gap: 14px 16px !important; }
+html[data-tema="minimal"] table th { padding-top: 13px !important; padding-bottom: 13px !important; padding-left: 16px !important; padding-right: 16px !important; }
+html[data-tema="minimal"] table td { padding-left: 16px !important; padding-right: 16px !important; }
+
+/* ---------- casillas (checkbox) modernas ---------- */
+html[data-tema="minimal"] .chk-sys .checkmark {
+  height: 20px !important;
+  width: 20px !important;
+  background-color: #fff;
+  border: 1.5px solid #c4c4be;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+  transform: none !important;
+  transition: background-color .18s, border-color .18s, box-shadow .18s;
+}
+html[data-tema="minimal"] .chk-sys:hover .checkmark { border-color: var(--acento); }
+html[data-tema="minimal"] .chk-sys input:checked ~ .checkmark {
+  background-color: var(--acento);
+  border-color: var(--acento);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--acento) 35%, transparent);
+}
+html[data-tema="minimal"] .chk-sys .checkmark::after {
+  left: 6px;
+  top: 2.5px;
+  width: 5px;
+  height: 10px;
+  transform: rotate(45deg) !important;
+  border-width: 0 2px 2px 0;
+  border-radius: 1px;
+  animation: none !important;
+}
+html[data-tema="minimal"] .chk-sys:active .checkmark { transform: scale(.92) !important; box-shadow: none; }
+html[data-tema="minimal"] .chk-sys input:focus-visible ~ .checkmark { box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 22%, transparent); }
+
+/* en las cotizaciones la casilla va dentro de un botón tipo pastilla */
+html[data-tema="minimal"] .ventas-container .chk-sys {
+  padding: 11px 16px 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--m-linea-fuerte);
+  background: rgba(255, 255, 255, .85);
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  gap: 10px !important;
+  transition: border-color .18s, background-color .18s, box-shadow .18s, transform .18s;
+}
+html[data-tema="minimal"] .ventas-container .chk-sys:hover { border-color: #b9b9b2; box-shadow: 0 4px 12px rgba(0, 0, 0, .08); transform: translateY(-1px); }
+html[data-tema="minimal"] .ventas-container .chk-sys:has(input:checked) {
+  border-color: var(--acento);
+  background: color-mix(in srgb, var(--acento) 8%, #fff);
+  color: var(--acento);
+}

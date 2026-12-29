@@ -2,11 +2,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import DeleteButton from "../components/DeleteButton";
-import UserMenu from "../components/UserMenu";
-import DescargarApp from "../components/DescargarApp";
-import { CapaFondo } from "../components/FondoInicio";
 import { useFondoInicio } from "../hooks/useFondoInicio";
-import logoIndeco from "../assets/indeco-logo.png";
 import Contador from "../components/Contador";
 import { useSharedTable } from "../hooks/useSharedTable";
 import { useCotizaciones } from "../hooks/useCotizaciones";
@@ -301,7 +297,7 @@ function Dashboard() {
     alertas: (
       <>
         <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <IconoCampana style={{ color: "var(--acento)" }} /> Alertas y Noticias
+          <IconoCampana style={{ color: "var(--acento-sistema, var(--acento))" }} /> Alertas y Noticias
         </h3>
 
         {alertasMantto.length === 0 ? (
@@ -346,7 +342,7 @@ function Dashboard() {
       <>
 
         <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <IconoPortapapeles style={{ color: "var(--acento)" }} /> Pendientes
+          <IconoPortapapeles style={{ color: "var(--acento-sistema, var(--acento))" }} /> Pendientes
         </h3>
 
         <div className="agregar-pendiente" onClick={e => e.stopPropagation()}>
@@ -465,7 +461,7 @@ function Dashboard() {
     rentas: (
       <>
         <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <IconoBarras style={{ color: "var(--acento)" }} /> Rentas por Mes
+          <IconoBarras style={{ color: "var(--acento-sistema, var(--acento))" }} /> Rentas por Mes
         </h3>
 
         {(() => {
@@ -527,7 +523,7 @@ function Dashboard() {
       <>
 
         <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <IconoPersonas style={{ color: "var(--acento)" }} /> Asistencias de la Semana
+          <IconoPersonas style={{ color: "var(--acento-sistema, var(--acento))" }} /> Asistencias de la Semana
         </h3>
 
         {colaboradoresActivos.length > 0 && (
@@ -648,7 +644,7 @@ function Dashboard() {
     accesos: (
       <>
         <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <IconoRayo style={{ color: "var(--acento)" }} /> Accesos Directos
+          <IconoRayo style={{ color: "var(--acento-sistema, var(--acento))" }} /> Accesos Directos
         </h3>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "4px" }}>
@@ -694,7 +690,7 @@ function Dashboard() {
     actividad: (
       <>
         <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <IconoTareas style={{ color: "var(--acento)" }} /> Actividad Reciente
+          <IconoTareas style={{ color: "var(--acento-sistema, var(--acento))" }} /> Actividad Reciente
         </h3>
 
         {actividadReciente.length === 0 ? (
@@ -723,7 +719,7 @@ function Dashboard() {
     misTareas: (
       <>
         <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <IconoTareas style={{ color: "var(--acento)" }} /> Mis tareas
+          <IconoTareas style={{ color: "var(--acento-sistema, var(--acento))" }} /> Mis tareas
         </h3>
         {misTareas.length === 0 ? (
           <p>No tienes tareas abiertas asignadas.</p>
@@ -748,7 +744,7 @@ function Dashboard() {
     notas: (
       <>
         <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <IconoPortapapeles style={{ color: "var(--acento)" }} /> Mis notas
+          <IconoPortapapeles style={{ color: "var(--acento-sistema, var(--acento))" }} /> Mis notas
         </h3>
         <textarea
           value={notasTexto}
@@ -772,7 +768,6 @@ function Dashboard() {
       <Sidebar />
 
       <main className={"contenido dash" + (fondo.activo ? " con-fondo" : "")} ref={refDash} style={{ "--acento-sistema": "var(--acento)", ...fondo.vars }}>
-        <CapaFondo fondo={fondo} />
 
         <header
           className="header"
@@ -782,16 +777,8 @@ function Dashboard() {
             <h1>Inicio</h1>
             <p>Sistema Integral de Administración de Maquinaria</p>
           </div>
-
-          {/* barra de arriba en una sola línea: accesos rápidos y el saludo (en tablet/celular, junto al botón ☰) */}
           <div className="header-derecha">
             <div className="acciones-rapidas">
-              {/* portal de inventarios INDECO */}
-              <Link to="/indeco" className="accion-rapida" title="Portal INDECO · Inventarios" aria-label="Portal INDECO">
-                <img src={logoIndeco} alt="INDECO" />
-              </Link>
-              {/* instalar MAQSISTEM en el celular (no sale si ya se abrió como app) */}
-              <DescargarApp compacto />
               {/* acceso directo: abre Recepción con el formulario de checklist nuevo */}
               <button
                 type="button"
@@ -804,8 +791,9 @@ function Dashboard() {
                 <span className="accion-texto">Nuevo checklist</span>
               </button>
             </div>
-            <UserMenu />
           </div>
+
+          {/* barra de arriba en una sola línea: accesos rápidos y el saludo (en tablet/celular, junto al botón ☰) */}
         </header>
 
         {isAdmin && (

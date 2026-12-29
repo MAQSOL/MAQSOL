@@ -1,4 +1,5 @@
-﻿import { useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth, PALETA_COLORES } from "../contexts/AuthContext";
@@ -119,10 +120,14 @@ function MiniaturaTema({ id }) {
   );
 }
 
-export default function UserMenu() {
+// enMenu: va en la cabecera del menú lateral; sus paneles se dibujan sobre la página (fuera del menú)
+export default function UserMenu({ enMenu = false }) {
   const { user, profile, isAdmin, esAdminReal, modoDev, activarModoDev, desactivarModoDev, actualizarPerfil } = useAuth();
   const navigate = useNavigate();
   const [abierto, setAbierto] = useState(false);
+  const cajaBoton = useRef(null);
+  const cajaFlotante = useRef(null);
+  const [pos, setPos] = useState(null); // dónde se abre el panel cuando va en el menú lateral
   const [vista, setVista] = useState(null); // null | 'foto' | 'apodo' | 'config' | 'tema' | 'fondo'
   const fondo = useFondoInicio(); // fondo de Inicio y vidrio, también se cambia desde aquí
   const enInicio = useLocation().pathname === "/";
@@ -141,11 +146,28 @@ export default function UserMenu() {
   const [subiendoFoto, setSubiendoFoto] = useState(false);
   const fileRef = useRef(null);
 
+  // en el menú lateral: se cierra al tocar fuera o con Escape
+  useEffect(() => {
+    if (!enMenu || !abierto) return;
+    const fuera = (e) => {
+      if (cajaBoton.current?.contains(e.target) || cajaFlotante.current?.contains(e.target)) return;
+      setAbierto(false);
+    };
+    const esc = (e) => { if (e.key === "Escape") setAbierto(false); };
+    document.addEventListener("mousedown", fuera);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", fuera); document.removeEventListener("keydown", esc); };
+  }, [enMenu, abierto]);
+
   if (!user) return null;
 
   const nombreMostrado = nombreDeUsuario(profile, user);
 
   function toggleMenu() {
+    if (enMenu && cajaBoton.current) {
+      const r = cajaBoton.current.getBoundingClientRect();
+      setPos({ left: Math.max(12, Math.min(r.left, window.innerWidth - 312)), top: r.bottom });
+    }
     setAbierto((v) => !v);
     setVista(null);
     setMsgPass("");
@@ -223,8 +245,12 @@ export default function UserMenu() {
     navigate("/login");
   }
 
+  const envolver = (paneles) => (enMenu && abierto && pos
+    ? createPortal(<div ref={cajaFlotante} className="usermenu-flotante" style={{ left: pos.left, top: pos.top }}>{paneles}</div>, document.body)
+    : paneles);
+
   return (
-    <div style={{ position: "relative", flexShrink: 0 }}>
+    <div ref={cajaBoton} className={enMenu ? "usermenu en-menu" : "usermenu"} style={{ position: "relative", flexShrink: 0 }}>
       <button
         onClick={toggleMenu}
         className="usermenu-boton"
@@ -272,6 +298,7 @@ export default function UserMenu() {
         </svg>
       </button>
 
+      {envolver(<>
       {abierto && vista === null && (
         <div className="usermenu-panel" style={estiloDropdown}>
           <div
@@ -483,7 +510,7 @@ export default function UserMenu() {
               <IconoMenu tipo="tema" /><span>Tema</span><small>{TEMAS.find((x) => x.id === tema)?.nombre}</small><FlechaFila />
             </button>
             <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => setVista("fondo")}>
-              <IconoMenu tipo="fondo" /><span>Fondo de Inicio</span><small>{fondo.activo ? "Encendido" : "Apagado"}</small><FlechaFila />
+              <IconoMenu tipo="fondo" /><span>Fondo</span><small>{fondo.activo ? "Encendido" : "Apagado"}</small><FlechaFila />
             </button>
             <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => setVista("carga")}>
               <IconoMenu tipo="carga" /><span>Pantalla de carga</span><small>{ESTILOS_CARGA.find((x) => x.id === carga)?.nombre}</small><FlechaFila />
@@ -646,6 +673,7 @@ export default function UserMenu() {
           )}
         </div>
       )}
+      </>)}
     </div>
   );
 }

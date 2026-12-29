@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import logo from "../assets/logo.png";
+import logoIndeco from "../assets/indeco-logo.png";
+import UserMenu from "./UserMenu";
+import DescargarApp from "./DescargarApp";
 import RailNav from "./RailNav";
 import IconoMenu from "./IconosMenu";
+import { createPortal } from "react-dom";
+import { CapaFondo } from "./FondoInicio";
+import { useFondoInicio } from "../hooks/useFondoInicio";
 
 function Sidebar() {
   const [abierto, setAbierto] = useState(false);
@@ -20,8 +25,22 @@ function Sidebar() {
   const alEntrar = () => clearTimeout(salida.current);
   useEffect(() => () => clearTimeout(salida.current), []);
 
+  // fondo con imagen y tarjetas de vidrio en todas las pantallas (se elige en Configuración → Fondo)
+  const fondo = useFondoInicio();
+  const { activo, vars } = fondo;
+  const alfa = vars["--vidrio-alfa"];
+  const blur = vars["--vidrio-blur"];
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.toggle("con-fondo", activo);
+    html.style.setProperty("--vidrio-alfa", alfa);
+    html.style.setProperty("--vidrio-blur", blur);
+    return () => html.classList.remove("con-fondo"); // p. ej. al salir al login
+  }, [activo, alfa, blur]);
+
   return (
     <>
+      {createPortal(<CapaFondo fondo={fondo} />, document.body)}
       <button
         className={abierto ? "btn-menu abierto" : "btn-menu"}
         aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
@@ -40,20 +59,10 @@ function Sidebar() {
 
       <aside className={abierto ? "sidebar abierta" : "sidebar"} onPointerLeave={alSalir} onPointerEnter={alEntrar}>
 
-        <Link
-          to="/"
-          onClick={cerrar}
-          className="logo-container"
-          style={{ display: "block", textDecoration: "none", color: "inherit", cursor: "pointer" }}
-        >
-          <img
-            src={logo}
-            alt="MAQSISTEM"
-            className="logo-img"
-          />
-
-          <h2>MAQSISTEM</h2>
-        </Link>
+        {/* cabecera: el perfil (antes estaba arriba en Inicio) */}
+        <div className="sidebar-cabeza">
+          <UserMenu enMenu />
+        </div>
 
         <div className="menu-section">
           <h4>Clientes</h4>
@@ -105,6 +114,14 @@ function Sidebar() {
               { label: "Órdenes de Compra", href: "/ordenes", icono: <IconoMenu nombre="ordenes" /> }
             ]}
           />
+        </div>
+
+        {/* hasta abajo: portal INDECO e instalar la app */}
+        <div className="sidebar-pie">
+          <Link to="/indeco" onClick={cerrar} className="sb-rapida sb-indeco" title="Portal INDECO · Inventarios" aria-label="Portal INDECO">
+            <img src={logoIndeco} alt="INDECO" />
+          </Link>
+          <DescargarApp enMenu />
         </div>
 
       </aside>

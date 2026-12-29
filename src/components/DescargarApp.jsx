@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 // Botón "Descargar app" del Panel: instala MAQSISTEM en el celular, la tablet o la PC.
 // En Chrome abre la ventanita de instalar; en iPhone (o si Chrome todavía no la ofrece) explica los pasos.
 // Si ya se abrió como app, no se muestra.
@@ -7,7 +8,8 @@ import { yaInstalada, puedeInstalar, escucharInstalar, instalar, esIOS } from ".
 
 // paraOperador: el botón grande del QR de las máquinas y de "Soy operador"; instala la app que abre en /operador
 // compacto: botón chico de los accesos rápidos de Inicio (estilo .accion-rapida de App.css)
-export default function DescargarApp({ paraOperador = false, compacto = false }) {
+// enMenu: botón chico de la cabecera del menú lateral
+export default function DescargarApp({ paraOperador = false, compacto = false, enMenu = false }) {
   const [, setVersion] = useState(0);
   const [ayuda, setAyuda] = useState(false);
   useEffect(() => escucharInstalar(() => setVersion((n) => n + 1)), []);
@@ -42,6 +44,30 @@ export default function DescargarApp({ paraOperador = false, compacto = false })
     </svg>
   );
 
+  const ventana = (
+    <div className="app-ayuda-fondo" onClick={() => setAyuda(false)}>
+      <div className="app-ayuda" role="dialog" aria-label={`Descargar ${nombreApp}`} onClick={(e) => e.stopPropagation()}>
+        <span className="app-ayuda-icono">{icono}</span>
+        <h3>Descargar {nombreApp}</h3>
+        <ol>
+          {pasos.map((p, i) => <li key={i}><span>{i + 1}</span><p>{p}</p></li>)}
+        </ol>
+        <button type="button" className="app-ayuda-ok" onClick={() => setAyuda(false)}>Listo</button>
+      </div>
+    </div>
+  );
+
+  if (enMenu) {
+    return (
+      <>
+        <button type="button" className="sb-rapida" onClick={tocar} title={`Instalar ${nombreApp} como app`}>
+          {icono}<span>App</span>
+        </button>
+        {ayuda && createPortal(ventana, document.body)}
+      </>
+    );
+  }
+
   return (
     <>
       <button type="button" className={compacto ? "accion-rapida sin-icono" : "btn-sys btn-azul-claro"} onClick={tocar} title={`Instalar ${nombreApp} como app`}
@@ -52,18 +78,7 @@ export default function DescargarApp({ paraOperador = false, compacto = false })
         {compacto ? <span className="accion-texto">Descargar app</span> : paraOperador ? "Descargar la app" : "Descargar app"}
       </button>
 
-      {ayuda && (
-        <div className="app-ayuda-fondo" onClick={() => setAyuda(false)}>
-          <div className="app-ayuda" role="dialog" aria-label={`Descargar ${nombreApp}`} onClick={(e) => e.stopPropagation()}>
-            <span className="app-ayuda-icono">{icono}</span>
-            <h3>Descargar {nombreApp}</h3>
-            <ol>
-              {pasos.map((t, i) => <li key={i}><span>{i + 1}</span><p>{t}</p></li>)}
-            </ol>
-            <button type="button" className="app-ayuda-ok" onClick={() => setAyuda(false)}>Listo</button>
-          </div>
-        </div>
-      )}
+      {ayuda && createPortal(ventana, document.body)}
     </>
   );
 }

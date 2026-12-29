@@ -885,18 +885,18 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 }
 
 /* menú lateral de vidrio mientras se ve el fondo de Inicio */
-.app:has(.dash.con-fondo) .sidebar{
+html.con-fondo .sidebar{
   background:rgba(255,255,255,.5) !important;
   -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
   border-right:1px solid rgba(255,255,255,.45) !important;
   box-shadow:inset -1px 0 0 rgba(255,255,255,.35), 8px 0 40px rgba(0,0,0,.12) !important;
 }
-.app:has(.dash.con-fondo) .sidebar .logo-container{background:transparent !important;border-bottom-color:rgba(255,255,255,.45) !important}
-.app:has(.dash.con-fondo) .sidebar .menu-section h4{color:#55554f !important}
-.app:has(.dash.con-fondo) .sidebar .rail-icono{background:rgba(255,255,255,.6) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
-.app:has(.dash.con-fondo) .sidebar a:hover{background:rgba(255,255,255,.45) !important}
-.app:has(.dash.con-fondo) .sidebar a[aria-current="page"]{background:rgba(255,255,255,.7) !important}
-.app:has(.dash.con-fondo) .sidebar a[aria-current="page"] .rail-icono{background:var(--acento) !important;color:#fff}
+html.con-fondo .sidebar .logo-container{background:transparent !important;border-bottom-color:rgba(255,255,255,.45) !important}
+html.con-fondo .sidebar .menu-section h4{color:#55554f !important}
+html.con-fondo .sidebar .rail-icono{background:rgba(255,255,255,.6) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+html.con-fondo .sidebar a:hover{background:rgba(255,255,255,.45) !important}
+html.con-fondo .sidebar a[aria-current="page"]{background:rgba(255,255,255,.7) !important}
+html.con-fondo .sidebar a[aria-current="page"] .rail-icono{background:var(--acento) !important;color:#fff}
 
 /* sobre el vidrio: textos de las tarjetas oscuros y nítidos */
 .dash.con-fondo .card h3{color:#262623 !important;font-weight:600}
@@ -1005,3 +1005,121 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 .temas-opciones{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tema-opcion{min-width:0}
 .carga-vista{width:100%}
+
+/* ==========================================================================
+   FONDO EN TODAS LAS PANTALLAS (html.con-fondo, lo pone el menú lateral)
+   ========================================================================== */
+/* tarjetas de cada pantalla → vidrio, igual que en Inicio */
+html.con-fondo body :is(
+  .ventas-container > .panel:not(:first-child):not(:has(> .acciones-panel)),
+  .ventas-container .acciones-panel,
+  .contenido:not(.dash) .panel:not(.ventas-container > .panel),
+  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"],
+  [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
+) {
+  background: linear-gradient(155deg, rgba(255,255,255,calc(var(--vidrio-alfa,.6) + .22)) 0%, rgba(255,255,255,calc(var(--vidrio-alfa,.6) + .08)) 45%, rgba(255,255,255,var(--vidrio-alfa,.6)) 100%) !important;
+  -webkit-backdrop-filter: blur(var(--vidrio-blur,20px)) saturate(160%) brightness(1.14);
+  backdrop-filter: blur(var(--vidrio-blur,20px)) saturate(160%) brightness(1.14);
+  border: 1px solid rgba(255,255,255,.6) !important;
+  box-shadow: var(--vidrio-sombra) !important;
+  border-radius: 20px !important;
+}
+/* campos y tablas dentro del vidrio: blancos para que se lea lo que se escribe */
+html.con-fondo body :is(.ventas-container, .contenido:not(.dash), [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background-color: rgba(255,255,255,.82) !important;
+}
+html.con-fondo body [style*="box-shadow: rgb(17, 17, 17) 6px 6px"] table { background: transparent; }
+html.con-fondo body [style*="box-shadow: rgb(17, 17, 17) 6px 6px"] tbody tr > td:not([style*="background: rgb"]):not([style*="background-color: rgb"]) { background-color: rgba(255,255,255,.55); }
+html.con-fondo body [style*="box-shadow: rgb(17, 17, 17) 6px 6px"] tbody tr:nth-child(even) > td:not([style*="background: rgb"]):not([style*="background-color: rgb"]) { background-color: rgba(255,255,255,.35); }
+
+/* títulos que quedan directo sobre la imagen: blancos con sombra (no los de dentro de tarjetas o ventanas) */
+html.con-fondo body :is(h1, h2):not(:is(.panel:not(.ventas-container > .panel:first-child), .card, [style*="box-shadow: rgb(17, 17, 17)"], [role="dialog"], [style*="position: fixed"], .sidebar, .usermenu-panel, .fondo-panel, table) *),
+html.con-fondo body .ventas-container > .panel:first-child h2 {
+  color: #fff !important;
+  text-shadow: 0 2px 18px rgba(0,0,0,.38);
+}
+html.con-fondo body :is(h1, h2):not(:is(.panel, .card, [style*="box-shadow: rgb(17, 17, 17)"], [role="dialog"], [style*="position: fixed"], .sidebar, .usermenu-panel, table) *) + :is(p, div, span) {
+  color: rgba(255,255,255,.88) !important;
+  text-shadow: 0 1px 10px rgba(0,0,0,.4);
+}
+
+/* textos grises dentro del vidrio: más oscuros para que se lean */
+html.con-fondo body :is([style*="box-shadow: rgb(17, 17, 17) 6px 6px"], .ventas-container > .panel) :is([style*="color: rgb(153, 153, 153)"], [style*="color: rgb(136, 136, 136)"], [style*="color: rgb(170, 170, 170)"], [style*="color: rgb(119, 119, 119)"], [style*="color: rgb(102, 102, 102)"]) {
+  color: #3a3a35 !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.con-fondo body :is(.ventas-container > .panel, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]) { background: rgba(255,255,255,.94) !important; }
+}
+
+/* ==========================================================================
+   CABECERA DEL MENÚ LATERAL: perfil + INDECO / App / Checklist
+   ========================================================================== */
+.sidebar-cabeza{display:flex;flex-direction:column;gap:10px;padding:18px 16px 16px;border-bottom:1px solid rgba(0,0,0,.07)}
+.sidebar-cabeza .usermenu.en-menu{width:100%}
+.sidebar-cabeza .usermenu-boton{width:100% !important;justify-content:flex-start;height:52px !important;padding:0 12px !important;border-radius:14px !important}
+.sidebar-cabeza .usermenu-boton .usermenu-texto{display:flex !important;flex:1;min-width:0}
+.sidebar-cabeza .usermenu-boton .usermenu-texto strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-rapidas{display:flex;gap:8px}
+.sb-rapida{flex:1;min-width:0;height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:0 8px;border-radius:12px;font:600 12.5px/1 inherit;color:#1c1c1a;text-decoration:none;cursor:pointer;
+  background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 1px 2px rgba(0,0,0,.05);
+  transition:transform .15s, box-shadow .15s, background-color .15s}
+.sb-rapida svg{width:16px;height:16px;flex:0 0 auto}
+.sb-rapida:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.sb-rapida.sb-indeco img{max-width:100%;max-height:20px;object-fit:contain}
+.sb-rapida.principal{background:var(--acento);color:#fff;border-color:transparent;
+  box-shadow:0 2px 10px color-mix(in srgb, var(--acento) 35%, transparent)}
+.sb-rapida.principal:hover{filter:brightness(1.08)}
+/* sobre el fondo: botones de vidrio */
+html.con-fondo .sidebar-cabeza{border-bottom-color:rgba(255,255,255,.45)}
+html.con-fondo .sidebar-cabeza .usermenu-boton,
+html.con-fondo .sb-rapida:not(.principal){background:rgba(255,255,255,.62) !important;border:1px solid rgba(255,255,255,.7) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 2px 8px rgba(0,0,0,.08) !important}
+/* el panel del perfil se abre flotando sobre la página, debajo del botón */
+.usermenu-flotante{position:fixed;width:300px;max-width:calc(100vw - 24px);height:0;z-index:2000}
+.usermenu-flotante .usermenu-panel{left:0 !important;right:auto !important;top:8px !important;
+  max-height:calc(100vh - 110px);overflow-y:auto}
+/* celular/tablet: deja lugar para la ✕ del menú */
+@media (max-width:1000px){ .sidebar-cabeza{padding-top:62px} }
+
+/* al pasar el cursor por las tarjetas de cualquier pantalla: se elevan y se aclaran (como en Inicio) */
+html.con-fondo body :is(
+  .ventas-container > .panel:not(:first-child):not(:has(> .acciones-panel)),
+  .contenido:not(.dash) .panel:not(.ventas-container > .panel),
+  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"],
+  [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
+) {
+  transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, background-color .28s ease, border-color .28s ease;
+}
+html.con-fondo body :is(
+  .ventas-container > .panel:not(:first-child):not(:has(> .acciones-panel)),
+  .contenido:not(.dash) .panel:not(.ventas-container > .panel),
+  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"],
+  [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
+):is(:hover, :focus-within) {
+  transform: translateY(-4px);
+  border-color: rgba(255,255,255,.95) !important;
+  background: linear-gradient(155deg, rgba(255,255,255,calc(var(--vidrio-alfa,.6) + .32)) 0%, rgba(255,255,255,calc(var(--vidrio-alfa,.6) + .2)) 100%) !important;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.95), 0 20px 48px rgba(0,0,0,.24) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.con-fondo body :is(.ventas-container > .panel, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]):hover { transform: none; }
+}
+/* botón de perfil en el menú: sin la burbuja de la inicial; ícono de línea como el resto del menú */
+.sidebar-cabeza .usermenu-boton > :first-child:not(.usermenu-texto){display:none !important}
+.sidebar-cabeza .usermenu-boton{gap:10px !important;height:50px !important;padding:0 10px !important;border-radius:12px !important;
+  background:#fff !important;border:1px solid rgba(0,0,0,.08) !important;box-shadow:0 1px 2px rgba(0,0,0,.05) !important;
+  transition:transform .15s, box-shadow .15s, background-color .15s !important}
+.sidebar-cabeza .usermenu-boton::before{content:"";width:32px;height:32px;flex:0 0 auto;border-radius:10px;
+  background:var(--acento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E") center/17px no-repeat}
+.sidebar-cabeza .usermenu-boton:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.1) !important}
+.sidebar-cabeza .usermenu-boton[aria-expanded="true"]{border-color:var(--acento) !important;
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--acento) 15%, transparent) !important}
+.sidebar-cabeza .usermenu-texto strong{font-size:13.5px;font-weight:700;color:#1c1c1a}
+.sidebar-cabeza .usermenu-texto small{font-size:11.5px;color:#7a7a74}
+html.con-fondo .sidebar-cabeza .usermenu-boton{background:rgba(255,255,255,.78) !important}
+
+/* pie del menú lateral: INDECO y App */
+.sidebar-pie{display:flex;gap:8px;padding:14px 16px 20px;margin-top:8px;border-top:1px solid rgba(0,0,0,.07)}
+html.con-fondo .sidebar-pie{border-top-color:rgba(255,255,255,.45)}
+.sidebar-pie .sb-rapida{height:42px}

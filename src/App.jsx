@@ -29,7 +29,7 @@ import ListaPrecios from "./pages/Administracion/ListaPrecios";
 import ReporteHoras from "./pages/Administracion/ReporteHoras";
 import GeneradorContratos from "./pages/Administracion/GeneradorContratos";
 import OrdenesCompra from "./pages/Administracion/OrdenesCompra";
-import ChatFlotante from "./components/ChatFlotante";
+
 import Recordatorios from "./components/Recordatorios";
 import CargasDiesel from "./pages/Administracion/CargasDiesel";
 import Archivos from "./pages/Administracion/Archivos";
@@ -89,7 +89,7 @@ function App() {
 
       </Routes>
       {/* chat del equipo y actividad en vivo: se muestra solo con sesión iniciada */}
-      <ChatFlotante />
+      {/* chat flotante quitado a petición (el componente sigue en components/ChatFlotante.jsx) */}
       <Recordatorios />
       </AuthProvider>
     </BrowserRouter>
