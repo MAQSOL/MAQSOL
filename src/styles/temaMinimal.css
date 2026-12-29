@@ -1255,3 +1255,24 @@ html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body td:is(
 html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body td a:not([style*="background"]):not([class*="btn"]):not([style*="position: fixed"] *) {
   color: #8cc4ff !important;
 }
+
+/* Últimas Cotizaciones: botón para cerrar limpio (círculo gris, X oscura; al pasar el cursor, oscuro con X blanca) */
+html:root[data-tema="minimal"] body .historial-header .historial-cerrar.historial-cerrar {
+  width: 32px !important; height: 32px !important; padding: 0 !important;
+  display: inline-grid !important; place-items: center;
+  border-radius: 50% !important;
+  border: 1px solid rgba(0,0,0,.08) !important;
+  background: #f2f2f0 !important; background-image: none !important;
+  color: #3a3a36 !important;
+  font-size: 13px !important; font-weight: 700 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  filter: none !important;
+  transition: background .15s, color .15s, transform .15s !important;
+}
+html:root[data-tema="minimal"] body .historial-header .historial-cerrar.historial-cerrar:hover {
+  background: #1c1c1a !important; color: #fff !important; transform: rotate(90deg) !important;
+}
+html:root[data-tema="minimal"] body .seguimiento-panel .historial-header {
+  display: flex !important; align-items: center; justify-content: space-between; gap: 10px;
+}

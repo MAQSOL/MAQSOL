@@ -1,4 +1,7 @@
 import "./App.css";
+import { instalarAutoDesplazar } from "./utils/autoDesplazar";
+
+instalarAutoDesplazar();
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
