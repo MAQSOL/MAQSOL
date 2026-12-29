@@ -1151,3 +1151,59 @@ html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body .asis-semana.a
   color: color-mix(in srgb, var(--acento) 82%, #000) !important;
   text-shadow: 0 0 1px rgba(255,255,255,.35), 0 1px 14px rgba(255,255,255,.18);
 }
+
+/* ==========================================================================
+   Casillas (checkbox) y opciones (radio) con diseño propio
+   ========================================================================== */
+html[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]) {
+  -webkit-appearance: none !important; appearance: none !important;
+  flex: 0 0 auto;
+  width: 20px !important; height: 20px !important; min-width: 20px;
+  margin: 0 2px 0 0 !important; padding: 0 !important;
+  display: inline-grid; place-content: center;
+  vertical-align: middle;
+  cursor: pointer;
+  background: #fff !important;
+  border: 1.5px solid #c9c9c4 !important;
+  border-radius: 6px !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.06) !important;
+  transition: background .18s, border-color .18s, box-shadow .18s, transform .12s;
+}
+html[data-tema="minimal"] body input[type="radio"] { border-radius: 50% !important; }
+html[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"])::before {
+  content: "";
+  transform: scale(0);
+  transition: transform .18s cubic-bezier(.3,1.6,.6,1);
+}
+/* palomita */
+html[data-tema="minimal"] body input[type="checkbox"]::before {
+  width: 11px; height: 11px;
+  background: #fff;
+  clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%);
+}
+/* punto */
+html[data-tema="minimal"] body input[type="radio"]::before {
+  width: 8px; height: 8px; border-radius: 50%; background: #fff;
+}
+html[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):checked {
+  background: var(--acento) !important;
+  border-color: var(--acento) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 3px 10px color-mix(in srgb, var(--acento) 40%, transparent) !important;
+}
+html[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):checked::before { transform: scale(1); }
+html[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):hover:not(:disabled) { border-color: var(--acento) !important; }
+html[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):active:not(:disabled) { transform: scale(.9); }
+html[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):focus-visible { outline: 2px solid color-mix(in srgb, var(--acento) 55%, transparent) !important; outline-offset: 2px; }
+html[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):disabled { opacity: .45; cursor: not-allowed; }
+/* el texto de al lado también se puede picar */
+html[data-tema="minimal"] body label:has(> input:is([type="checkbox"], [type="radio"])) { cursor: pointer; user-select: none; }
+
+/* sobre el cristal */
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):not(:checked):not([style*="position: fixed"] *) {
+  background: rgba(255,255,255,.1) !important;
+  border-color: rgba(255,255,255,.4) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15) !important;
+}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):checked {
+  border-color: color-mix(in srgb, var(--acento) 60%, #fff) !important;
+}

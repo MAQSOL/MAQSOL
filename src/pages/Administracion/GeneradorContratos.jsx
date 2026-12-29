@@ -221,7 +221,7 @@ export default function GeneradorContratos() {
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 24, alignItems: "start" }}>
+        <div className="contrato-columnas" style={{ display: "grid", gridTemplateColumns: "minmax(0,0.85fr) minmax(0,1.3fr)", gap: 24, alignItems: "start" }}>
           <div>
             <div style={S.card}>
               <h3 style={S.h3}>Datos generales</h3>
@@ -335,7 +335,7 @@ export default function GeneradorContratos() {
           </div>
 
           <div style={{ position: "sticky", top: 16 }}>
-            <div style={{ ...S.card, maxHeight: "74vh", overflowY: "auto" }}>
+            <div style={{ ...S.card, maxHeight: "82vh", overflowY: "auto" }}>
               <h3 style={S.h3}>Vista previa del contrato</h3>
               <Vista bloques={construirDocumento(form)} />
             </div>
