@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { supabase } from "../supabaseClient";
 import logoIndeco from "../assets/indeco-logo.png";
 import UserMenu from "./UserMenu";
 import DescargarApp from "./DescargarApp";
@@ -13,6 +14,12 @@ function Sidebar() {
   const [abierto, setAbierto] = useState(false);
 
   const cerrar = () => setAbierto(false);
+
+  const navigate = useNavigate();
+  const cerrarSesion = async () => {
+    await supabase.auth.signOut();
+    navigate("/login");
+  };
 
   // con mouse: si el menú está abierto y el cursor sale de él, se cierra solo (con una pausa corta
   // para que no se cierre por un roce; si el cursor regresa antes, se queda abierto)
@@ -139,6 +146,10 @@ function Sidebar() {
             <img src={logoIndeco} alt="INDECO" />
           </Link>
           <DescargarApp enMenu />
+          <button type="button" className="sb-salir" onClick={cerrarSesion}>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>
+            Cerrar sesión
+          </button>
         </div>
 
       </aside>

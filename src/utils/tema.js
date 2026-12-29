@@ -29,7 +29,9 @@ export function guardarTema(id) {
   avisar.forEach((fn) => fn());
 }
 
+const suscribirTema = (fn) => { avisar.add(fn); return () => avisar.delete(fn); };
+
 // tema actual que se actualiza solo al cambiarlo (para el fondo y el vidrio, que son solo del Minimalista)
 export function useTema() {
-  return useSyncExternalStore((fn) => { avisar.add(fn); return () => avisar.delete(fn); }, temaActual);
+  return useSyncExternalStore(suscribirTema, temaActual);
 }

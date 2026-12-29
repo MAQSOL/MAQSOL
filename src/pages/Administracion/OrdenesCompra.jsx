@@ -231,10 +231,10 @@ export default function OrdenesCompra() {
             <h1 style={S.h1}>Órdenes de Compra</h1>
             <p style={S.sub}>Llena la orden y sale en PDF con el formato de MAQSOL; cada orden queda en el historial</p>
           </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button className="btn-sys" style={S.btnGris} onClick={() => { setOtroSolicito(false); setForm(nueva()); }}>Nueva orden</button>
-            <button className="btn-sys" style={S.btnGris} onClick={guardar}>Guardar</button>
-            <button className="btn-sys btn-pdf" style={S.btn} onClick={descargar}>Descargar PDF</button>
+          <div className="acciones-barra" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button className="ab-btn" style={S.btnGris} onClick={() => { setOtroSolicito(false); setForm(nueva()); }}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>Nueva orden</button>
+            <button className="ab-btn" style={S.btnGris} onClick={guardar}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>Guardar</button>
+            <button className="btn-sys btn-pdf ab-btn ab-principal" style={S.btn} onClick={descargar}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>Descargar PDF</button>
           </div>
         </div>
 

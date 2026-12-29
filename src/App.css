@@ -1225,7 +1225,7 @@ html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(
 html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(.card, .panel, .aviso-migrar, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]) :is(
   [style*="color: rgb(153, 153, 153)"], [style*="color: rgb(136, 136, 136)"], [style*="color: rgb(119, 119, 119)"],
   [style*="color: rgb(102, 102, 102)"], [style*="color: rgb(85, 85, 85)"], [style*="color: rgb(51, 51, 51)"], [style*="color: rgb(17, 17, 17)"]
-) {
+):not([style*="background"]) {
   color: rgba(255,255,255,.68) !important;
 }
 html.con-fondo.vidrio-transparente body .dash :is(.card, .panel) :is(p, small, .card-sub, [class*="sub"]) { color: rgba(255,255,255,.72) !important; }
@@ -1427,4 +1427,55 @@ html.con-fondo.vidrio-transparente body .dash .panel-agregar { background: rgba(
   html[data-tema="minimal"] body .btn-menu.abierto{display:none !important}
   /* el oscurecido de atrás, muy suave en monitor */
   html[data-tema="minimal"] body .fondo-menu.visible{background:rgba(0,0,0,.12)}
+}
+
+/* pie del menú: botón largo de Cerrar sesión debajo de INDECO y App */
+.sidebar-pie{flex-wrap:wrap}
+html body .sidebar .sidebar-pie .sb-salir{
+  flex:1 0 100%;display:flex;align-items:center;justify-content:center;gap:8px;
+  height:44px;margin-top:2px;border-radius:12px !important;cursor:pointer;
+  font:inherit;font-size:14px;font-weight:600;
+  background:#fff !important;color:#b3261e !important;border:1px solid rgba(179,38,30,.25) !important;
+  box-shadow:0 1px 1px rgba(20,20,15,.06), 0 3px 8px rgba(20,20,15,.12) !important;
+  transition:background-color .2s, color .2s, transform .2s, box-shadow .2s !important;
+}
+html body .sidebar .sidebar-pie .sb-salir:hover{background:#b3261e !important;color:#fff !important;border-color:transparent !important;transform:translateY(-2px);
+  box-shadow:0 8px 20px rgba(179,38,30,.35) !important}
+html.con-fondo body .sidebar .sidebar-pie .sb-salir{background:rgba(255,255,255,.62) !important;border-color:rgba(255,255,255,.7) !important}
+html.con-fondo.vidrio-transparente body .sidebar .sidebar-pie .sb-salir{
+  background:rgba(255,80,80,.14) !important;color:#ffb4ae !important;border:1px solid rgba(255,140,130,.35) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 4px 14px rgba(0,0,0,.3) !important}
+html.con-fondo body .sidebar .sidebar-pie .sb-salir:hover{background:#b3261e !important;color:#fff !important;border-color:transparent !important}
+
+/* ==========================================================================
+   TABLAS con el vidrio al mínimo (Lista de Precios y demás): renglones de cristal
+   ========================================================================== */
+html.con-fondo.vidrio-transparente body :is(.contenido, .dash) tbody tr > td:not([style*="background: rgb"]):not([style*="background-color: rgb"]) {
+  background-color: transparent !important;
+  border-bottom: 1px solid rgba(255,255,255,.08) !important;
+}
+html.con-fondo.vidrio-transparente body :is(.contenido, .dash) tbody tr:nth-child(even) > td:not([style*="background: rgb"]):not([style*="background-color: rgb"]) {
+  background-color: rgba(255,255,255,.035) !important;
+}
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body :is(.contenido, .dash) tbody tr:hover > td:not([style*="background: rgb"]) {
+  background-color: rgba(255,255,255,.09) !important;
+}
+/* encabezados en el color del sistema: cristal teñido en lugar de bloque sólido */
+html.con-fondo.vidrio-transparente body :is(.contenido, .dash) thead th[style*="var(--acento)"] {
+  background: color-mix(in srgb, var(--acento) 42%, rgba(10,10,12,.35)) !important;
+  border-right: 1px solid rgba(255,255,255,.08) !important;
+  border-bottom: 1px solid rgba(255,255,255,.18) !important;
+  color: rgba(255,255,255,.95) !important;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+/* la barra del grupo (▼ PLATAFORMAS…): cristal del color del sistema */
+html.con-fondo.vidrio-transparente body .contenido [style*="overflow-x: auto"] > div[style*="background: var(--acento)"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acento) 70%, rgba(255,255,255,.12)), color-mix(in srgb, var(--acento) 55%, transparent)) !important;
+  border-bottom: 1px solid rgba(255,255,255,.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+}
+/* textos grises de las celdas (N/A) que se leían mal */
+html.con-fondo.vidrio-transparente body .contenido tbody td :is([style*="color: rgb(187, 187, 187)"], [style*="color: rgb(170, 170, 170)"], [style*="color: rgb(204, 204, 204)"]),
+html.con-fondo.vidrio-transparente body .contenido tbody td:is([style*="color: rgb(187, 187, 187)"], [style*="color: rgb(170, 170, 170)"], [style*="color: rgb(204, 204, 204)"]) {
+  color: rgba(255,255,255,.4) !important;
 }

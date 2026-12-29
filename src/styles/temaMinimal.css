@@ -1001,3 +1001,81 @@ html:root[data-tema="minimal"] body :is(button, .btn-sys, a[class*="btn"], .btn-
 @media (prefers-reduced-motion: reduce) {
   html:root[data-tema="minimal"] body :is(button, .btn-sys, a[class*="btn"]):hover { transform: none !important; }
 }
+
+/* ---------- barra de acciones (Nueva orden · Guardar · Descargar PDF): una cápsula de vidrio ---------- */
+html[data-tema="minimal"] body .acciones-barra {
+  gap: 4px !important;
+  padding: 5px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--m-linea);
+  box-shadow: 0 1px 2px rgba(20,20,15,.05), 0 8px 24px rgba(20,20,15,.10);
+  align-items: center;
+}
+html.con-fondo[data-tema="minimal"] body .acciones-barra {
+  background: rgba(255,255,255,.66);
+  border-color: rgba(255,255,255,.75);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 30px rgba(0,0,0,.22);
+}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body .acciones-barra {
+  background: rgba(255,255,255,.10);
+  border-color: rgba(255,255,255,.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 10px 30px rgba(0,0,0,.35);
+}
+html:root[data-tema="minimal"] body .acciones-barra.acciones-barra > .ab-btn.ab-btn.ab-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 40px; padding: 0 16px !important; margin: 0 !important;
+  border-radius: 12px !important;
+  border: none !important;
+  background: transparent !important; background-color: transparent !important; background-image: none !important;
+  color: #2a2a26 !important;
+  font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important;
+  box-shadow: none !important;
+  transition: background-color .2s, color .2s, transform .2s, box-shadow .2s !important;
+}
+html:root[data-tema="minimal"] body .acciones-barra.acciones-barra > .ab-btn.ab-btn.ab-btn svg { opacity: .75; }
+html:root[data-tema="minimal"] body .acciones-barra.acciones-barra > .ab-btn.ab-btn.ab-btn:hover { background: rgba(0,0,0,.06) !important; transform: none !important; }
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body .acciones-barra.acciones-barra > .ab-btn.ab-btn.ab-btn { color: #fff !important; }
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body .acciones-barra.acciones-barra > .ab-btn.ab-btn.ab-btn:hover { background: rgba(255,255,255,.12) !important; }
+/* la principal en el color del sistema */
+html:root[data-tema="minimal"] body .acciones-barra.acciones-barra > .ab-btn.ab-principal.ab-principal.ab-principal {
+  background: var(--acento) !important;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 70%) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 16px color-mix(in srgb, var(--acento) 45%, transparent) !important;
+}
+html:root[data-tema="minimal"] body .acciones-barra.acciones-barra > .ab-btn.ab-principal.ab-principal.ab-principal svg { opacity: 1; }
+html:root[data-tema="minimal"] body .acciones-barra.acciones-barra > .ab-btn.ab-principal.ab-principal.ab-principal:hover {
+  filter: brightness(1.08); transform: translateY(-1px) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 10px 22px color-mix(in srgb, var(--acento) 55%, transparent) !important;
+}
+
+/* ---------- etiquetas de estado (Contrato sin firmar, Persona moral · documentos…): pastilla con puntito ---------- */
+html[data-tema="minimal"] body span[style*="border-radius: 20px"][style*="padding: 3px 10px"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 9px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: .01em;
+  line-height: 1.3;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 2px rgba(0,0,0,.06);
+}
+html[data-tema="minimal"] body span[style*="border-radius: 20px"][style*="padding: 3px 10px"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent);
+  flex: 0 0 auto;
+}
+/* sobre el vidrio claro/transparente: siguen en su color pastel para leerse bien */
+html.con-fondo[data-tema="minimal"] body span[style*="border-radius: 20px"][style*="padding: 3px 10px"] {
+  text-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 8px rgba(0,0,0,.18);
+}
