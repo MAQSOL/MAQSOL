@@ -6,6 +6,8 @@ import OtpInput from "./OtpInput";
 import { TEMAS, temaActual, guardarTema } from "../utils/tema";
 import { ControlesFondo } from "./FondoInicio";
 import { useFondoInicio } from "../hooks/useFondoInicio";
+import { ESTILOS_CARGA, estiloCarga, guardarEstiloCarga } from "../utils/pantallaCarga";
+import { AnimacionCarga } from "./CargandoMaq";
 
 function nombreDeUsuario(profile, user) {
   if (profile?.apodo) return profile.apodo;
@@ -80,6 +82,7 @@ function IconoMenu({ tipo }) {
     foto: (<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></>),
     apodo: (<><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></>),
     tablero: (<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>),
+    carga: (<><path d="M12 3a9 9 0 1 0 9 9" /><path d="M12 7v5l3 2" /></>),
     fondo: (<><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></>),
     tema: (<><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" /></>),
     config: (<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>),
@@ -124,6 +127,7 @@ export default function UserMenu() {
   const fondo = useFondoInicio(); // fondo de Inicio y vidrio, también se cambia desde aquí
   const enInicio = useLocation().pathname === "/";
   const [tema, setTema] = useState(temaActual);
+  const [carga, setCarga] = useState(estiloCarga);
   const [apodo, setApodo] = useState("");
   const [pass1, setPass1] = useState("");
   const [pass2, setPass2] = useState("");
@@ -435,6 +439,28 @@ export default function UserMenu() {
         </div>
       )}
 
+      {abierto && vista === "carga" && (
+        <div className="usermenu-panel" style={estiloDropdown}>
+          <button style={{ ...estiloItem, fontWeight: 400, color: "#999", padding: "0 0 10px" }} onClick={() => setVista("config")}>
+            ← Volver
+          </button>
+          <h4 style={{ margin: "0 0 12px" }}>Pantalla de carga</h4>
+          <div role="radiogroup" aria-label="Pantalla de carga" className="temas-opciones">
+            {ESTILOS_CARGA.map((e) => {
+              const sel = carga === e.id;
+              return (
+                <button key={e.id} type="button" role="radio" aria-checked={sel}
+                  className={"tema-opcion carga-opcion" + (sel ? " sel" : "")}
+                  onClick={() => { guardarEstiloCarga(e.id); setCarga(e.id); }}>
+                  <span className="carga-vista"><span className={"carga-escala carga-" + e.id}><AnimacionCarga estilo={e.id} /></span></span>
+                  <span className="tema-pie"><span className="tema-punto" aria-hidden="true" /><strong>{e.nombre}</strong></span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {abierto && vista === "fondo" && (
         <div className="usermenu-panel" style={estiloDropdown}>
           <button style={{ ...estiloItem, fontWeight: 400, color: "#999", padding: "0 0 10px" }} onClick={() => setVista("config")}>
@@ -458,6 +484,9 @@ export default function UserMenu() {
             </button>
             <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => setVista("fondo")}>
               <IconoMenu tipo="fondo" /><span>Fondo de Inicio</span><small>{fondo.activo ? "Encendido" : "Apagado"}</small><FlechaFila />
+            </button>
+            <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => setVista("carga")}>
+              <IconoMenu tipo="carga" /><span>Pantalla de carga</span><small>{ESTILOS_CARGA.find((x) => x.id === carga)?.nombre}</small><FlechaFila />
             </button>
             {enInicio && (
               <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => { setAbierto(false); window.dispatchEvent(new Event("maqsol:editar-tablero")); }}>

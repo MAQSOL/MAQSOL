@@ -12,11 +12,16 @@ export const PALETA_COLORES = [
   { clave: "rojoclaro", nombre: "Rojo claro", valor: "#c0394f", oscuro: "#9c2d3f" }
 ];
 
-function aplicarColor(clave) {
+function aplicarColor(clave, recordar = true) {
   const c = PALETA_COLORES.find((p) => p.clave === clave) || PALETA_COLORES[0];
   document.documentElement.style.setProperty("--acento", c.valor);
   document.documentElement.style.setProperty("--acento-oscuro", c.oscuro);
+  // se recuerda en este navegador para que la pantalla de carga salga ya con el color del usuario
+  if (recordar && clave) { try { localStorage.setItem("maqsol_color", clave); } catch { /* sin espacio */ } }
 }
+
+// al abrir la app: color del último usuario de este navegador (antes de que cargue su perfil)
+try { const guardado = localStorage.getItem("maqsol_color"); if (guardado) aplicarColor(guardado, false); } catch { /* sin acceso */ }
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);

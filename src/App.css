@@ -993,3 +993,15 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
   background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.9);
   -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
   box-shadow:0 4px 14px rgba(0,0,0,.12)}
+
+/* Configuración → Pantalla de carga: vista previa en miniatura de cada animación */
+.carga-vista{height:76px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;
+  background:#f4f4f2;pointer-events:none}
+.carga-escala{display:flex;align-items:center;justify-content:center;transform:scale(.55)}
+.carga-escala.carga-barra{transform:scale(.9)}
+.carga-escala.carga-balancin{transform:scale(.5) translateY(-20px)}
+.carga-escala.carga-maquina{transform:scale(.5) translateY(-14px)}
+.carga-opcion .tema-pie strong{font-size:12.5px}
+.temas-opciones{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tema-opcion{min-width:0}
+.carga-vista{width:100%}
