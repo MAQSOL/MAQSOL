@@ -766,7 +766,7 @@ function Dashboard() {
           style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "20px" }}
         >
           <div>
-            <h1>Panel Ejecutivo</h1>
+            <h1>Inicio</h1>
             <p>Sistema Integral de Administración de Maquinaria</p>
           </div>
 

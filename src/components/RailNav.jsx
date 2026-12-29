@@ -29,6 +29,7 @@ export default function RailNav({ items, color = "var(--acento)", dashed = true,
   return (
     <div
       ref={listRef}
+      className="rail-nav"
       style={{ position: "relative" }}
       onMouseLeave={() => setHoverIndex(null)}
     >
@@ -83,6 +84,7 @@ export default function RailNav({ items, color = "var(--acento)", dashed = true,
                 to={item.href}
                 ref={(el) => (itemRefs.current[i] = el)}
                 onClick={onNavigate}
+                aria-current={activo ? "page" : undefined}
                 onMouseEnter={() => setHoverIndex(i)}
                 onFocus={() => setHoverIndex(i)}
                 onBlur={() => setHoverIndex(null)}

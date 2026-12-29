@@ -1,0 +1,323 @@
+/* ==========================================================================
+   TEMA MINIMALISTA
+   Se elige en el menú de perfil → Tema. Todo va dentro de html[data-tema="minimal"],
+   así el tema Clásico (el de siempre) no cambia en nada.
+   Muchas pantallas traen estilos en línea (bordes negros gruesos, sombras duras):
+   aquí se suavizan con selectores por atributo y !important.
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+html[data-tema="minimal"] {
+  --acento: #8F1D2C;
+  --acento-oscuro: #6e1522;
+  --font-dato: 'Inter', system-ui, sans-serif;
+  --m-fondo: #f6f6f4;
+  --m-linea: #e6e6e2;
+  --m-linea-fuerte: #d6d6d0;
+  --m-texto: #1c1c1a;
+  --m-suave: #6f6f6a;
+  --m-sombra: 0 1px 2px rgba(20, 20, 15, .04), 0 4px 16px rgba(20, 20, 15, .05);
+  --m-sombra-alta: 0 12px 40px rgba(20, 20, 15, .14);
+}
+
+/* ---------- tipografía ---------- */
+html[data-tema="minimal"] body,
+html[data-tema="minimal"] body *:not(svg):not(svg *) {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+}
+html[data-tema="minimal"] body {
+  background: var(--m-fondo);
+  color: var(--m-texto);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+html[data-tema="minimal"] h1,
+html[data-tema="minimal"] h2,
+html[data-tema="minimal"] h3,
+html[data-tema="minimal"] h4 { letter-spacing: -0.01em; }
+html[data-tema="minimal"] [style*="font-weight: 900"] { font-weight: 700 !important; }
+html[data-tema="minimal"] table td { font-variant-numeric: tabular-nums; }
+
+/* ---------- menú lateral ---------- */
+html[data-tema="minimal"] .sidebar {
+  background: #fff;
+  border-right: 1px solid var(--m-linea);
+}
+html[data-tema="minimal"] .logo-container { background: #fff; padding: 26px 22px 14px; }
+html[data-tema="minimal"] .logo-img { width: 84px; }
+html[data-tema="minimal"] .logo-container h2 { font-size: 12px; letter-spacing: 4px; font-weight: 700; }
+html[data-tema="minimal"] .menu-section {
+  padding: 10px 14px 6px;
+  border-left: none;
+}
+html[data-tema="minimal"] .menu-section h4 {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: #a3a39d;
+  border-bottom: none;
+  padding: 10px 10px 4px;
+  margin: 0;
+}
+html[data-tema="minimal"] .menu-section li { margin-bottom: 1px; }
+html[data-tema="minimal"] .sidebar a {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #4b4b47;
+  padding: 8px 10px;
+  border-radius: 8px;
+  transition: background-color .15s, color .15s;
+}
+html[data-tema="minimal"] .sidebar a:hover { background: #f2f2ef; color: var(--m-texto); font-weight: 500; }
+html[data-tema="minimal"] .sidebar a.active,
+html[data-tema="minimal"] .sidebar a[aria-current="page"] { background: #f4e9eb; color: var(--acento); font-weight: 600; }
+/* el menú trae estilos en línea (RailNav): se pisan aquí y se quita el riel animado */
+html[data-tema="minimal"] .rail-nav > span[aria-hidden],
+html[data-tema="minimal"] .rail-nav > svg { display: none !important; }
+html[data-tema="minimal"] .rail-nav ul { padding-left: 0 !important; }
+html[data-tema="minimal"] .rail-nav li { margin-bottom: 1px !important; }
+html[data-tema="minimal"] .rail-nav a {
+  display: block !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: #4b4b47 !important;
+  padding: 8px 10px !important;
+  border-radius: 8px;
+  transform: none !important;
+  transition: background-color .15s, color .15s !important;
+}
+html[data-tema="minimal"] .rail-nav a:hover { background: #f2f2ef; color: var(--m-texto) !important; }
+html[data-tema="minimal"] .rail-nav a[aria-current="page"] { background: #f4e9eb; color: var(--acento) !important; font-weight: 600 !important; }
+
+html[data-tema="minimal"] .btn-menu {
+  border: 1px solid var(--m-linea);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--m-texto);
+  box-shadow: var(--m-sombra);
+}
+html[data-tema="minimal"] .btn-menu:hover,
+html[data-tema="minimal"] .btn-menu:active { box-shadow: var(--m-sombra); transform: none; }
+
+/* ---------- contenido y encabezados ---------- */
+@media (min-width: 1001px) { html[data-tema="minimal"] .contenido { padding: 28px 36px; } }
+html[data-tema="minimal"] .header h1 {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+html[data-tema="minimal"] .header p {
+  font-size: 13.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--m-suave);
+}
+
+/* ---------- tarjetas del panel ---------- */
+html[data-tema="minimal"] .cards-grid { gap: 14px; }
+html[data-tema="minimal"] .card {
+  border: 1px solid var(--m-linea);
+  border-left: 1px solid var(--m-linea);
+  border-radius: 16px !important;
+  box-shadow: var(--m-sombra);
+  padding: 20px 22px;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+html[data-tema="minimal"] .card:hover {
+  transform: translateY(-2px);
+  border-left-color: var(--m-linea);
+  box-shadow: 0 2px 4px rgba(20, 20, 15, .04), 0 10px 28px rgba(20, 20, 15, .08);
+}
+html[data-tema="minimal"] .card h3 {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--m-suave);
+}
+html[data-tema="minimal"] .card h3::before { display: none; }
+html[data-tema="minimal"] .numero { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; }
+html[data-tema="minimal"] .card p { font-size: 12.5px; letter-spacing: 0; color: #9a9a94; }
+
+html[data-tema="minimal"] .paneles { gap: 14px; }
+html[data-tema="minimal"] .panel {
+  border: 1px solid var(--m-linea);
+  border-left: 1px solid var(--m-linea);
+  border-radius: 16px !important;
+  box-shadow: var(--m-sombra);
+}
+html[data-tema="minimal"] .panel:hover { transform: none; border-left-color: var(--m-linea); }
+html[data-tema="minimal"] .panel h3 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  border-bottom: 1px solid var(--m-linea);
+}
+html[data-tema="minimal"] .panel h3::before { font-size: 12px; font-weight: 600; text-decoration: none; color: #b5b5ae; }
+
+/* ---------- campos ---------- */
+html[data-tema="minimal"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+html[data-tema="minimal"] select,
+html[data-tema="minimal"] textarea {
+  background-color: #fff !important;
+  border: 1px solid var(--m-linea-fuerte) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  color: var(--m-texto);
+  transition: border-color .15s, box-shadow .15s;
+}
+html[data-tema="minimal"] input:not([type="checkbox"]):not([type="radio"]):hover,
+html[data-tema="minimal"] select:hover,
+html[data-tema="minimal"] textarea:hover { outline: none; border-color: #bdbdb6 !important; }
+html[data-tema="minimal"] input:not([type="checkbox"]):not([type="radio"]):focus,
+html[data-tema="minimal"] select:focus,
+html[data-tema="minimal"] textarea:focus {
+  border-color: var(--acento) !important;
+  box-shadow: 0 0 0 3px rgba(143, 29, 44, .12) !important;
+}
+
+/* ---------- botones ---------- */
+html[data-tema="minimal"] button:not(.btn-menu),
+html[data-tema="minimal"] .btn-sys,
+html[data-tema="minimal"] a[class*="btn"] { border-radius: 10px !important; }
+html[data-tema="minimal"] .btn-sys:not(.btn-pdf):not(.btn-excel):not(.btn-word):not(.btn-qr):not(.btn-azul-claro):not(.btn-activo):not(.btn-verde) {
+  background: #fff !important;
+}
+html[data-tema="minimal"] .btn-sys {
+  border: 1px solid var(--m-linea-fuerte) !important;
+  box-shadow: 0 1px 2px rgba(20, 20, 15, .06) !important;
+  transform: none;
+  font-weight: 600;
+}
+html[data-tema="minimal"] .btn-sys:hover { transform: none; box-shadow: 0 2px 8px rgba(20, 20, 15, .10) !important; border-color: #bdbdb6 !important; }
+html[data-tema="minimal"] .btn-sys:active { transform: scale(.98) !important; box-shadow: none !important; }
+html[data-tema="minimal"] .btn-sys.btn-pdf,
+html[data-tema="minimal"] .btn-sys.btn-excel,
+html[data-tema="minimal"] .btn-sys.btn-word,
+html[data-tema="minimal"] .btn-sys.btn-qr,
+html[data-tema="minimal"] .btn-sys.btn-azul-claro { border-color: transparent !important; }
+
+/* ---------- lo que viene en línea: bordes negros gruesos y sombras duras ---------- */
+html[data-tema="minimal"] [style*="border: 2px solid rgb(17, 17, 17)"],
+html[data-tema="minimal"] [style*="border: 3px solid rgb(17, 17, 17)"],
+html[data-tema="minimal"] [style*="border: 2px solid rgb(34, 34, 34)"],
+html[data-tema="minimal"] [style*="border: 3px solid rgb(34, 34, 34)"] {
+  border: 1px solid var(--m-linea-fuerte) !important;
+  border-radius: 12px !important;
+}
+html[data-tema="minimal"] [style*="border-bottom: 2px solid rgb(17, 17, 17)"],
+html[data-tema="minimal"] [style*="border-bottom: 3px solid rgb(17, 17, 17)"] { border-bottom: 1px solid var(--m-linea) !important; }
+html[data-tema="minimal"] [style*="border-top: 2px solid rgb(17, 17, 17)"] { border-top: 1px solid var(--m-linea) !important; }
+html[data-tema="minimal"] [style*="border-left: 5px solid rgb(17, 17, 17)"],
+html[data-tema="minimal"] [style*="border-left: 6px solid rgb(17, 17, 17)"],
+html[data-tema="minimal"] [style*="border-left: 8px solid rgb(17, 17, 17)"] { border-left: 3px solid var(--m-linea-fuerte) !important; }
+/* sombras duras → sombra suave (ventanas y tarjetas) */
+html[data-tema="minimal"] [style*="box-shadow: rgb(17, 17, 17) "] { box-shadow: var(--m-sombra) !important; }
+html[data-tema="minimal"] [role="dialog"][style*="box-shadow"],
+html[data-tema="minimal"] [role="dialog"] { border-radius: 18px !important; }
+html[data-tema="minimal"] [role="dialog"][style*="box-shadow: rgb(17, 17, 17) "] { box-shadow: var(--m-sombra-alta) !important; }
+/* fondo oscuro de las ventanas: un poco de desenfoque */
+html[data-tema="minimal"] [style*="position: fixed"][style*="background: rgba(0, 0, 0, 0.5)"] {
+  background: rgba(24, 24, 20, .38) !important;
+  backdrop-filter: blur(3px);
+}
+
+/* ---------- tablas ---------- */
+html[data-tema="minimal"] table { border-collapse: separate; border-spacing: 0; }
+html[data-tema="minimal"] tbody tr:nth-child(even):not([style*="background: rgb"]):not([style*="background-color: rgb"]) > td { background-color: #fafaf8; }
+html[data-tema="minimal"] tbody tr > td { border-color: var(--m-linea) !important; }
+html[data-tema="minimal"] tbody tr:hover > td:not([style*="background"]),
+html[data-tema="minimal"] tbody tr:focus-within > td:not([style*="background"]) { background-color: #fbf3f4 !important; }
+html[data-tema="minimal"] tbody tr:hover > td,
+html[data-tema="minimal"] tbody tr:focus-within > td { box-shadow: none; }
+html[data-tema="minimal"] tbody tr:hover > td:first-child,
+html[data-tema="minimal"] tbody tr:focus-within > td:first-child { box-shadow: inset 3px 0 0 var(--acento); }
+
+/* ---------- panel ejecutivo: accesos de la derecha ---------- */
+html[data-tema="minimal"] .acceso-checklist,
+html[data-tema="minimal"] a.acceso-indeco {
+  border-radius: 16px !important;
+  box-shadow: var(--m-sombra) !important;
+  border-width: 1px !important;
+}
+html[data-tema="minimal"] .acceso-checklist:hover,
+html[data-tema="minimal"] a.acceso-indeco:hover { transform: translateY(-2px); }
+
+/* ---------- barra de desplazamiento ---------- */
+html[data-tema="minimal"] ::-webkit-scrollbar { width: 10px; height: 10px; }
+html[data-tema="minimal"] ::-webkit-scrollbar-thumb { background: #d9d9d4; border-radius: 10px; border: 2px solid var(--m-fondo); }
+html[data-tema="minimal"] ::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- botones y piezas con borde negro y sombra dura (vienen de App.css, botones.css, select.css) ---------- */
+html[data-tema="minimal"] button[style*="background: var(--acento)"]:not([style*="border-radius: 50%"]):not([style*="border-radius: 999"]),
+html[data-tema="minimal"] label[style*="background: var(--acento)"],
+html[data-tema="minimal"] .agregar-pendiente button,
+html[data-tema="minimal"] .btn-panel,
+html[data-tema="minimal"] .btn-agregar,
+html[data-tema="minimal"] .btn-mas {
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 2px rgba(20, 20, 15, .10), 0 2px 8px rgba(143, 29, 44, .14) !important;
+  transform: none !important;
+}
+html[data-tema="minimal"] button[style*="background: var(--acento)"]:hover,
+html[data-tema="minimal"] .agregar-pendiente button:hover,
+html[data-tema="minimal"] .btn-panel:hover,
+html[data-tema="minimal"] .btn-agregar:hover,
+html[data-tema="minimal"] .btn-mas:hover { filter: brightness(1.08); transform: none !important; }
+html[data-tema="minimal"] button[style*="background: var(--acento)"]:active,
+html[data-tema="minimal"] .btn-panel:active,
+html[data-tema="minimal"] .btn-agregar:active,
+html[data-tema="minimal"] .btn-mas:active { transform: scale(.98) !important; }
+html[data-tema="minimal"] .btn-reducir {
+  border: 1px solid var(--m-linea-fuerte); border-radius: 10px; box-shadow: none; background: #fff;
+}
+html[data-tema="minimal"] .btn-reducir:hover { transform: none; box-shadow: var(--m-sombra); }
+html[data-tema="minimal"] .agregar-pendiente input { border: 1px solid var(--m-linea-fuerte) !important; }
+html[data-tema="minimal"] select {
+  border: 1px solid var(--m-linea-fuerte) !important;
+  background-color: #fff !important;
+}
+html[data-tema="minimal"] .acceso-checklist { border: 1px solid transparent !important; }
+html[data-tema="minimal"] .acceso-checklist:hover,
+html[data-tema="minimal"] .acceso-checklist:active { box-shadow: 0 2px 4px rgba(20,20,15,.06), 0 12px 28px rgba(20,20,15,.12) !important; }
+html[data-tema="minimal"] a.acceso-indeco { border: 1px solid var(--m-linea) !important; border-left: 4px solid #f9b800 !important; }
+/* ventanas en celular (movil.css les pone sombra dura) */
+html[data-tema="minimal"] [style*="position: fixed"][style*="inset: 0"] > div { box-shadow: var(--m-sombra-alta) !important; border-radius: 18px !important; }
+@media (max-width: 1000px) { html[data-tema="minimal"] .sidebar { box-shadow: var(--m-sombra-alta); } }
+/* asistencias: renglón bajo el cursor y seleccionado, sin las rayas negras */
+html[data-tema="minimal"] .fila-asis:hover > td { background-color: #fbf3f4 !important; box-shadow: none !important; }
+html[data-tema="minimal"] .fila-asis.sel > td { background-color: #f8eef0 !important; }
+html[data-tema="minimal"] .fila-asis:hover > td:first-child,
+html[data-tema="minimal"] .fila-asis.sel > td:first-child { box-shadow: inset 3px 0 0 var(--acento) !important; }
+/* cotizaciones (Ventas.css: venta, renta, refacciones) */
+html[data-tema="minimal"] .btn-guardar,
+html[data-tema="minimal"] .btn-pdf,
+html[data-tema="minimal"] .btn-limpiar,
+html[data-tema="minimal"] .historial-cerrar,
+html[data-tema="minimal"] .historial-mostrar-btn {
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 2px rgba(20, 20, 15, .10), 0 2px 8px rgba(20, 20, 15, .10) !important;
+  transform: none !important;
+}
+html[data-tema="minimal"] .btn-limpiar,
+html[data-tema="minimal"] .historial-cerrar { border-color: var(--m-linea-fuerte) !important; }
+html[data-tema="minimal"] .btn-guardar:hover,
+html[data-tema="minimal"] .btn-pdf:hover,
+html[data-tema="minimal"] .btn-limpiar:hover,
+html[data-tema="minimal"] .historial-mostrar-btn:hover { filter: brightness(1.06); }
+html[data-tema="minimal"] .seguimiento-panel {
+  border: 1px solid var(--m-linea) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--m-sombra-alta) !important;
+}
+/* las letras de ejemplo dentro de los campos */
+html[data-tema="minimal"] input::placeholder,
+html[data-tema="minimal"] textarea::placeholder {
+  font-family: 'Inter', system-ui, sans-serif !important;
+  color: #a5a59f;
+}

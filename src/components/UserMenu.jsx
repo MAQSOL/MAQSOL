@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth, PALETA_COLORES } from "../contexts/AuthContext";
 import OtpInput from "./OtpInput";
+import { TEMAS, temaActual, guardarTema } from "../utils/tema";
 
 function nombreDeUsuario(profile, user) {
   if (profile?.apodo) return profile.apodo;
@@ -66,11 +67,29 @@ const estiloItem = {
   color: "#333"
 };
 
+// dibujito de cada tema para elegirlo
+function MiniaturaTema({ id }) {
+  const min = id === "minimal";
+  const caja = { width: 58, height: 42, flex: "0 0 auto", display: "flex", gap: 3, padding: 4, boxSizing: "border-box", background: min ? "#f6f6f4" : "#fff", border: min ? "1px solid #e6e6e2" : "2px solid #111", borderRadius: min ? 8 : 0 };
+  const barra = { width: 12, background: min ? "#fff" : "#fafafa", borderRight: min ? "1px solid #e6e6e2" : "2px solid #111", borderRadius: min ? 4 : 0 };
+  const tarjeta = (c) => ({ flex: 1, background: "#fff", borderRadius: min ? 4 : 0, border: min ? "1px solid #e6e6e2" : "none", borderLeft: min ? "1px solid #e6e6e2" : "3px solid " + c, boxShadow: min ? "0 1px 2px rgba(0,0,0,.06)" : "none" });
+  return (
+    <span aria-hidden="true" style={caja}>
+      <span style={barra} />
+      <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
+        <span style={{ height: 6, width: "70%", background: "#111", borderRadius: min ? 3 : 0, opacity: min ? 0.75 : 1 }} />
+        <span style={{ flex: 1, display: "flex", gap: 3 }}><span style={tarjeta("#8F1D2C")} /><span style={tarjeta("#111")} /></span>
+      </span>
+    </span>
+  );
+}
+
 export default function UserMenu() {
   const { user, profile, isAdmin, esAdminReal, modoDev, activarModoDev, desactivarModoDev, actualizarPerfil } = useAuth();
   const navigate = useNavigate();
   const [abierto, setAbierto] = useState(false);
-  const [vista, setVista] = useState(null); // null | 'foto' | 'apodo' | 'config'
+  const [vista, setVista] = useState(null); // null | 'foto' | 'apodo' | 'config' | 'tema'
+  const [tema, setTema] = useState(temaActual);
   const [apodo, setApodo] = useState("");
   const [pass1, setPass1] = useState("");
   const [pass2, setPass2] = useState("");
@@ -237,6 +256,9 @@ export default function UserMenu() {
           <button style={estiloItem} onClick={abrirApodo}>
             ✎ Editar apodo
           </button>
+          <button style={estiloItem} onClick={() => setVista("tema")}>
+            🎨 Tema
+          </button>
           <button style={estiloItem} onClick={() => setVista("config")}>
             ⚙ Configuración
           </button>
@@ -351,6 +373,37 @@ export default function UserMenu() {
           >
             Guardar
           </button>
+        </div>
+      )}
+
+      {abierto && vista === "tema" && (
+        <div style={estiloDropdown}>
+          <button style={{ ...estiloItem, fontWeight: 400, color: "#999", padding: "0 0 10px" }} onClick={() => setVista(null)}>
+            ← Volver
+          </button>
+          <h4 style={{ margin: "0 0 10px" }}>Tema</h4>
+          <div role="radiogroup" aria-label="Tema" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            {TEMAS.map((t) => {
+              const sel = tema === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={sel}
+                  onClick={() => { guardarTema(t.id); setTema(t.id); }}
+                  style={{ display: "flex", alignItems: "center", gap: "12px", width: "100%", textAlign: "left", padding: "10px", cursor: "pointer", background: sel ? "#faf3f4" : "#fff", border: "1.5px solid " + (sel ? "var(--acento)" : "#e6e6e2"), borderRadius: "12px", fontFamily: "inherit" }}
+                >
+                  <MiniaturaTema id={t.id} />
+                  <span style={{ flex: 1 }}>
+                    <strong style={{ display: "block", fontSize: "14px", color: "#222" }}>{t.nombre}{sel ? " ✓" : ""}</strong>
+                    <small style={{ color: "#888", fontSize: "12px", lineHeight: 1.35 }}>{t.desc}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p style={{ fontSize: "11.5px", color: "#999", margin: "10px 0 0" }}>Se guarda en este navegador.</p>
         </div>
       )}
 
