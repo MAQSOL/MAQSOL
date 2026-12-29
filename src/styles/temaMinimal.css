@@ -1135,3 +1135,19 @@ html[data-tema="minimal"] body div:has(> span[style*="border-radius: 20px"][styl
   margin-top: 12px !important;
   row-gap: 8px !important;
 }
+
+/* Asistencias: título de la semana centrado, más grande y en el azul (color del sistema) más oscuro */
+html:root[data-tema="minimal"] body .asis-semana.asis-semana { display: flex; flex-direction: column; align-items: center; text-align: center; }
+html:root[data-tema="minimal"] body .asis-semana.asis-semana h3.no-counter {
+  display: block !important;
+  width: 100%;
+  text-align: center !important;
+  font-size: 30px !important;
+  font-weight: 800 !important;
+  color: color-mix(in srgb, var(--acento) 82%, #000) !important;
+  text-shadow: none;
+}
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body .asis-semana.asis-semana h3.no-counter {
+  color: color-mix(in srgb, var(--acento) 82%, #000) !important;
+  text-shadow: 0 0 1px rgba(255,255,255,.35), 0 1px 14px rgba(255,255,255,.18);
+}
