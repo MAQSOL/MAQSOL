@@ -538,7 +538,7 @@ export default function OperadorPortal() {
   if (!token || !op) {
     contenido = !token ? (
       <form onSubmit={entrar} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <p style={{ margin: 0, color: "#666", fontSize: 14 }}>Entra con tu <b>usuario</b> y tu <b>NIP</b> (los mismos del QR de la máquina).</p>
+        <p style={{ margin: 0, color: "#666", fontSize: "clamp(12.5px, 3.7vw, 14.5px)", whiteSpace: "nowrap", textAlign: "center" }}>Entra con tu <b>usuario</b> y tu <b>NIP</b> del QR.</p>
         <div>
           <label style={etiqueta}>USUARIO</label>
           <input style={campo} value={usuario} onChange={(e) => setUsuario(e.target.value)} placeholder="ej. juan" autoCapitalize="none" autoCorrect="off" autoComplete="username" required />
@@ -784,8 +784,15 @@ export default function OperadorPortal() {
         </div>
         {contenido}
         {!token && (
-          <button type="button" onClick={() => navigate("/login")} style={{ marginTop: 22, width: "100%", minHeight: 54, background: "#fff", border: "2px solid #111", boxShadow: "3px 3px 0 #111", borderRadius: 0, color: "#111", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: 16, padding: "12px 14px" }}>
-            ← Soy de oficina (entrar con correo)
+          <button type="button" className="btn-oficina" onClick={() => navigate("/login")}>
+            <span className="btn-oficina-ico" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /><path d="M3 13h18" /></svg>
+            </span>
+            <span className="btn-oficina-txt">
+              <b>Soy de oficina</b>
+              <small>Entrar con correo</small>
+            </span>
+            <svg className="btn-oficina-flecha" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
           </button>
         )}
       </div>
