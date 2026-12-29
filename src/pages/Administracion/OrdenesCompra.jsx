@@ -42,7 +42,7 @@ function VistaPrevia({ orden }) {
     return () => ro.disconnect();
   }, []);
   return (
-    <div ref={caja} style={{ width: "100%", height: alto * escala, overflow: "hidden", border: "1px solid #eee", borderRadius: 0, background: "#fff" }}>
+    <div ref={caja} className="hoja-papel hoja-marco" style={{ width: "100%", height: alto * escala, overflow: "hidden", border: "1px solid #eee", borderRadius: 0, background: "#fff" }}>
       <iframe
         title="Vista previa de la orden de compra"
         srcDoc={htmlOrden(orden)}

@@ -1593,3 +1593,143 @@ html.con-fondo.vidrio-transparente .archivos-vacio-icono{color:#fff;background:r
 .hoja-papel{padding:30px 36px 34px !important;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.14)}
 /* en pantallas angostas, formulario y vista previa uno debajo del otro */
 @media (max-width:1100px){ .contrato-columnas{grid-template-columns:minmax(0,1fr) !important} .contrato-columnas > div[style*="sticky"]{position:static !important} }
+
+/* ==========================================================================
+   VENTANAS (Nuevo equipo, Nuevo checklist, Registrar carga…) siguen el nivel del cristal
+   ========================================================================== */
+/* niveles intermedios: blanco esmerilado, un poco más sólido que las tarjetas para leer bien */
+html.con-fondo[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) {
+  background: rgba(255,255,255, clamp(.62, calc(var(--vidrio-alfa, .35) + .22), .97)) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(165%) !important; backdrop-filter: blur(30px) saturate(165%) !important;
+  border: 1px solid rgba(255,255,255,.55) !important;
+}
+/* vidrio al mínimo: cristal oscuro como el menú, letras blancas */
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) {
+  background: radial-gradient(120% 70% at 0% 0%, rgba(255,255,255,.10), rgba(255,255,255,0) 55%), linear-gradient(160deg, rgba(38,38,42,.62), rgba(16,16,20,.72)) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(170%) !important; backdrop-filter: blur(34px) saturate(170%) !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 30px 80px rgba(0,0,0,.55) !important;
+  color: #fff !important;
+}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) :is(h1, h2, h3, h4, strong, b):not(.hoja-papel):not(.hoja-papel *):not([style*="color"]) { color: #fff !important; }
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) :is([style*="color: rgb(0, 0, 0)"], [style*="color: rgb(17, 17, 17)"], [style*="color: rgb(26, 26, 26)"], [style*="color: rgb(28, 28, 28)"], [style*="color: rgb(34, 34, 34)"], [style*="color: rgb(42, 42, 42)"], [style*="color: rgb(51, 51, 51)"], [style*="color: rgb(58, 58, 58)"], [style*="color: rgb(68, 68, 68)"]):not(.hoja-papel):not(.hoja-papel *):not([style*="background"]) { color: #fff !important; }
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) :is([style*="color: rgb(85, 85, 85)"], [style*="color: rgb(96, 96, 96)"], [style*="color: rgb(102, 102, 102)"], [style*="color: rgb(110, 110, 110)"], [style*="color: rgb(119, 119, 119)"], [style*="color: rgb(128, 128, 128)"], [style*="color: rgb(136, 136, 136)"]):not(.hoja-papel):not(.hoja-papel *):not([style*="background"]) { color: rgba(255,255,255,.7) !important; }
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) :is([style*="color: rgb(153, 153, 153)"], [style*="color: rgb(160, 160, 160)"], [style*="color: rgb(170, 170, 170)"], [style*="color: rgb(176, 176, 176)"], [style*="color: rgb(187, 187, 187)"], [style*="color: rgb(204, 204, 204)"]):not(.hoja-papel):not(.hoja-papel *):not([style*="background"]) { color: rgba(255,255,255,.5) !important; }
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) label:not(.hoja-papel):not(.hoja-papel *) { color: rgba(255,255,255,.72) !important; }
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) [style*="color: var(--acento)"]:not(.hoja-papel):not(.hoja-papel *):not([style*="background"]):not(button) { color: color-mix(in srgb, var(--acento) 35%, #fff) !important; }
+/* campos de cristal */
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not(.hoja-papel):not(.hoja-papel *) {
+  background: rgba(255,255,255,.08) !important; background-image: none !important;
+  border: 1px solid rgba(255,255,255,.2) !important;
+  color: #fff !important; color-scheme: dark;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) :is(input, textarea):not(.hoja-papel):not(.hoja-papel *)::placeholder { color: rgba(255,255,255,.42) !important; }
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) :is(input, select, textarea):not(.hoja-papel):not(.hoja-papel *):focus { border-color: color-mix(in srgb, var(--acento) 60%, #fff) !important; background: rgba(255,255,255,.12) !important; }
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) select option { background: #fff; color: #1c1c1a; }
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) select:not(.hoja-papel):not(.hoja-papel *) { background-image: none !important; }
+/* cajitas y etiquetas claras (N/A, totales, resúmenes) → cristal */
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) :is(div, span, p, li, section, td):is([style*="background: rgb(255, 255, 255)"], [style*="background: rgb(250, 250, 250)"], [style*="background: rgb(252, 252, 252)"], [style*="background: rgb(249, 249, 249)"], [style*="background: rgb(248, 248, 248)"], [style*="background: rgb(247, 247, 247)"], [style*="background: rgb(246, 246, 246)"], [style*="background: rgb(245, 245, 245)"], [style*="background: rgb(244, 244, 244)"], [style*="background: rgb(242, 242, 242)"], [style*="background: rgb(241, 241, 241)"], [style*="background: rgb(240, 240, 240)"], [style*="background: rgb(238, 238, 238)"], [style*="background: rgb(236, 236, 236)"], [style*="background: rgb(234, 234, 234)"], [style*="background: rgb(232, 232, 232)"], [style*="background: rgb(230, 230, 230)"], [style*="background: rgb(228, 228, 228)"], [style*="background: rgb(224, 224, 224)"]):not(.hoja-papel):not(.hoja-papel *) {
+  background: rgba(255,255,255,.08) !important;
+  border-color: rgba(255,255,255,.18) !important;
+  color: rgba(255,255,255,.88) !important;
+}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) :is(hr, div, section, tr, td, th, h2, h3)[style*="border"]:not(.hoja-papel):not(.hoja-papel *):not(button) { border-color: rgba(255,255,255,.14) !important; }
+/* botones blancos o grises → cristal; los de color se quedan con su color */
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) button:is(.btn-sys, [style*="background: rgb(255, 255, 255)"], [style*="background: white"], [style*="background: rgb(24"], [style*="background: rgb(23"], [style*="background: none"], [style*="background: transparent"]):not(.btn-pdf):not(.btn-excel):not(.btn-word):not(.btn-qr):not(.btn-azul-claro):not(.btn-activo):not(.btn-verde):not(.historial-cerrar):not(.hoja-papel):not(.hoja-papel *) {
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06)) !important;
+  border: 1px solid rgba(255,255,255,.22) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 4px 14px rgba(0,0,0,.3) !important;
+}
+/* botones con contorno de color (ej. Fuera de servicio): letras de su color, más claras */
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) button[style*="color: rgb(198, 40, 40)"]:not([style*="background: rgb(198"]) { color: #ff8a80 !important; border-color: rgba(255,138,128,.55) !important; }
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div:is([style*="background: rgb(255, 255, 255)"], [style*="background: white"]) button:is(.btn-sys, [style*="background: rgb(255, 255, 255)"]) *:not(.hoja-papel):not(.hoja-papel *) { color: inherit !important; }
+
+/* Estado del equipo (Operativo / Fuera de servicio): siempre con su color, también sobre el cristal */
+html:root body select.sel-estado-eq.sel-estado-eq {
+  border-radius: 10px !important;
+  padding: 7px 30px 7px 12px !important;
+  font-weight: 700 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 10px center !important; background-size: 12px !important;
+  -webkit-appearance: none; appearance: none;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #fff !important;
+  text-overflow: ellipsis;
+}
+html:root body select.sel-estado-eq.sel-estado-eq.ok {
+  background-color: #1f8b4c !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 14px rgba(31,139,76,.35) !important;
+}
+html:root body select.sel-estado-eq.sel-estado-eq.fuera {
+  background-color: #c62828 !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 14px rgba(198,40,40,.4) !important;
+}
+html:root body select.sel-estado-eq.sel-estado-eq option { background: #fff !important; color: #111 !important; }
+/* comentario del equipo fuera de servicio, legible sobre el cristal */
+html.con-fondo.vidrio-transparente body td div[style*="color: rgb(198, 40, 40)"] { color: #ff8a80 !important; }
+
+/* "Faltan datos" + "No quiero rellenarlo" */
+html:root body .chip-faltan.chip-faltan {
+  display: inline-flex !important; align-items: center; gap: 6px;
+  padding: 5px 11px 5px 9px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important; font-weight: 700 !important;
+  background: #fff4d1 !important; color: #8a5a00 !important;
+  border: 1px solid #f1d27a !important;
+}
+html:root body .chip-faltan.chip-faltan::before {
+  content: "!"; display: inline-grid; place-items: center;
+  width: 15px; height: 15px; border-radius: 50%;
+  background: #e0a100; color: #fff; font-size: 10.5px; font-weight: 900;
+}
+html:root body .btn-no-rellenar.btn-no-rellenar {
+  display: inline-flex !important; align-items: center;
+  padding: 5px 11px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  border: 1px solid rgba(0,0,0,.14) !important;
+  color: #55554f !important;
+  font-size: 12px !important; font-weight: 600 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: background .15s, color .15s, border-color .15s;
+}
+html:root body .btn-no-rellenar.btn-no-rellenar:hover { background: #1c1c1a !important; color: #fff !important; border-color: #1c1c1a !important; }
+/* sobre el cristal */
+html.con-fondo.vidrio-transparente:root body .chip-faltan.chip-faltan {
+  background: rgba(255,196,0,.16) !important; color: #ffd66b !important; border-color: rgba(255,200,60,.4) !important;
+}
+html.con-fondo.vidrio-transparente:root body .btn-no-rellenar.btn-no-rellenar {
+  background: rgba(255,255,255,.07) !important; border-color: rgba(255,255,255,.22) !important; color: rgba(255,255,255,.85) !important;
+}
+html.con-fondo.vidrio-transparente:root body .btn-no-rellenar.btn-no-rellenar:hover { background: rgba(255,255,255,.9) !important; color: #111 !important; }
+
+/* botones: el texto nunca se parte en dos renglones; si no caben, los botones bajan completos */
+html body :is(.btn-sys, .ab-btn, .historial-mostrar-btn) { white-space: nowrap !important; }
+html body [style*="min-height: 100vh"] div[style*="justify-content: space-between"] > div[style*="display: flex"]:has(> button) {
+  flex-wrap: wrap; justify-content: flex-end;
+}
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"] > div button:is([style*="background: rgb(25"], [style*="background: rgb(24"]):not(.hoja-papel *) {
+  background: rgba(255,255,255,.1) !important; border-color: rgba(255,255,255,.22) !important; color: rgba(255,255,255,.85) !important;
+}
+/* vista previa en marco (orden de compra): papel blanco sin márgenes extra */
+html body .hoja-papel.hoja-marco { padding: 0 !important; border-radius: 6px !important; background: #fff !important; opacity: 1 !important; filter: none !important; }
+
+/* recuadro de firma: siempre papel blanco (la firma es tinta oscura) */
+html:root body div[style*="background: rgb(250, 251, 252)"][style*="dashed"] {
+  background: #fff !important; border-color: rgba(0,0,0,.18) !important; border-radius: 10px !important;
+}
+html:root body div[style*="background: rgb(250, 251, 252)"][style*="dashed"] span { color: #9a9a95 !important; }
+/* cajas azulitas claras (totales, resúmenes) → cristal con letras blancas */
+html.con-fondo.vidrio-transparente body :is(div, section):is([style*="background: rgb(246, 249, 252)"], [style*="background: rgb(248, 250, 252)"], [style*="background: rgb(245, 247, 250)"], [style*="background: rgb(243, 246, 249)"], [style*="background: rgb(247, 249, 251)"], [style*="background: rgb(240, 244, 248)"]):not(.hoja-papel *) {
+  background: rgba(255,255,255,.08) !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  border-radius: 12px !important;
+  color: rgba(255,255,255,.85) !important;
+}
+html.con-fondo.vidrio-transparente body :is(div, section):is([style*="background: rgb(246, 249, 252)"], [style*="background: rgb(248, 250, 252)"], [style*="background: rgb(245, 247, 250)"], [style*="background: rgb(243, 246, 249)"], [style*="background: rgb(247, 249, 251)"], [style*="background: rgb(240, 244, 248)"]):not(.hoja-papel *) :is(span, strong, b, div):not([style*="background"]) { color: inherit !important; }
+html.con-fondo.vidrio-transparente body :is(div, section):is([style*="background: rgb(246, 249, 252)"], [style*="background: rgb(248, 250, 252)"]):not(.hoja-papel *) [style*="color: rgb(17, 17, 17)"] { color: #fff !important; }
