@@ -339,12 +339,23 @@ html[data-tema="minimal"] .rail-icono svg { width: 17px; height: 17px; }
 html[data-tema="minimal"] .rail-nav a:hover .rail-icono { background: #e9e9e4; color: var(--m-texto); }
 html[data-tema="minimal"] .rail-nav a[aria-current="page"] { background: color-mix(in srgb, var(--acento) 8%, #fff); }
 html[data-tema="minimal"] .rail-nav a[aria-current="page"] .rail-icono { background: var(--acento); color: #fff; }
-/* tablet/celular: el encabezado deja lugar al botón ✕ */
+/* tablet/celular: con el menú abierto, la ✕ pasa a la derecha del encabezado como botón redondo */
 @media (max-width: 1000px) {
-  html[data-tema="minimal"] .sidebar .logo-container { padding-left: 82px; min-height: 84px; }
+  html[data-tema="minimal"] .sidebar .logo-container { padding: 20px 64px 18px 24px !important; min-height: 72px; }
+  html[data-tema="minimal"] .btn-menu { transition: left .3s ease, top .3s ease, width .2s, height .2s, border-radius .2s, background-color .2s; }
+  html[data-tema="minimal"] .btn-menu.abierto {
+    left: calc(270px - 52px) !important; top: 18px !important;
+    width: 36px !important; height: 36px !important; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50% !important; font-size: 15px; color: #55554f !important;
+    background: rgba(255, 255, 255, .6) !important; border: 1px solid rgba(0, 0, 0, .07) !important;
+    box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(0, 0, 0, .08) !important;
+  }
+  html[data-tema="minimal"] .btn-menu.abierto:hover { background: #fff !important; color: #111 !important; }
 }
 @media (max-width: 768px) {
-  html[data-tema="minimal"] .sidebar .logo-container { padding-left: 68px; min-height: 66px; padding-top: 12px; padding-bottom: 12px; }
+  html[data-tema="minimal"] .sidebar .logo-container { padding: 18px 60px 16px 22px !important; min-height: 68px; }
+  html[data-tema="minimal"] .btn-menu.abierto { left: calc(min(84vw, 300px) - 50px) !important; top: 16px !important; }
 }
 html[data-tema="minimal"] .sidebar a.logo-container { border-radius: 0; }
 html[data-tema="minimal"] .sidebar a.logo-container:hover { background: transparent !important; }

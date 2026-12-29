@@ -936,14 +936,14 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
   font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;box-shadow:none !important;transform:none !important}
 .app-ayuda-ok:hover{filter:brightness(1.08)}
 
-/* tarjetas de números: al pasar el cursor (o tocar) se levantan, brillan y toman el color del sistema */
+/* tarjetas de números: al pasar el cursor (o tocar) se levantan y se aclaran; el número toma el color del sistema */
 .dash .cards-grid .card{transition:transform .28s cubic-bezier(.22,1,.36,1), box-shadow .28s ease, background .28s ease, border-color .28s ease !important}
 .dash .cards-grid .card .numero{transition:color .25s ease, transform .28s cubic-bezier(.22,1,.36,1);transform-origin:left center}
 .dash .cards-grid .card:hover,.dash .cards-grid .card:focus-visible{
   transform:translateY(-6px) scale(1.035) !important;z-index:2;
-  border-color:color-mix(in srgb, var(--acento) 55%, #fff) !important;
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.95), 0 0 0 2px color-mix(in srgb, var(--acento) 35%, transparent),
-    0 18px 44px color-mix(in srgb, var(--acento) 35%, rgba(0,0,0,.2)) !important;
+  border-color:rgba(255,255,255,.9) !important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.95), 0 18px 44px rgba(0,0,0,.22) !important;
+  outline:none;
 }
 .dash.con-fondo .cards-grid .card:hover,.dash.con-fondo .cards-grid .card:focus-visible{background:rgba(255,255,255,.9) !important}
 .dash .cards-grid .card:hover .numero,.dash .cards-grid .card:focus-visible .numero{color:var(--acento) !important;transform:scale(1.12)}
@@ -952,3 +952,8 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
   .dash .cards-grid .card:hover,.dash .cards-grid .card:active{transform:none !important}
   .dash .cards-grid .card:hover .numero{transform:none}
 }
+
+/* "Descargar app" sin ícono (en celular sí, porque ahí no cabe el texto) */
+.accion-rapida.sin-icono{padding:0 16px !important}
+.solo-celular{display:none !important}
+@media (max-width:768px){ .solo-celular{display:inline-flex !important} .header-derecha .accion-rapida.sin-icono{padding:0 !important} }

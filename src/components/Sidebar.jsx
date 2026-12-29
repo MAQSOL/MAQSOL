@@ -23,7 +23,8 @@ function Sidebar() {
   return (
     <>
       <button
-        className="btn-menu"
+        className={abierto ? "btn-menu abierto" : "btn-menu"}
+        aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
         onClick={() => setAbierto(!abierto)}
         onPointerEnter={alEntrar}
         onPointerLeave={alSalir}

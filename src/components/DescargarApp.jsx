@@ -44,11 +44,11 @@ export default function DescargarApp({ paraOperador = false, compacto = false })
 
   return (
     <>
-      <button type="button" className={compacto ? "accion-rapida" : "btn-sys btn-azul-claro"} onClick={tocar} title={`Instalar ${nombreApp} como app`}
+      <button type="button" className={compacto ? "accion-rapida sin-icono" : "btn-sys btn-azul-claro"} onClick={tocar} title={`Instalar ${nombreApp} como app`}
         style={compacto ? undefined : paraOperador
           ? { display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "14px 16px", fontSize: 16, fontWeight: 800 }
           : { display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 14px", fontSize: 13.5, whiteSpace: "nowrap" }}>
-        {compacto ? <span className="accion-icono">{icono}</span> : icono}
+        {compacto ? <span className="accion-icono solo-celular">{icono}</span> : icono}
         {compacto ? <span className="accion-texto">Descargar app</span> : paraOperador ? "Descargar la app" : "Descargar app"}
       </button>
 
