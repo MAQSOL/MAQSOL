@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { comprimirImagen } from "../utils/imagenes";
-import { temaActual } from "../utils/tema";
+import { useTema } from "../utils/tema";
 
 const BUCKET = "chat-adjuntos";
 const DURA = 60 * 60 * 24 * 7;
@@ -69,7 +69,9 @@ export function useFondoInicio() {
 
   const f = { preset: "aurora", ...VIDRIO_INICIAL, ...(guardado || {}), ...(cambios || {}) };
   // sin nada guardado: encendido en el tema Minimalista; en Clásico solo si la persona lo prende
-  const activo = f.encendido ?? temaActual() === "minimal";
+  // el fondo con foto y el vidrio son solo del tema Minimalista; en el Clásico no se ponen
+  const tema = useTema();
+  const activo = tema === "minimal" && (f.encendido ?? true);
 
   useEffect(() => {
     if (!f.ruta) return;

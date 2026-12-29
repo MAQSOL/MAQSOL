@@ -509,9 +509,12 @@ export default function UserMenu({ enMenu = false }) {
             <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => setVista("tema")}>
               <IconoMenu tipo="tema" /><span>Tema</span><small>{TEMAS.find((x) => x.id === tema)?.nombre}</small><FlechaFila />
             </button>
-            <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => setVista("fondo")}>
-              <IconoMenu tipo="fondo" /><span>Fondo</span><small>{fondo.activo ? "Encendido" : "Apagado"}</small><FlechaFila />
-            </button>
+            {/* el fondo y el vidrio solo existen en el tema Minimalista */}
+            {tema === "minimal" && (
+              <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => setVista("fondo")}>
+                <IconoMenu tipo="fondo" /><span>Fondo</span><small>{fondo.activo ? "Encendido" : "Apagado"}</small><FlechaFila />
+              </button>
+            )}
             <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => setVista("carga")}>
               <IconoMenu tipo="carga" /><span>Pantalla de carga</span><small>{ESTILOS_CARGA.find((x) => x.id === carga)?.nombre}</small><FlechaFila />
             </button>
