@@ -23,6 +23,15 @@ function Sidebar() {
     salida.current = setTimeout(cerrar, 350);
   };
   const alEntrar = () => clearTimeout(salida.current);
+  // en monitor (tema Minimalista) el menú se esconde: se abre al llevar el cursor a la orilla izquierda
+  const entrada = useRef(null);
+  const alBorde = (e) => {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(salida.current);
+    entrada.current = setTimeout(() => setAbierto(true), 140);
+  };
+  const fueraDelBorde = () => clearTimeout(entrada.current);
+  useEffect(() => () => clearTimeout(entrada.current), []);
   useEffect(() => () => clearTimeout(salida.current), []);
 
   // fondo con imagen y tarjetas de vidrio en todas las pantallas (se elige en Configuración → Fondo)
@@ -59,6 +68,7 @@ function Sidebar() {
         onClick={cerrar}
       ></div>
 
+      <div className="borde-menu" aria-hidden="true" onPointerEnter={alBorde} onPointerLeave={fueraDelBorde} />
       <aside className={abierto ? "sidebar abierta" : "sidebar"} onPointerLeave={alSalir} onPointerEnter={alEntrar}>
 
         {/* cabecera: el perfil (antes estaba arriba en Inicio) */}

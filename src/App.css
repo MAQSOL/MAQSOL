@@ -1272,3 +1272,155 @@ html.con-fondo[data-tema="minimal"]:not(.vidrio-transparente) body .dash .panele
 .actividad-texto strong{color:#111;font-weight:700}
 .actividad-texto small{display:block;margin-top:2px;font-size:11.5px;color:#9a9a94}
 html.con-fondo.vidrio-transparente .actividad-inicial{background:rgba(255,255,255,.16) !important;color:#fff !important}
+
+/* ==========================================================================
+   MENÚ LATERAL con el vidrio al mínimo: cristal oscuro y claro, letras blancas
+   ========================================================================== */
+html.con-fondo.vidrio-transparente body .sidebar{
+  background:
+    radial-gradient(140% 60% at 0% 0%, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(180deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.04) 100%) !important;
+  -webkit-backdrop-filter:blur(34px) saturate(185%) brightness(.85) !important;
+  backdrop-filter:blur(34px) saturate(185%) brightness(.85) !important;
+  border-right:1px solid rgba(255,255,255,.16) !important;
+  box-shadow:inset -1px 0 0 rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.25), 10px 0 50px rgba(0,0,0,.35) !important;
+  color:#fff;
+}
+/* títulos de sección */
+html.con-fondo.vidrio-transparente body .sidebar .menu-section h4{color:rgba(255,255,255,.92) !important;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+html.con-fondo.vidrio-transparente body .sidebar .menu-section h4::after{background:linear-gradient(90deg, rgba(255,255,255,.22), transparent) !important}
+/* opciones */
+html.con-fondo.vidrio-transparente body .sidebar a,
+html.con-fondo.vidrio-transparente body .sidebar a .rail-texto{color:rgba(255,255,255,.82) !important}
+html.con-fondo.vidrio-transparente body .sidebar a:hover{background:rgba(255,255,255,.10) !important;color:#fff !important}
+html.con-fondo.vidrio-transparente body .sidebar a:hover .rail-texto{color:#fff !important}
+html.con-fondo.vidrio-transparente body .sidebar .rail-icono{
+  background:rgba(255,255,255,.10) !important;color:rgba(255,255,255,.9) !important;
+  border:1px solid rgba(255,255,255,.14) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18) !important}
+html.con-fondo.vidrio-transparente body .sidebar .rail-icono *{color:inherit !important}
+/* la opción donde estás: cristal más claro, borde de luz y el ícono en el color del sistema */
+html.con-fondo.vidrio-transparente body .sidebar a[aria-current="page"]{
+  background:linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.10)) !important;
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px rgba(0,0,0,.25) !important}
+html.con-fondo.vidrio-transparente body .sidebar a[aria-current="page"],
+html.con-fondo.vidrio-transparente body .sidebar a[aria-current="page"] .rail-texto{color:#fff !important;font-weight:600}
+html.con-fondo.vidrio-transparente body .sidebar a[aria-current="page"] .rail-icono{background:var(--acento) !important;color:#fff !important;border-color:transparent !important}
+/* perfil arriba, INDECO y App abajo */
+html.con-fondo.vidrio-transparente body .sidebar-cabeza{border-bottom-color:rgba(255,255,255,.14) !important}
+html.con-fondo.vidrio-transparente body .sidebar-cabeza .usermenu-boton,
+html.con-fondo.vidrio-transparente body .sidebar .sb-rapida{
+  background:rgba(255,255,255,.12) !important;border:1px solid rgba(255,255,255,.2) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 4px 14px rgba(0,0,0,.25) !important;color:#fff !important}
+html.con-fondo.vidrio-transparente body .sidebar-cabeza .usermenu-boton *{color:#fff !important}
+html.con-fondo.vidrio-transparente body .sidebar-cabeza .usermenu-boton small,
+html.con-fondo.vidrio-transparente body .sidebar-cabeza .usermenu-boton .usermenu-texto > :last-child{color:rgba(255,255,255,.7) !important}
+html.con-fondo.vidrio-transparente body .sidebar .sb-rapida *{color:#fff !important}
+html.con-fondo.vidrio-transparente body .sidebar-pie{border-top-color:rgba(255,255,255,.14) !important}
+/* barra de desplazamiento discreta */
+html.con-fondo.vidrio-transparente body .sidebar{scrollbar-color:rgba(255,255,255,.25) transparent}
+html.con-fondo.vidrio-transparente body .sidebar .sb-indeco img{filter:brightness(0) invert(1);opacity:.92}
+
+/* ==========================================================================
+   VIDRIO AL MÍNIMO: botones, campos y barra de edición también de cristal
+   ========================================================================== */
+/* botones de color (rojo, verde, azul…): conservan su color y llevan el brillo del cristal */
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(button, .btn-sys, a[class*="btn"], .btn-panel):not(
+  .usermenu-item, .tema-opcion, .fondo-opcion, .btn-menu, .otpinput-slot, .chk-sys, .archivos-cat, .seg-tab, th *, .delbtn, .delbtn *,
+  [style*="background: none"], [style*="background: transparent"], [style*="background-color: transparent"],
+  [style*="background: rgb(255, 255, 255)"], [style*="background: rgb(246, 246, 246)"], [style*="background: rgb(250, 250, 250)"],
+  [style*="background: rgb(240, 240, 240)"], [style*="dashed"] *
+) {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.08) 48%, rgba(255,255,255,0) 52%, rgba(0,0,0,.10) 100%) !important;
+  border: 1px solid rgba(255,255,255,.30) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.18), 0 6px 18px rgba(0,0,0,.35) !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.25);
+}
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(button, .btn-sys, a[class*="btn"], .btn-panel):not(
+  .usermenu-item, .tema-opcion, .fondo-opcion, .btn-menu, .otpinput-slot, .chk-sys, .archivos-cat, .seg-tab, th *, .delbtn, .delbtn *,
+  [style*="background: none"], [style*="background: transparent"], [style*="background-color: transparent"], :disabled
+):hover {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(0,0,0,.18), 0 10px 26px rgba(0,0,0,.45) !important;
+}
+/* botones blancos/grises → cristal claro con letras blancas */
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(button, .btn-sys, a[class*="btn"]):is(
+  [style*="background: rgb(255, 255, 255)"], [style*="background: rgb(246, 246, 246)"], [style*="background: rgb(250, 250, 250)"], [style*="background: rgb(240, 240, 240)"]
+):not([aria-label^="Color "]),
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) .delbtn,
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) .asis-flecha.asis-flecha {
+  background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.08)) !important;
+  border: 1px solid rgba(255,255,255,.25) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 4px 14px rgba(0,0,0,.3) !important;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) .delbtn * { color: #fff !important; }
+/* el ✕ Quitar del tablero sigue rojo */
+html.con-fondo.vidrio-transparente body .dash button[title^="Quitar este widget"] {
+  color: #fff !important;
+  background: linear-gradient(180deg, rgba(255,90,100,.55), rgba(190,20,40,.55)) !important;
+  border-color: rgba(255,160,170,.55) !important;
+}
+/* campos: cristal con letras blancas */
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, .ventas-container) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
+  background-color: rgba(255,255,255,.10) !important;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0)) !important;
+  border: 1px solid rgba(255,255,255,.22) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 2px 6px rgba(0,0,0,.2) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, .ventas-container) :is(input, textarea)::placeholder { color: rgba(255,255,255,.55) !important; }
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, .ventas-container) :is(input, select, textarea):focus {
+  border-color: rgba(255,255,255,.5) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 0 0 3px color-mix(in srgb, var(--acento) 40%, transparent) !important;
+  outline: none;
+}
+html.con-fondo.vidrio-transparente body select option { background: #1e1e1c; color: #fff; }
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) select { color-scheme: dark; }
+/* barra de "Editar tablero" encima de cada widget */
+html.con-fondo.vidrio-transparente body .dash [style*="background: rgb(246, 246, 246)"][style*="dashed"] {
+  background: rgba(255,255,255,.10) !important;
+  border: 1px solid rgba(255,255,255,.2) !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25) !important;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+html.con-fondo.vidrio-transparente body .dash [style*="dashed"] button[aria-label^="Color "] {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 6px rgba(0,0,0,.35) !important;
+  border-color: rgba(255,255,255,.45) !important;
+}
+html.con-fondo.vidrio-transparente body .dash .panel-agregar { background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.3) !important; }
+
+/* ==========================================================================
+   MONITOR (más de 1000 px, tema Minimalista): el menú lateral se esconde solo
+   y el contenido usa todo el ancho. Se abre con ☰ o llevando el cursor a la orilla izquierda.
+   ========================================================================== */
+.borde-menu{display:none}
+@media (min-width:1001px){
+  html[data-tema="minimal"] body .borde-menu{display:block;position:fixed;left:0;top:0;width:14px;height:100vh;z-index:1140}
+  html[data-tema="minimal"] body .sidebar{
+    position:fixed !important;top:0;left:0;height:100vh;z-index:1150;
+    transform:translateX(-105%);transition:transform .32s cubic-bezier(.22,1,.36,1), box-shadow .32s;
+    box-shadow:none !important;
+  }
+  html[data-tema="minimal"] body .sidebar.abierta{transform:translateX(0);box-shadow:12px 0 50px rgba(0,0,0,.22) !important}
+  html.con-fondo.vidrio-transparente[data-tema="minimal"] body .sidebar.abierta{box-shadow:inset -1px 0 0 rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.25), 12px 0 60px rgba(0,0,0,.45) !important}
+  html[data-tema="minimal"] body .contenido{width:100%;padding-top:84px !important}
+  /* el botón ☰ de vidrio, igual que en tablet */
+  html[data-tema="minimal"] body .btn-menu{
+    display:flex !important;align-items:center;justify-content:center;
+    border-radius:14px !important;
+    background:rgba(255,255,255,.72) !important;color:#1c1c1a !important;
+    border:1px solid rgba(255,255,255,.8) !important;
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 4px 14px rgba(0,0,0,.18) !important;
+  }
+  html.con-fondo.vidrio-transparente[data-tema="minimal"] body .btn-menu{
+    background:rgba(255,255,255,.12) !important;color:#fff !important;border-color:rgba(255,255,255,.25) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px rgba(0,0,0,.35) !important;
+  }
+  html[data-tema="minimal"] body .btn-menu.abierto{display:none !important}
+  /* el oscurecido de atrás, muy suave en monitor */
+  html[data-tema="minimal"] body .fondo-menu.visible{background:rgba(0,0,0,.12)}
+}
