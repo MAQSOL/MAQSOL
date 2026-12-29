@@ -4,8 +4,6 @@
 import { useEffect, useState } from "react";
 import { yaInstalada, puedeInstalar, escucharInstalar, instalar, esIOS } from "../utils/instalarApp";
 
-const paso = { display: "flex", gap: 10, alignItems: "flex-start", margin: "0 0 12px", fontSize: 15, lineHeight: 1.4 };
-const num = { flex: "0 0 26px", height: 26, background: "var(--acento)", color: "#fff", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" };
 
 // paraOperador: el botón grande del QR de las máquinas y de "Soy operador"; instala la app que abre en /operador
 // compacto: botón chico de los accesos rápidos de Inicio (estilo .accion-rapida de App.css)
@@ -23,18 +21,19 @@ export default function DescargarApp({ paraOperador = false, compacto = false })
   const ios = esIOS();
   const sitio = paraOperador ? "maqsol.vercel.app/operador" : "maqsol.vercel.app";
   const nombreApp = paraOperador ? "MAQSOL Operador" : "MAQSISTEM";
+  // pasos cortos (la ventanita se ve en App.css: .app-ayuda)
   const pasos = ios
     ? [
         paraOperador
-          ? <>Abre <a href="/operador"><b>{sitio}</b></a> en <b>Safari</b> (en Chrome de iPhone no se puede).</>
-          : <>Abre <b>{sitio}</b> en <b>Safari</b> (en Chrome de iPhone no se puede).</>,
-        <>Toca el botón <b>Compartir</b> (el cuadro con la flecha hacia arriba <b>⬆</b>), abajo o arriba de la pantalla.</>,
-        <>Elige <b>“Agregar a pantalla de inicio”</b> y toca <b>Agregar</b>.</>,
+          ? <>Abre <a href="/operador"><b>{sitio}</b></a> en <b>Safari</b></>
+          : <>Abre <b>{sitio}</b> en <b>Safari</b></>,
+        <>Toca <b>Compartir ⬆</b></>,
+        <>Elige <b>Agregar a inicio</b></>,
       ]
     : [
-        <>En <b>Chrome</b>, toca los <b>tres puntos ⋮</b> de arriba a la derecha.</>,
-        <>Elige <b>“Instalar app”</b> o <b>“Agregar a la pantalla principal”</b>.</>,
-        <>Toca <b>Instalar</b>. Aparece el ícono de {nombreApp} junto a tus apps.</>,
+        <>Toca <b>⋮</b> arriba a la derecha</>,
+        <>Elige <b>Instalar app</b></>,
+        <>Toca <b>Instalar</b></>,
       ];
 
   const icono = (
@@ -54,18 +53,14 @@ export default function DescargarApp({ paraOperador = false, compacto = false })
       </button>
 
       {ayuda && (
-        <div onClick={() => setAyuda(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", zIndex: 3000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-          <div role="dialog" aria-label="Descargar app" onClick={(e) => e.stopPropagation()}
-            style={{ background: "#fff", width: "100%", maxWidth: 420, padding: 24, border: "3px solid #111", boxShadow: "8px 8px 0 #111", textAlign: "left", boxSizing: "border-box" }}>
-            <h3 style={{ margin: "0 0 4px" }}>Descargar {nombreApp}</h3>
-            <p style={{ margin: "0 0 16px", color: "#888", fontSize: 13.5 }}>
-              {ios ? "En iPhone se instala desde Safari:" : "Instálala desde el menú de Chrome:"}
-            </p>
-            {pasos.map((t, i) => (
-              <div key={i} style={paso}><span style={num}>{i + 1}</span><span>{t}</span></div>
-            ))}
-            {!ios && <p style={{ margin: "4px 0 16px", color: "#999", fontSize: 12.5 }}>Si no aparece “Instalar app”, recarga la página y espera unos segundos.</p>}
-            <button type="button" className="btn-sys" style={{ width: "100%", padding: "10px 0" }} onClick={() => setAyuda(false)}>Entendido</button>
+        <div className="app-ayuda-fondo" onClick={() => setAyuda(false)}>
+          <div className="app-ayuda" role="dialog" aria-label={`Descargar ${nombreApp}`} onClick={(e) => e.stopPropagation()}>
+            <span className="app-ayuda-icono">{icono}</span>
+            <h3>Descargar {nombreApp}</h3>
+            <ol>
+              {pasos.map((t, i) => <li key={i}><span>{i + 1}</span><p>{t}</p></li>)}
+            </ol>
+            <button type="button" className="app-ayuda-ok" onClick={() => setAyuda(false)}>Listo</button>
           </div>
         </div>
       )}
