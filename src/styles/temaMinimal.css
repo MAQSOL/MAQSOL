@@ -599,3 +599,24 @@ html[data-tema="minimal"] .ventas-container .chk-sys:has(input:checked) {
   background: color-mix(in srgb, var(--acento) 8%, #fff);
   color: var(--acento);
 }
+
+/* botón "Cotizaciones": animación al pasar el cursor (se eleva, brilla y el ícono se mueve) */
+html[data-tema="minimal"] body .historial-mostrar-btn {
+  transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease, filter .25s ease !important;
+}
+html[data-tema="minimal"] body .historial-mostrar-btn:hover {
+  transform: translateY(-3px) scale(1.04) !important;
+  filter: brightness(1.12);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--acento) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.25) !important;
+}
+html[data-tema="minimal"] body .historial-mostrar-btn:active {
+  transform: translateY(0) scale(.97) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18) !important;
+}
+html[data-tema="minimal"] body .historial-mostrar-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--acento) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-tema="minimal"] body .historial-mostrar-btn:hover { transform: none !important; }
+}
