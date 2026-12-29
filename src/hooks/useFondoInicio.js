@@ -96,6 +96,6 @@ export function useFondoInicio() {
 
   return {
     activo, ajustes: f, imagen, urlFoto, subiendo, cambiar, subirFoto,
-    vars: activo ? { "--vidrio-alfa": f.alfa / 100, "--vidrio-blur": f.blur + "px" } : {},
+    vars: activo ? { "--vidrio-alfa": Math.max(35, f.alfa) / 100, "--vidrio-blur": f.blur + "px" } : {},
   };
 }

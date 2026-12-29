@@ -1,5 +1,5 @@
 ﻿import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth, PALETA_COLORES } from "../contexts/AuthContext";
 import OtpInput from "./OtpInput";
@@ -79,6 +79,7 @@ function IconoMenu({ tipo }) {
   const trazos = {
     foto: (<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></>),
     apodo: (<><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></>),
+    tablero: (<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>),
     fondo: (<><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></>),
     tema: (<><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" /></>),
     config: (<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>),
@@ -114,6 +115,7 @@ export default function UserMenu() {
   const [abierto, setAbierto] = useState(false);
   const [vista, setVista] = useState(null); // null | 'foto' | 'apodo' | 'config' | 'tema' | 'fondo'
   const fondo = useFondoInicio(); // fondo de Inicio y vidrio, también se cambia desde aquí
+  const enInicio = useLocation().pathname === "/";
   const [tema, setTema] = useState(temaActual);
   const [apodo, setApodo] = useState("");
   const [pass1, setPass1] = useState("");
@@ -283,6 +285,11 @@ export default function UserMenu() {
           <button className="usermenu-item" style={estiloItem} onClick={() => setVista("fondo")}>
             <IconoMenu tipo="fondo" />Fondo de Inicio
           </button>
+          {enInicio && (
+            <button className="usermenu-item" style={estiloItem} onClick={() => { setAbierto(false); window.dispatchEvent(new Event("maqsol:editar-tablero")); }}>
+              <IconoMenu tipo="tablero" />Editar tablero
+            </button>
+          )}
           <button className="usermenu-item" style={estiloItem} onClick={() => setVista("config")}>
             <IconoMenu tipo="config" />Configuración
           </button>

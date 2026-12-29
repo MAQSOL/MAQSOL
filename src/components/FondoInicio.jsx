@@ -72,7 +72,7 @@ export function ControlesFondo({ fondo }) {
 
       <label className="fondo-rango">
         <span>Vidrio <small>{a.alfa < 35 ? "transparente" : a.alfa > 70 ? "sólido" : "medio"}</small></span>
-        <input type="range" min="15" max="90" value={a.alfa} onChange={(e) => cambiar({ alfa: Number(e.target.value) })} />
+        <input type="range" min="35" max="92" value={a.alfa} onChange={(e) => cambiar({ alfa: Number(e.target.value) })} />
       </label>
       <label className="fondo-rango">
         <span>Desenfoque <small>{a.blur} px</small></span>

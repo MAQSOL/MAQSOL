@@ -4,7 +4,7 @@ import Sidebar from "../components/Sidebar";
 import DeleteButton from "../components/DeleteButton";
 import UserMenu from "../components/UserMenu";
 import DescargarApp from "../components/DescargarApp";
-import { CapaFondo, BotonFondo } from "../components/FondoInicio";
+import { CapaFondo } from "../components/FondoInicio";
 import { useFondoInicio } from "../hooks/useFondoInicio";
 import logoIndeco from "../assets/indeco-logo.png";
 import Contador from "../components/Contador";
@@ -157,6 +157,15 @@ function Dashboard() {
   const [tablero, setTablero] = useState(() => normalizarTablero(user?.user_metadata?.tablero));
   const [notasTexto, setNotasTexto] = useState(tablero.notas);
   const [editando, setEditando] = useState(false);
+  // "Editar tablero" se abre desde el menú de perfil (ajustes)
+  useEffect(() => {
+    const abrir = () => {
+      setEditando(true);
+      setTimeout(() => document.querySelector(".barra-tablero")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    };
+    window.addEventListener("maqsol:editar-tablero", abrir);
+    return () => window.removeEventListener("maqsol:editar-tablero", abrir);
+  }, []);
   const tableroDe = useRef(user?.id || null);
   useEffect(() => {
     // si la sesión llega después de abrir la página, se toma el tablero guardado de ese usuario
@@ -855,19 +864,19 @@ function Dashboard() {
 
         </section>
 
-        <div className="barra-tablero" style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "10px", flexWrap: "wrap", margin: "0 0 14px" }}>
+        {/* solo mientras se edita el tablero (se abre desde el menú de perfil → Editar tablero) */}
+        {editando && <div className="barra-tablero" style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "10px", flexWrap: "wrap", margin: "0 0 14px" }}>
           {editando && <span style={{ fontSize: "13px", color: "#666", marginRight: "auto" }}>Mueve, cambia el color o quita tus widgets. Solo cambia <b>tu</b> tablero.</span>}
           {editando && (
             <button type="button" className="btn-sys" onClick={restablecerTablero} style={{ background: "#fff", color: "#111", border: "2px solid #111", borderRadius: 0, padding: "9px 16px", fontWeight: 800, fontSize: "13px", cursor: "pointer", fontFamily: "'Montserrat',sans-serif" }}>
               Restablecer
             </button>
           )}
-          <BotonFondo fondo={fondo} />
           <button type="button" className="btn-sys" onClick={() => setEditando((v) => !v)}
             style={{ background: editando ? "#2e7d32" : "#111", color: "#fff", border: "2px solid #111", borderRadius: 0, padding: "9px 18px", fontWeight: 800, fontSize: "13px", cursor: "pointer", fontFamily: "'Montserrat',sans-serif" }}>
             {editando ? "✓ Listo" : "✎ Editar tablero"}
           </button>
-        </div>
+        </div>}
 
         <section className="paneles">
           {widgetsVisibles.map((w, i) => {

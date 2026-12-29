@@ -799,8 +799,8 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 .dash.con-fondo .barra-tablero .btn-sys,
 .dash.con-fondo .btn-fondo{
   background:linear-gradient(155deg, rgba(255,255,255,calc(var(--vidrio-alfa,.6) + .16)) 0%, rgba(255,255,255,var(--vidrio-alfa,.6)) 42%, rgba(255,255,255,calc(var(--vidrio-alfa,.6) - .1)) 100%) !important;
-  -webkit-backdrop-filter:blur(var(--vidrio-blur,20px)) saturate(185%) brightness(1.04);
-  backdrop-filter:blur(var(--vidrio-blur,20px)) saturate(185%) brightness(1.04);
+  -webkit-backdrop-filter:blur(var(--vidrio-blur,20px)) saturate(160%) brightness(1.14);
+  backdrop-filter:blur(var(--vidrio-blur,20px)) saturate(160%) brightness(1.14);
   border:1px solid rgba(255,255,255,.6) !important;
   box-shadow:var(--vidrio-sombra) !important;
 }
@@ -881,7 +881,7 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 .dash.con-fondo .usermenu-texto small,
 .dash.con-fondo .aviso-migrar-texto p,
 .dash.con-fondo :is(.card,.panel) :is([style*="color: rgb(153, 153, 153)"],[style*="color: rgb(136, 136, 136)"],[style*="color: rgb(170, 170, 170)"],[style*="color: rgb(187, 187, 187)"],[style*="color: rgb(119, 119, 119)"],[style*="color: rgb(195, 201, 209)"],[style*="color: rgb(102, 102, 102)"]){
-  color:#4d4d48 !important;
+  color:#2f2f2b !important;
 }
 
 /* menú lateral de vidrio mientras se ve el fondo de Inicio */
@@ -897,3 +897,20 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 .app:has(.dash.con-fondo) .sidebar a:hover{background:rgba(255,255,255,.45) !important}
 .app:has(.dash.con-fondo) .sidebar a[aria-current="page"]{background:rgba(255,255,255,.7) !important}
 .app:has(.dash.con-fondo) .sidebar a[aria-current="page"] .rail-icono{background:var(--acento) !important;color:#fff}
+
+/* sobre el vidrio: textos de las tarjetas oscuros y nítidos */
+.dash.con-fondo .card h3{color:#262623 !important;font-weight:600}
+.dash.con-fondo .card p{color:#3a3a35 !important}
+.dash.con-fondo .card .numero{color:#111 !important}
+
+/* Inicio: tarjetas de números en cuadros compactos (4 en fila; en celular, 2 x 2) */
+@media (max-width:1400px){ .dash .cards-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:14px} }
+@media (max-width:1000px){
+  .dash .cards-grid .card{padding:16px 14px !important}
+  .dash .cards-grid .card h3{font-size:11px !important;line-height:1.25}
+  .dash .cards-grid .card p{font-size:12px !important;margin-top:4px}
+}
+@media (max-width:700px){
+  .dash .cards-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:12px}
+  .dash .cards-grid .card{aspect-ratio:1.15;display:flex !important;flex-direction:column;justify-content:space-between}
+}
