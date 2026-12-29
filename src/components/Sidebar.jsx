@@ -35,7 +35,9 @@ function Sidebar() {
     html.classList.toggle("con-fondo", activo);
     html.style.setProperty("--vidrio-alfa", alfa);
     html.style.setProperty("--vidrio-blur", blur);
-    return () => html.classList.remove("con-fondo"); // p. ej. al salir al login
+    // vidrio al mínimo: modo cristal oscuro y transparente con letras blancas
+    html.classList.toggle("vidrio-transparente", activo && Number(alfa) <= 0.45);
+    return () => html.classList.remove("con-fondo", "vidrio-transparente"); // p. ej. al salir al login
   }, [activo, alfa, blur]);
 
   return (

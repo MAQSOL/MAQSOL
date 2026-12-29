@@ -886,7 +886,8 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 
 /* menú lateral de vidrio mientras se ve el fondo de Inicio */
 html.con-fondo .sidebar{
-  background:rgba(255,255,255,.5) !important;
+  --vidrio-menu:clamp(.5, calc(.5 + (var(--vidrio-alfa,.35) - .35) * .75), .92);
+  background:rgba(255,255,255,var(--vidrio-menu,.5)) !important;
   -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
   border-right:1px solid rgba(255,255,255,.45) !important;
   box-shadow:inset -1px 0 0 rgba(255,255,255,.35), 8px 0 40px rgba(0,0,0,.12) !important;
@@ -1171,3 +1172,78 @@ html body .dash > .header .header-derecha{align-self:flex-end;margin-top:auto}
   html body .dash > .header{position:relative !important}
   html body .dash > .header .header-derecha{position:absolute !important;top:auto !important;bottom:0 !important;right:0 !important}
 }
+
+/* ==========================================================================
+   VIDRIO AL MÍNIMO (html.vidrio-transparente): cristal claro sobre la foto,
+   sin el gris lodoso; letras blancas y bordes de luz
+   ========================================================================== */
+html.con-fondo.vidrio-transparente body :is(
+  .dash .card, .dash .panel, .dash .aviso-migrar,
+  .ventas-container > .panel:not(:first-child):not(:has(> .acciones-panel)),
+  .ventas-container .acciones-panel,
+  .contenido:not(.dash) .panel:not(.ventas-container > .panel):not(.sin-tarjeta),
+  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]:not([style*="background: var(--acento)"]),
+  [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
+) {
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 55%),
+    linear-gradient(160deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.04) 60%, rgba(255,255,255,.07) 100%) !important;
+  -webkit-backdrop-filter: blur(calc(var(--vidrio-blur,20px) + 8px)) saturate(185%) brightness(.92) !important;
+  backdrop-filter: blur(calc(var(--vidrio-blur,20px) + 8px)) saturate(185%) brightness(.92) !important;
+  border: 1px solid rgba(255,255,255,.22) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.45),
+    inset 0 -1px 0 rgba(255,255,255,.08),
+    inset 0 0 24px rgba(255,255,255,.05),
+    0 18px 50px rgba(0,0,0,.35) !important;
+  color: #fff !important;
+}
+html.con-fondo.vidrio-transparente body :is(
+  .dash .card, .dash .panel, .dash .aviso-migrar,
+  .ventas-container > .panel:not(:first-child):not(:has(> .acciones-panel)),
+  .contenido:not(.dash) .panel:not(.ventas-container > .panel):not(.sin-tarjeta),
+  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]:not([style*="background: var(--acento)"]),
+  [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
+):is(:hover, :focus-within) {
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 55%),
+    linear-gradient(160deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.07) 100%) !important;
+  border-color: rgba(255,255,255,.4) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 24px 60px rgba(0,0,0,.42) !important;
+}
+/* letras blancas (menos dentro de botones, campos y etiquetas de color) */
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(
+  .card, .panel, .aviso-migrar, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"], [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
+) :is(h1, h2, h3, h4, h5, p, span, strong, b, small, label, div, td, th, li, a:not([class*="btn"])):not(
+  button, button *, input, select, textarea, option, .delbtn *, .accion-icono, .accion-icono *,
+  [style*="background"], [style*="background"] *, [class*="badge"], [class*="badge"] *, [class*="pill"]
+):not([style^="color:"]):not([style*="; color:"]) {
+  color: #fff !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.25);
+}
+/* textos grises (notas, subtítulos) → blanco suave */
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(.card, .panel, .aviso-migrar, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]) :is(
+  [style*="color: rgb(153, 153, 153)"], [style*="color: rgb(136, 136, 136)"], [style*="color: rgb(119, 119, 119)"],
+  [style*="color: rgb(102, 102, 102)"], [style*="color: rgb(85, 85, 85)"], [style*="color: rgb(51, 51, 51)"], [style*="color: rgb(17, 17, 17)"]
+) {
+  color: rgba(255,255,255,.68) !important;
+}
+html.con-fondo.vidrio-transparente body .dash :is(.card, .panel) :is(p, small, .card-sub, [class*="sub"]) { color: rgba(255,255,255,.72) !important; }
+/* colores de estado (Vencido, Faltan…) un poco más vivos sobre el cristal */
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(.card, .panel) span[style^="color: rgb"]:not([style*="background"]) {
+  filter: brightness(1.45) saturate(1.2);
+  text-shadow: 0 1px 2px rgba(0,0,0,.3);
+}
+/* líneas divisorias claras */
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(.card, .panel) :is(a, div, li, tr, td, hr, .widget-titulo, h3, h4) {
+  border-color: rgba(255,255,255,.14) !important;
+}
+/* encabezados de tabla en cristal */
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body table thead tr:not([style*="var(--acento)"]) > th:not([style*="var(--acento)"]) {
+  background: rgba(255,255,255,.08) !important;
+  color: rgba(255,255,255,.8) !important;
+  border-bottom: 1px solid rgba(255,255,255,.18) !important;
+}
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body tbody tr:hover > td:not([style*="background"]) { background-color: rgba(255,255,255,.08) !important; }
+/* ícono del aviso de migrar */
+html.con-fondo.vidrio-transparente body .dash .aviso-migrar-icono { background: rgba(255,255,255,.16) !important; color: #fff !important; border-color: rgba(255,255,255,.25) !important; }
