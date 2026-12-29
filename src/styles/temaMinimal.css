@@ -1079,3 +1079,5 @@ html.con-fondo[data-tema="minimal"] body span[style*="border-radius: 20px"][styl
   text-shadow: none !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 8px rgba(0,0,0,.18);
 }
+/* etiquetas de estado: esquinas apenas redondeadas (no pastilla) */
+html[data-tema="minimal"] body span[style*="border-radius: 20px"][style*="padding: 3px 10px"] { border-radius: 6px !important; }
