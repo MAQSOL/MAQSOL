@@ -1331,16 +1331,20 @@ html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(button, .btn-
   [style*="background: rgb(255, 255, 255)"], [style*="background: rgb(246, 246, 246)"], [style*="background: rgb(250, 250, 250)"],
   [style*="background: rgb(240, 240, 240)"], [style*="dashed"] *
 ) {
-  background-image: linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.08) 48%, rgba(255,255,255,0) 52%, rgba(0,0,0,.10) 100%) !important;
-  border: 1px solid rgba(255,255,255,.30) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.18), 0 6px 18px rgba(0,0,0,.35) !important;
-  text-shadow: 0 1px 1px rgba(0,0,0,.25);
+  background-image: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 70%) !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  border-radius: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: .01em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.25), 0 8px 22px -8px rgba(0,0,0,.6) !important;
+  text-shadow: none;
 }
 html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(button, .btn-sys, a[class*="btn"], .btn-panel):not(
   .usermenu-item, .tema-opcion, .fondo-opcion, .btn-menu, .otpinput-slot, .chk-sys, .archivos-cat, .seg-tab, th *, .delbtn, .delbtn *,
   [style*="background: none"], [style*="background: transparent"], [style*="background-color: transparent"], :disabled
 ):hover {
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(0,0,0,.18), 0 10px 26px rgba(0,0,0,.45) !important;
+  filter: brightness(1.1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 2px 4px rgba(0,0,0,.25), 0 14px 30px -8px rgba(0,0,0,.7) !important;
 }
 /* botones blancos/grises → cristal claro con letras blancas */
 html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(button, .btn-sys, a[class*="btn"]):is(
