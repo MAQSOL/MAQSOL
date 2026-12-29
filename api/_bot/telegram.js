@@ -230,6 +230,17 @@ export function crearAvisoJefes(d) {
   };
 }
 
+// aviso en privado al administrador del bot (quien escribió /admin en el grupo de los jefes):
+// problemas de la app de los operadores (celular sin espacio, envíos atorados, errores del servidor)
+export function crearAvisoAdmin(d) {
+  return async (texto) => {
+    const a = await d.db.config("admin");
+    if (!a?.chatId) return false;
+    await d.tg.texto(a.chatId, texto);
+    return true;
+  };
+}
+
 const AYUDA_GRUPO = "Hola 👋 Soy el bot de asistencias de *MAQSOL*.\n\nEscriban /activar y aquí les mando cada *entrada* y *salida* de los operadores con la foto del horómetro, y el *PDF* de cada reporte.\n\nLos operadores no ven este grupo.";
 
 async function atenderGrupo(m, d) {
@@ -260,6 +271,32 @@ async function atenderGrupo(m, d) {
     }
     await d.db.guardarSoporte(quien, [m.from.first_name, m.from.last_name].filter(Boolean).join(" "));
     return d.tg.texto(chatId, `✓ ${m.from.first_name || "Listo"}: las solicitudes de entrada fuera de horario te llegarán en privado.`);
+  }
+  // quien escribe /admin en el grupo de los jefes queda como administrador del bot: le llegan en privado los
+  // problemas de la app de los operadores. Solo hay uno; para cambiarlo, el actual escribe /quitaradmin.
+  if (cmd === "admin") {
+    if (activo !== chatId) return d.tg.texto(chatId, "Primero activen este grupo con /activar.");
+    const quien = m.from?.id;
+    if (!quien) return;
+    const actual = await d.db.config("admin");
+    if (actual?.chatId && String(actual.chatId) !== String(quien)) {
+      return d.tg.texto(chatId, `El administrador del bot es *${actual.nombre || "otra persona"}*. Para cambiarlo, que escriba /quitaradmin aquí.`);
+    }
+    try {
+      await d.tg.texto(quien, "✓ Listo, tú eres el *administrador* del bot. Aquí te llegan en privado los problemas de la app de los operadores (celular sin espacio, envíos atorados, errores del servidor), para que sepas qué pasó sin tener que preguntarles.");
+    } catch {
+      return d.tg.texto(chatId, "No te puedo escribir en privado. Abre el bot en privado, toca *Iniciar* y vuelve a escribir /admin aquí.");
+    }
+    await d.db.guardarConfig("admin", { chatId: String(quien), nombre: [m.from.first_name, m.from.last_name].filter(Boolean).join(" "), desde: new Date().toISOString() });
+    return d.tg.texto(chatId, `✓ ${m.from.first_name || "Listo"}: ahora eres el administrador del bot. Los avisos de problemas te llegan en privado.`);
+  }
+  if (cmd === "quitaradmin") {
+    if (activo !== chatId) return;
+    const actual = await d.db.config("admin");
+    if (!actual?.chatId) return d.tg.texto(chatId, "No hay administrador del bot. Para serlo, escribe /admin aquí.");
+    if (String(actual.chatId) !== String(m.from?.id)) return d.tg.texto(chatId, `Solo *${actual.nombre || "el administrador"}* puede quitarse.`);
+    await d.db.guardarConfig("admin", { chatId: "", nombre: "", desde: new Date().toISOString() });
+    return d.tg.texto(chatId, "Listo, ya no hay administrador del bot. Quien escriba /admin aquí queda como administrador.");
   }
   if (cmd === "desactivar") {
     if (activo !== chatId) return d.tg.texto(chatId, "Este grupo no está recibiendo las asistencias.");
