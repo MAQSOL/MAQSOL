@@ -22,8 +22,8 @@ const hora12 = (h) => {
   return `${hh % 12 || 12}:${String(mm || 0).padStart(2, "0")} ${hh < 12 ? "a. m." : "p. m."}`;
 };
 
-// la foto del celular pesa mucho: se achica a 1280 px antes de mandarla
-function achicarFoto(file, max = 1280) {
+// la foto del celular pesa mucho: se achica a 960 px y calidad 60% antes de mandarla (pesa ~1/3; el número del horómetro se sigue leyendo)
+function achicarFoto(file, max = 960, calidad = 0.6) {
   return new Promise((resolve, reject) => {
     const lector = new FileReader();
     lector.onerror = reject;
@@ -36,7 +36,7 @@ function achicarFoto(file, max = 1280) {
         c.width = Math.round(img.width * k);
         c.height = Math.round(img.height * k);
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL("image/jpeg", 0.75));
+        resolve(c.toDataURL("image/jpeg", calidad));
       };
       img.src = lector.result;
     };
