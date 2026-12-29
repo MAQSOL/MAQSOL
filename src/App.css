@@ -1851,3 +1851,7 @@ html:root body button.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-b
 html.con-fondo.vidrio-transparente:root body button.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton{color:rgba(255,255,255,.7) !important}
 html.con-fondo.vidrio-transparente:root body button.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton:hover:not(:disabled){color:#fff !important;background:rgba(255,255,255,.12) !important}
 html:root body [style*="position: fixed"] button.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton{transform:none !important}
+/* en Inicio el botón ☰ siempre se ve (ahí sí tiene su espacio arriba del título) */
+@media (min-width:1001px) and (hover:hover){
+  html[data-tema="minimal"]:has(.dash) body .btn-menu:not(.abierto){opacity:1;transform:none}
+}
