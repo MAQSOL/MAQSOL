@@ -1207,3 +1207,51 @@ html.con-fondo.vidrio-transparente[data-tema="minimal"] body input:is([type="che
 html.con-fondo.vidrio-transparente[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):checked {
   border-color: color-mix(in srgb, var(--acento) 60%, #fff) !important;
 }
+
+/* barras de desplazamiento delgadas y discretas (se engruesan un poco al pasar el cursor) */
+html[data-tema="minimal"] ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+html[data-tema="minimal"] ::-webkit-scrollbar-track { background: transparent; }
+html[data-tema="minimal"] ::-webkit-scrollbar-corner { background: transparent; }
+html[data-tema="minimal"] ::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,.18);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  min-width: 40px; min-height: 40px;
+}
+html[data-tema="minimal"] ::-webkit-scrollbar-thumb:hover { background-color: rgba(0,0,0,.34); border-width: 2px; }
+html[data-tema="minimal"] ::-webkit-scrollbar-thumb:active { background-color: var(--acento); }
+/* sobre el fondo con cristal: barrita blanca translúcida */
+html.con-fondo[data-tema="minimal"] ::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,.28); }
+html.con-fondo[data-tema="minimal"] ::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.5); }
+html.con-fondo[data-tema="minimal"] ::-webkit-scrollbar-thumb:active { background-color: color-mix(in srgb, var(--acento) 70%, #fff); }
+/* dentro de ventanas blancas sigue oscura */
+html.con-fondo[data-tema="minimal"] [style*="position: fixed"] ::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,.2); }
+
+/* vidrio al mínimo: el renglón bajo el cursor se aclara un poco (cristal), nunca blanco — las letras blancas se siguen leyendo */
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body tbody tr:is([style*="background: rgb(250, 245, 246)"], [style*="background: rgb(247, 247, 247)"]):not([style*="position: fixed"] *) {
+  background: transparent !important;
+}
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body tbody tr:is(:hover, :focus-within) > td:not([style*="position: fixed"] *),
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body .fila-asis:hover > td {
+  background-color: rgba(255,255,255,.11) !important;
+}
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body tbody tr:is(:hover, :focus-within) > td:first-child:not([style*="position: fixed"] *),
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body .fila-asis:hover > td:first-child {
+  box-shadow: inset 3px 0 0 rgba(255,255,255,.75) !important;
+}
+
+/* vidrio al mínimo: textos y ligas en azul oscuro dentro de tablas y tarjetas → azul claro legible */
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body :is(td, th, .card, .panel, [style*="min-height: 100vh"]) :is(
+  [style*="color: rgb(11, 61, 145)"], [style*="color: rgb(13, 71, 161)"], [style*="color: rgb(21, 101, 192)"],
+  [style*="color: rgb(25, 118, 210)"], [style*="color: rgb(29, 92, 143)"], [style*="color: rgb(30, 64, 175)"],
+  [style*="color: rgb(37, 99, 235)"], [style*="color: rgb(0, 51, 102)"], [style*="color: var(--acento)"]
+):not([style*="background"]):not([style*="position: fixed"] *):not(.sidebar *),
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body td:is(
+  [style*="color: rgb(11, 61, 145)"], [style*="color: rgb(13, 71, 161)"], [style*="color: rgb(21, 101, 192)"],
+  [style*="color: rgb(25, 118, 210)"], [style*="color: rgb(29, 92, 143)"], [style*="color: rgb(30, 64, 175)"],
+  [style*="color: rgb(37, 99, 235)"], [style*="color: rgb(0, 51, 102)"], [style*="color: var(--acento)"]
+):not([style*="position: fixed"] *),
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body td a:not([style*="background"]):not([class*="btn"]):not([style*="position: fixed"] *) {
+  color: #8cc4ff !important;
+}
