@@ -41,6 +41,10 @@
     {
       "path": "/api/telegram?avisar=equipos",
       "schedule": "5 13 * * *"
+    },
+    {
+      "path": "/api/telegram?avisar=asistencia",
+      "schedule": "10 13 * * 1-6"
     }
   ]
 }

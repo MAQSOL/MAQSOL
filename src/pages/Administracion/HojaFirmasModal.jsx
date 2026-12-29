@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { hojaFirmasAsistenciaPDF, extraDelDia, periodoTexto, HORARIO_BASE } from "../../utils/hojaFirmasAsistencia";
+import { hojaFirmasAsistenciaPDF, periodoTexto, HORARIO_BASE } from "../../utils/hojaFirmasAsistencia";
 
 /*
  * Ventana para sacar la hoja semanal de asistencia PARA FIRMAR (PDF carta horizontal).
@@ -79,7 +79,7 @@ export default function HojaFirmasModal({ lista, colaboradores, guardarColaborad
             <thead>
               <tr>
                 <th style={th}>Sale</th><th style={{ ...th, width: 70 }}>No. nómina</th><th style={th}>Nombre (apellidos primero)</th><th style={th}>Puesto</th>
-                <th style={{ ...th, width: 74 }}>Entrada</th><th style={{ ...th, width: 74 }}>Salida L-V</th><th style={{ ...th, width: 74 }}>Salida sáb.</th><th style={{ ...th, width: 54 }}>T.E./día</th>
+                <th style={{ ...th, width: 74 }}>Entrada</th><th style={{ ...th, width: 74 }}>Salida L-V</th><th style={{ ...th, width: 74 }}>Salida sáb.</th>
               </tr>
             </thead>
             <tbody>
@@ -92,7 +92,6 @@ export default function HojaFirmasModal({ lista, colaboradores, guardarColaborad
                   <td style={td}><input style={campo} value={f.entrada} onChange={(e) => cambiar(f.id, "entrada", e.target.value)} placeholder="08:00" /></td>
                   <td style={td}><input style={campo} value={f.salida} onChange={(e) => cambiar(f.id, "salida", e.target.value)} placeholder="18:00" /></td>
                   <td style={td}><input style={campo} value={f.salidaSabado} onChange={(e) => cambiar(f.id, "salidaSabado", e.target.value)} placeholder="13:00" /></td>
-                  <td style={{ ...td, textAlign: "center", fontWeight: 700 }}>{horaOk(f.entrada) && horaOk(f.salida) ? extraDelDia(f.entrada, f.salida) : "—"}</td>
                 </tr>
               ))}
             </tbody>

@@ -38,22 +38,11 @@ export const minutosATexto = (min) => {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 };
 
-/** Minutos extra de un día: lo que pase de las 18:00; el domingo (descanso) cuenta todo lo trabajado. */
-export const extrasDelDia = (dia, indice) => {
-  if (dia.estado !== "A") return 0;
-
-  const entrada = aMinutos(dia.entrada);
-  const salida = aMinutos(dia.salida);
-  if (salida === null) return 0;
-
-  if (indice === DIA_DESCANSO) {
-    if (entrada === null) return 0;
-    const trabajado = salida - entrada;
-    return trabajado > 0 ? trabajado : 0;
-  }
-
-  const jornada = aMinutos("18:00");
-  return salida > jornada ? salida - jornada : 0;
+/** Minutos extra de un día: SOLO los que la oficina pone a mano (ya no se calculan solos). */
+export const extrasDelDia = (dia) => {
+  if (!dia || dia.estado !== "A") return 0;
+  const m = Math.round(Number(dia.extrasMin) || 0);
+  return m > 0 ? m : 0;
 };
 
 /**

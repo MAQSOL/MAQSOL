@@ -179,7 +179,7 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
     filas.slice(h * porHoja, (h + 1) * porHoja).forEach((t, k) => {
       const n = h * porHoja + k + 1;
       const ent = t.entrada || HORARIO_BASE.entrada, sal = t.salida || HORARIO_BASE.salida, salSab = t.salidaSabado || HORARIO_BASE.salidaSabado;
-      const te = extraDelDia(ent, sal);
+      // el tiempo extra ya no se calcula: va en blanco y se escribe a mano
       // datos del trabajador (ocupan los dos renglones)
       caja(xNo, y, wNo, H_BLOQUE); texto(String(n), xNo, y, wNo, H_BLOQUE, { sz: 7.5, color: GRIS });
       caja(xNum, y, wNum, H_BLOQUE); texto(t.numNomina || "", xNum, y, wNum, H_BLOQUE, { sz: 8 });
@@ -191,13 +191,12 @@ export function hojaFirmasAsistenciaPDF({ trabajadores = [], lunes, semana, desc
         caja(xDia(i), y, wDia, H_FILA_HORARIO, dom ? FONDO : null);
         texto(dom ? "—" : `${ent} – ${sab ? salSab : sal}`, xDia(i), y, wDia, H_FILA_HORARIO, { sz: 6, color: GRIS });
         caja(xDia(i) + wDia, y, wTE, H_FILA_HORARIO, dom ? FONDO : null);
-        texto(String(dom || sab ? 0 : te), xDia(i) + wDia, y, wTE, H_FILA_HORARIO, { sz: 6, color: GRIS });
         caja(xDia(i), y + H_FILA_HORARIO, wDia, H_FILA_FIRMA, dom ? FONDO : null);
         if (dom) texto("DESCANSO", xDia(i), y + H_FILA_HORARIO, wDia, H_FILA_FIRMA, { sz: 6.5, color: GRIS });
         caja(xDia(i) + wDia, y + H_FILA_HORARIO, wTE, H_FILA_FIRMA, dom ? FONDO : null);
       }
       caja(xTotD, y, wTot, H_BLOQUE); texto("6", xTotD, y, wTot, H_BLOQUE, { sz: 10, bold: true });
-      caja(xTotE, y, wTot, H_BLOQUE); texto(String(te * 5), xTotE, y, wTot, H_BLOQUE, { sz: 10, bold: true });
+      caja(xTotE, y, wTot, H_BLOQUE);
       y += H_BLOQUE;
     });
     pie(h + 1, totalHojas);

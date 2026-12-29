@@ -13,6 +13,7 @@ import { registrarActividad } from "../../utils/actividad";
 import { DIAS, DIA_DESCANSO, lunesDeLaSemana, numeroDeSemana, formatoCorto, minutosATexto, extrasDelDia } from "../../utils/semanas";
 import HistorialAsistencias from "./HistorialAsistencias";
 import { hora12 } from "../../utils/hora12";
+import { llenarSemanaAuto, isoLocal, HORARIO_AUTO } from "../../utils/asistenciaAuto";
 import DetalleQR, { CeldaQR, AvisoPendientesQR, EtiquetaUsuarioQR, RegistroManualQR } from "./AsistenciaQR";
 import CampoOperador from "../../components/CampoOperador";
 import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion, pareceOperador, tipoDe, rolDe } from "../../utils/operadoresQR";
@@ -191,7 +192,13 @@ function Asistencias() {
     }
     guardarColaboradores(
       colaboradores.map((c) =>
-        c.id === editando.id ? { ...c, nombre, puesto: (editando.puesto || "").trim(), esOperador, usuarioQR } : c
+        c.id === editando.id
+          ? {
+              ...c, nombre, puesto: (editando.puesto || "").trim(), esOperador, usuarioQR,
+              // asistencia automática: desde el lunes de esta semana (se llenan los días vacíos hasta hoy)
+              asistenciaAuto: editando.auto ? (c.asistenciaAuto || { ...HORARIO_AUTO, desde: isoLocal(lunesDeLaSemana(new Date())) }) : null
+            }
+          : c
       )
     );
     setEditando(null);
@@ -223,6 +230,7 @@ function Asistencias() {
   // ==========================
 
   const [registros, setRegistros] = useState({});
+  const [cargado, setCargado] = useState(false); // ya llegaron las asistencias de la base
   const [registrosQR, setRegistrosQR] = useState({}); // lo que marcan los operadores desde el QR (tabla aparte)
   const [detalleQR, setDetalleQR] = useState(null); // { c, i }: día marcado por QR abierto
   const { esAdminReal } = useAuth(); // solo un administrador cambia la hora que marcó el operador
@@ -251,6 +259,7 @@ function Asistencias() {
         .then(({ data }) => {
           if (!data || guardando.current) return;
           setRegistros(porSemana(data));
+          setCargado(true);
         });
       supabase
         .from("asistencias_qr")
@@ -293,6 +302,20 @@ function Asistencias() {
       guardando.current--;
     }
   };
+
+  // asistencia automática (ej. Jonatan): al abrir la semana se llenan sus días vacíos hasta hoy
+  const autoHecho = useRef("");
+  useEffect(() => {
+    if (!cargado || !colaboradores.some((c) => c.asistenciaAuto && !c.baja)) return;
+    const fechasISO = fechasSemana.map(isoLocal);
+    const hoyISO = isoLocal(new Date());
+    const llave = claveSemana + "|" + hoyISO + "|" + colaboradores.filter((c) => c.asistenciaAuto).map((c) => c.id).join(",");
+    if (autoHecho.current === llave) return;
+    if (!llenarSemanaAuto(registros[claveSemana], colaboradores, fechasISO, hoyISO).cambios) { autoHecho.current = llave; return; }
+    autoHecho.current = llave;
+    Promise.resolve().then(() => escribirSemana((semana) => llenarSemanaAuto(semana, colaboradores, fechasISO, hoyISO).semana));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cargado, claveSemana, colaboradores, registros]);
 
   const obtenerDia = (id, i) =>
     registros?.[claveSemana]?.[id]?.[i] || {
@@ -460,7 +483,7 @@ function Asistencias() {
   const actualizarDia = (id, i, cambios) =>
     escribirSemana((semana) => {
       if (!semana[id]) semana[id] = {};
-      semana[id][i] = { ...DIA_VACIO, ...(semana[id][i] || {}), ...cambios };
+      semana[id][i] = { ...DIA_VACIO, ...(semana[id][i] || {}), ...cambios, editado: true, auto: false };
       return semana;
     });
 
@@ -1180,7 +1203,7 @@ function Asistencias() {
                                   {c.nombre}
                                 </strong>
                                 <button
-                                  onClick={() => setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: c.esOperador === true, usuarioQR: c.usuarioQR || "" })}
+                                  onClick={() => setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: c.esOperador === true, usuarioQR: c.usuarioQR || "", auto: !!c.asistenciaAuto })}
                                   title="Editar nombre y puesto"
                                   aria-label={"Editar " + c.nombre}
                                   style={{
@@ -1211,6 +1234,11 @@ function Asistencias() {
                                     DE BAJA
                                   </span>
                                 )}
+                                {c.asistenciaAuto && !c.baja && (
+                                  <span title="Su asistencia se registra sola (L-V 8:00 AM a 6:00 PM, sáb. 8:00 AM a 1:00 PM)" style={{ marginLeft: "8px", fontSize: "10px", fontWeight: "800", color: "#1d4f91", background: "#e8f0fb", padding: "2px 7px", borderRadius: 0, whiteSpace: "nowrap" }}>
+                                    AUTOMÁTICA
+                                  </span>
+                                )}
                                 <br />
                                 <small style={{ color: "#999" }}>{c.puesto}</small>
                                 {(c.esOperador === true || pareceOperador(c.puesto)) && !c.baja && (
@@ -1220,7 +1248,7 @@ function Asistencias() {
                                       c={c}
                                       nipPropio={conNipPropio.includes(c.id)}
                                       nipGeneral={NIP_GENERAL_QR}
-                                      onClick={() => setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: true, usuarioQR: c.usuarioQR || sugerirUsuario(c.nombre) })}
+                                      onClick={() => setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: true, usuarioQR: c.usuarioQR || sugerirUsuario(c.nombre), auto: !!c.asistenciaAuto })}
                                     />
                                   </>
                                 )}
@@ -1498,6 +1526,14 @@ function Asistencias() {
                 onCambio={(v) => setEditando({ ...editando, ...v })}
               />
             </div>
+            <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", borderTop: "1px solid #eee", marginTop: "14px", paddingTop: "12px", cursor: "pointer", textAlign: "left" }}>
+              <input type="checkbox" checked={!!editando.auto} onChange={(e) => setEditando({ ...editando, auto: e.target.checked })} style={{ width: "18px", height: "18px", marginTop: "2px", flex: "0 0 auto" }} />
+              <span>
+                <b>Registrar su asistencia en automático</b>
+                <br />
+                <small style={{ color: "#666" }}>Lunes a viernes de 8:00 AM a 6:00 PM, sábado de 8:00 AM a 1:00 PM, comida de 1:00 a 2:00 PM. Se llena sola cada día; si falta o llega a otra hora lo cambias tú. Las horas extras las pones tú.</small>
+              </span>
+            </label>
             <p style={{ color: "#999", fontSize: "12.5px", marginTop: "10px" }}>
               Su historial de asistencias se conserva; solo cambia cómo aparece.
             </p>
@@ -1695,7 +1731,7 @@ function Asistencias() {
                   </strong>
                   {lista.length === 0 ? (
                     <div style={{ color: "#888", marginTop: "4px" }}>
-                      Sin horas extra. Se calculan solas: en cada día toca <em>detalle</em> y captura la hora de salida (después de las 18:00), o marca el domingo como trabajado.
+                      Sin horas extra. Se ponen a mano: en cada día toca <em>detalle</em> y escribe sus horas extras.
                     </div>
                   ) : (
                     <>
@@ -1909,22 +1945,38 @@ function Asistencias() {
                     </div>
                   )}
 
-                  <div
-                    style={{
-                      background: extras > 0 ? "#e8f5e9" : "#f7f7f7",
-                      borderRadius: 0,
-                      padding: "14px",
-                      marginBottom: "20px",
-                      fontSize: "13px",
-                      color: extras > 0 ? VERDE : "#999",
-                      fontWeight: extras > 0 ? "600" : "400"
-                    }}
-                  >
-                    {extras > 0
-                      ? `Horas extras: ${minutosATexto(extras)}`
-                      : descanso
-                      ? "Domingo de descanso. Si trabajó, todo el tiempo cuenta como extra."
-                      : "Sin horas extras"}
+                  {dia.comidaInicio && dia.comidaFin && (
+                    <div style={{ fontSize: "13px", color: "#555", margin: "-8px 0 16px" }}>
+                      Comida: <b>{hora12(dia.comidaInicio)} a {hora12(dia.comidaFin)}</b>{dia.auto ? " · registrada en automático" : ""}
+                    </div>
+                  )}
+
+                  {/* horas extras: SOLO a mano (ya no se calculan solas con la hora de salida) */}
+                  <div style={{ background: extras > 0 ? "#e8f5e9" : "#f7f7f7", padding: "12px 14px", marginBottom: "20px", textAlign: "left" }}>
+                    <div style={{ fontWeight: "600", fontSize: "13px", color: extras > 0 ? VERDE : "#777" }}>
+                      Horas extras {extras > 0 ? `· ${minutosATexto(extras)}` : ""}
+                    </div>
+                    <div style={{ fontSize: "12px", color: "#888", margin: "2px 0 8px" }}>
+                      {descanso ? "Domingo de descanso: si trabajó, pon aquí sus horas extras." : "Solo las que tú pongas; no se calculan solas."}
+                    </div>
+                    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                      <input
+                        type="number" min="0" max="24" inputMode="numeric" aria-label="Horas extras (horas)"
+                        value={Math.floor((Number(dia.extrasMin) || 0) / 60) || ""}
+                        placeholder="0"
+                        onChange={(e) => actualizarDia(detalle.colaborador.id, detalle.indiceDia, { estado: dia.estado || "A", extrasMin: Math.max(0, Math.min(24, parseInt(e.target.value, 10) || 0)) * 60 + ((Number(dia.extrasMin) || 0) % 60) })}
+                        style={{ ...input, width: "80px", padding: "8px 10px" }}
+                      />
+                      <span style={{ fontSize: "13px", color: "#555" }}>h</span>
+                      <input
+                        type="number" min="0" max="59" step="5" inputMode="numeric" aria-label="Horas extras (minutos)"
+                        value={(Number(dia.extrasMin) || 0) % 60 || ""}
+                        placeholder="0"
+                        onChange={(e) => actualizarDia(detalle.colaborador.id, detalle.indiceDia, { estado: dia.estado || "A", extrasMin: Math.floor((Number(dia.extrasMin) || 0) / 60) * 60 + Math.max(0, Math.min(59, parseInt(e.target.value, 10) || 0)) })}
+                        style={{ ...input, width: "80px", padding: "8px 10px" }}
+                      />
+                      <span style={{ fontSize: "13px", color: "#555" }}>min</span>
+                    </div>
                   </div>
 
                   <label

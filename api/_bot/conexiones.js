@@ -69,6 +69,8 @@ const rpc = (fn, args) => sb(`rpc/${fn}`, { method: "POST", body: JSON.stringify
 // la función todavía no existe en Supabase (falta correr su SQL)
 const faltaFuncion = (e) => /PGRST202|Could not find the function|404/.test(String(e?.message || e));
 
+const LEER = ["alquileres", "equipos_internos", "colaboradores", "asistencias"];
+
 // db para un mensaje: guarda los ids ya atendidos (Meta a veces manda el mismo dos veces)
 export function crearDb() {
   let vistos = [];
@@ -95,15 +97,20 @@ export function crearDb() {
     guardarChat: async (chatId, tel) => escribir(`tg:${chatId}`, { ...(await leerFila(`tg:${chatId}`)), tel, desde: new Date().toISOString() }),
     // grupo de Telegram de los jefes (se activa con /activar en el grupo)
     grupoJefes: async () => String((await leerFila("config:grupo_jefes")).chatId || ""),
-    // avisos de equipos: rentas y equipos internos (solo estas tablas), y marcas de "ya se avisó hoy"
+    // avisos de equipos (rentas y equipos internos) y asistencia automática (colaboradores y asistencias): solo estas tablas
     async filas(tabla) {
-      if (!["alquileres", "equipos_internos"].includes(tabla)) throw new Error("Tabla no permitida: " + tabla);
+      if (!LEER.includes(tabla)) throw new Error("Tabla no permitida: " + tabla);
       return ((await sb(`${tabla}?select=id,data`)) || []).map((r) => ({ ...(r.data || {}), id: r.id }));
     },
     async fila(tabla, id) {
-      if (!["alquileres", "equipos_internos"].includes(tabla)) throw new Error("Tabla no permitida: " + tabla);
+      if (!LEER.includes(tabla)) throw new Error("Tabla no permitida: " + tabla);
       const r = ((await sb(`${tabla}?id=eq.${encodeURIComponent(id)}&select=id,data`)) || [])[0];
       return r ? { ...(r.data || {}), id: r.id } : null;
+    },
+    // asistencia automática: solo se escribe la semana de asistencias
+    guardarFila: (tabla, id, data) => {
+      if (tabla !== "asistencias") throw new Error("Tabla no permitida: " + tabla);
+      return sb(tabla, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ id, data, updated_at: new Date().toISOString() }) });
     },
     config: (clave) => leerFila("config:" + clave),
     guardarConfig: (clave, data) => escribir("config:" + clave, data),
