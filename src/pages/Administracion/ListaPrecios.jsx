@@ -1,5 +1,5 @@
 ﻿import Layout from "../../components/Layout";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import NipGate from "../../components/NipGate";
 import DeleteButton from "../../components/DeleteButton";
@@ -45,7 +45,9 @@ function Campo({ etiqueta, children }) {
 }
 
 export default function ListaPrecios() {
-  const [precios, guardarPrecios, , , filasRaw] = useListaCompartida("lista_precios");
+  const [precios, guardarPrecios, cargando, errorCarga, filasRaw] = useListaCompartida("lista_precios");
+  // la lista ya terminó de llegar de la base y está al día (para no sobrescribir nada al cargar la de marzo sola)
+  const listo = !cargando && !errorCarga && precios.length === (filasRaw || []).length;
   const [pestana, setPestana] = useState("equipos");
 
   const equipos = useMemo(() => precios.filter(esEquipo), [precios]);
@@ -62,12 +64,12 @@ export default function ListaPrecios() {
     <NipGate claveConfig="nip_precios" mensaje="Escribe el NIP para ver la lista de precios.">
       <Layout>
         <div style={{ width: "100%" }}>
-          <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-            <button style={pestana === "equipos" ? S.btn : S.btnGris} onClick={() => setPestana("equipos")}>Equipos en renta ({equipos.length})</button>
-            <button style={pestana === "otros" ? S.btn : S.btnGris} onClick={() => setPestana("otros")}>Otros conceptos ({otros.length})</button>
+          <div className="seg-tabs" role="tablist" style={{ marginBottom: 16 }}>
+            <button type="button" role="tab" aria-selected={pestana === "equipos"} className={"seg-tab" + (pestana === "equipos" ? " activa" : "")} onClick={() => setPestana("equipos")}>Equipos en renta <span className="seg-num">{equipos.filter((e) => !e.oculto).length}</span></button>
+            <button type="button" role="tab" aria-selected={pestana === "otros"} className={"seg-tab" + (pestana === "otros" ? " activa" : "")} onClick={() => setPestana("otros")}>Otros conceptos <span className="seg-num">{otros.length}</span></button>
           </div>
           {pestana === "equipos"
-            ? <EquiposRenta equipos={equipos} guardar={guardarEquipos} actualizado={actualizado} />
+            ? <EquiposRenta equipos={equipos} guardar={guardarEquipos} actualizado={actualizado} listo={listo} />
             : <OtrosConceptos lista={otros} guardar={guardarOtros} />}
         </div>
       </Layout>
@@ -76,7 +78,9 @@ export default function ListaPrecios() {
 }
 
 // =====================================================================================
-function EquiposRenta({ equipos, guardar, actualizado }) {
+function EquiposRenta({ equipos: todos, guardar, actualizado, listo }) {
+  // los de la lista de marzo que se borraron quedan ocultos (así no vuelven a cargarse solos)
+  const equipos = useMemo(() => todos.filter((e) => !e.oculto), [todos]);
   const fechaAct = actualizado ? new Date(actualizado).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }) : "";
   const [modal, setModal] = useState(false);
   const [form, setForm] = useState(NUEVO_EQUIPO);
@@ -87,13 +91,16 @@ function EquiposRenta({ equipos, guardar, actualizado }) {
   const grupos = useMemo(() => [...new Set([...GRUPOS_EQUIPO, ...equipos.map((e) => e.grupo).filter(Boolean)])], [equipos]);
   const set = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
 
-  const faltantes = LISTA_MARZO_2026.filter((n) => !equipos.some((e) => norm(e.marca) + norm(e.modelo) === norm(n.marca) + norm(n.modelo)));
+  const faltantes = LISTA_MARZO_2026.filter((n) => !todos.some((e) => e.id === n.id || norm(e.marca) + norm(e.modelo) === norm(n.marca) + norm(n.modelo)));
 
-  const importar = () => {
-    if (!faltantes.length) return;
-    if (!window.confirm(`Se agregarán ${faltantes.length} equipos de la lista de precios de marzo 2026. ¿Continuar?`)) return;
-    guardar([...equipos, ...faltantes]);
-  };
+  // la lista de precios de marzo 2026 se carga sola (una vez, y sólo lo que falte) en cuanto llega la lista guardada
+  const yaCargada = useRef(false);
+  useEffect(() => {
+    if (!listo || yaCargada.current || !faltantes.length) return;
+    yaCargada.current = true;
+    guardar([...todos, ...faltantes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listo, faltantes.length]);
 
   const abrirNuevo = () => {
     setForm({ ...NUEVO_EQUIPO, id: "EQ-" + Date.now(), grupo: fGrupo || GRUPOS_EQUIPO[0] });
@@ -108,10 +115,11 @@ function EquiposRenta({ equipos, guardar, actualizado }) {
     const registro = { ...form };
     COLUMNAS_PRECIO.forEach(([k]) => { registro[k] = num(form[k]); });
     const existe = equipos.some((e) => e.id === form.id);
-    guardar(existe ? equipos.map((e) => (e.id === form.id ? registro : e)) : [...equipos, registro]);
+    guardar(existe ? todos.map((e) => (e.id === form.id ? registro : e)) : [...todos, registro]);
     setModal(false);
   };
-  const eliminar = (e) => guardar(equipos.filter((x) => x.id !== e.id));
+  const deMarzo = (e) => LISTA_MARZO_2026.some((n) => n.id === e.id || norm(n.marca) + norm(n.modelo) === norm(e.marca) + norm(e.modelo));
+  const eliminar = (e) => guardar(deMarzo(e) ? todos.map((x) => (x.id === e.id ? { ...x, oculto: true } : x)) : todos.filter((x) => x.id !== e.id));
 
   const filtrados = equipos.filter((e) => {
     const t = [e.marca, e.modelo, e.tipo, e.grupo, e.notas, e.alturaMaxima, e.capacidad].join(" ").toLowerCase();
@@ -153,18 +161,14 @@ function EquiposRenta({ equipos, guardar, actualizado }) {
           <p style={S.sub}>{equipos.length} equipos · precios sin IVA · edita cualquier dato con el botón "Editar"</p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {faltantes.length > 0 && (
-            <button className="btn-sys" style={S.btnVerde} onClick={importar}>Cargar lista marzo 2026 ({faltantes.length})</button>
-          )}
           <button className="btn-sys btn-excel" style={S.btnGris} onClick={exportar}>Descargar Excel</button>
           <button className="btn-sys" style={S.btn} onClick={abrirNuevo}><IconoMas />Agregar equipo</button>
         </div>
       </div>
 
-      {equipos.length === 0 && (
+      {listo && equipos.length === 0 && (
         <div style={{ ...S.card, textAlign: "center", padding: 34 }}>
           <p style={{ margin: "0 0 14px", color: "#555" }}>Todavía no hay equipos en la lista de precios.</p>
-          <button className="btn-sys" style={S.btnVerde} onClick={importar}>Cargar la lista de precios de marzo 2026 ({LISTA_MARZO_2026.length} equipos)</button>
         </div>
       )}
 

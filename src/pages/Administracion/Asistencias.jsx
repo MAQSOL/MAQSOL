@@ -19,7 +19,8 @@ import CampoOperador from "../../components/CampoOperador";
 import { NIP_GENERAL_QR, sugerirUsuario, errorUsuarioQR, pendienteQR, pideCorreccion, pareceOperador, tipoDe, rolDe } from "../../utils/operadoresQR";
 import { useAuth } from "../../contexts/AuthContext";
 import { tokenFresco } from "../../utils/sesion";
-import { IconoLapiz, IconoHojaFirma } from "../../components/Icons";
+import { IconoLapiz } from "../../components/Icons";
+import { IconoFirmaLinea, IconoNotaLinea } from "../../components/IconosLinea";
 import { useListaCompartida } from "../../hooks/useSharedTable";
 import EnviarCorreoModal from "../../components/EnviarCorreoModal";
 import { descargarAsistenciaPDF } from "../../utils/asistenciaPDF";
@@ -812,23 +813,6 @@ function Asistencias() {
     textAlign: "center"
   };
 
-  const tab = (activa) => ({
-    padding: ".15rem 1.8rem",
-    minHeight: "40px",
-    border: "none",
-    borderRadius: activa ? "4px 4px 2px 2px" : "4px",
-    borderBottom: activa ? `2px solid ${VINO}` : "none",
-    cursor: "pointer",
-    fontWeight: "700",
-    fontSize: "15px",
-    fontFamily: "inherit",
-    background: "#f5f5f5",
-    color: activa ? VINO : "#888",
-    boxShadow: "0px 10px 20px -18px",
-    outline: "none",
-    lineHeight: "1.15",
-    transition: ".15s"
-  });
 
   const flecha = {
     background: VINO,
@@ -877,17 +861,17 @@ function Asistencias() {
                 <img src={logo} alt="MAQSISTEM" style={{ width: "70px" }} />
                 <h2 style={{ margin: 0, fontFamily: "'Montserrat',sans-serif", fontWeight: 800, fontSize: 24 }}>Lista de Asistencia</h2>
               </div>
-              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                <button style={tab(pestana === "semanal")} onClick={() => setPestana("semanal")}>
+              <div className="seg-tabs" role="tablist">
+                <button type="button" role="tab" aria-selected={pestana === "semanal"} className={"seg-tab" + (pestana === "semanal" ? " activa" : "")} onClick={() => setPestana("semanal")}>
                   Semanal
                 </button>
-                <button style={tab(pestana === "quincenal")} onClick={() => setPestana("quincenal")}>
+                <button type="button" role="tab" aria-selected={pestana === "quincenal"} className={"seg-tab" + (pestana === "quincenal" ? " activa" : "")} onClick={() => setPestana("quincenal")}>
                   Quincenal
                 </button>
-                <button style={tab(pestana === "externo")} onClick={() => setPestana("externo")}>
+                <button type="button" role="tab" aria-selected={pestana === "externo"} className={"seg-tab" + (pestana === "externo" ? " activa" : "")} onClick={() => setPestana("externo")}>
                   Personal externo
                 </button>
-                <button style={tab(pestana === "historial")} onClick={() => setPestana("historial")}>
+                <button type="button" role="tab" aria-selected={pestana === "historial"} className={"seg-tab" + (pestana === "historial" ? " activa" : "")} onClick={() => setPestana("historial")}>
                   Historial
                 </button>
               </div>
@@ -1059,7 +1043,7 @@ function Asistencias() {
                       fontFamily: "'Montserrat',sans-serif"
                     }}
                   >
-                    <IconoHojaFirma size={19} style={{ marginRight: 7 }} />Hoja de asistencia para firma
+                    <IconoFirmaLinea size={18} style={{ marginRight: 8 }} />Hoja de asistencia para firma
                   </button>
 
                   <button
@@ -1291,7 +1275,7 @@ function Asistencias() {
                                     padding: "5px 11px"
                                   }}
                                 >
-                                  📝 Observaciones{tieneObs(c.id) ? " ●" : ""}
+                                  <IconoNotaLinea size={15} style={{ marginRight: 6 }} />Observaciones{tieneObs(c.id) ? " ●" : ""}
                                 </button>
                               </td>
 
@@ -1377,8 +1361,8 @@ function Asistencias() {
                                     )}
 
                                     {dia.observaciones && (
-                                      <div style={{ fontSize: "11px", marginTop: "2px" }}>
-                                        📝
+                                      <div style={{ fontSize: "11px", marginTop: "3px", opacity: 0.75 }} title="Tiene observaciones">
+                                        <IconoNotaLinea size={13} />
                                       </div>
                                     )}
                                   </td>
@@ -1387,12 +1371,12 @@ function Asistencias() {
 
                               <td style={celda}>
                                 <div>
-                                  <span style={chip(VERDE, "#e8f5e9")}>
+                                  <span className="asis-cnt ok" style={chip(VERDE, "#e8f5e9")}>
                                     {r.asistencias} asist.
                                   </span>
                                 </div>
                                 <div>
-                                  <span style={chip(ROJO, "#fdeaec")}>
+                                  <span className="asis-cnt falta" style={chip(ROJO, "#fdeaec")}>
                                     {r.faltas} faltas
                                   </span>
                                 </div>

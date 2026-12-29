@@ -24,10 +24,13 @@ const ROJO = "#c62828";
 export function EtiquetaUsuarioQR({ c, nipPropio, nipGeneral, onClick }) {
   const tiene = puedeEntrarQR(c);
   return (
-    <button onClick={onClick} title={tiene ? "Usuario y NIP para el QR del equipo (clic para cambiar el usuario)" : "Darle usuario para marcar asistencia con el QR del equipo"}
+    <button className={"usuario-qr" + (tiene ? " con" : "")} onClick={onClick} title={tiene ? "Usuario y NIP para el QR del equipo (clic para cambiar el usuario)" : "Darle usuario para marcar asistencia con el QR del equipo"}
       style={{ marginTop: 6, background: tiene ? "#e8f5e9" : "#f1f1f1", border: "1px solid " + (tiene ? "#9fd3ad" : "#e0e0e0"), color: tiene ? VERDE : "#555", fontSize: 12, fontWeight: 700, cursor: "pointer", borderRadius: 0, padding: "4px 10px" }}>
       {tiene
-        ? <>Usuario: {c.usuarioQR.trim().toLowerCase()}<span style={{ color: "#9fd3ad", margin: "0 7px" }}>|</span>{nipPropio ? <span title="Tiene su NIP guardado (va cifrado, por eso no se ve el número)">NIP ✓ guardado</span> : <>NIP: {nipGeneral}</>}</>
+        ? <>
+            <span className="uqr-fila"><span className="uqr-et">Usuario</span><span className="uqr-val">{c.usuarioQR.trim().toLowerCase()}</span></span>
+            <span className="uqr-fila">{nipPropio ? <><span className="uqr-et">NIP</span><span className="uqr-val" title="Tiene su NIP guardado (va cifrado, por eso no se ve el número)">✓ guardado</span></> : <><span className="uqr-et">NIP</span><span className="uqr-val">{nipGeneral}</span></>}</span>
+          </>
         : "+ Usuario"}
     </button>
   );

@@ -34,7 +34,7 @@ export function instalarAutoDesplazar() {
   let espera = null;
   document.addEventListener("pointerover", (e) => {
     if (e.pointerType && e.pointerType !== "mouse") return;
-    const el = e.target.closest?.("button, a, input, select, textarea, [role='button'], td > span, td > div, td");
+    const el = e.target.closest?.("button, a, input, select, textarea, [role='button'], td > span, td > div, td, th");
     if (!el) return;
     clearTimeout(espera);
     espera = setTimeout(() => revisar(el), ESPERA);
