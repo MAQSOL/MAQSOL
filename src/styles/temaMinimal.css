@@ -960,3 +960,44 @@ html[data-tema="minimal"] body span[style*="background: rgba(255, 255, 255, 0.25
   padding: 0 4px !important;
   font-size: 14px !important;
 }
+
+/* renglón bajo el cursor: gris en lugar del rosita, y la rayita de la izquierda gris oscuro */
+html:root[data-tema="minimal"] body tbody tr:hover > td:not([style*="background"]),
+html:root[data-tema="minimal"] body tbody tr:focus-within > td:not([style*="background"]),
+html:root[data-tema="minimal"] body .fila-asis:hover > td {
+  background-color: #ececea !important;
+}
+html:root[data-tema="minimal"] body .fila-asis.sel > td { background-color: #e6e6e3 !important; }
+html:root[data-tema="minimal"] body tbody tr:hover > td:first-child,
+html:root[data-tema="minimal"] body tbody tr:focus-within > td:first-child,
+html:root[data-tema="minimal"] body .fila-asis:hover > td:first-child,
+html:root[data-tema="minimal"] body .fila-asis.sel > td:first-child {
+  box-shadow: inset 3px 0 0 #3a3a36 !important;
+}
+
+/* ---------- todos los botones: al pasar el cursor se elevan un poco; al hacer clic se hunden ---------- */
+html:root[data-tema="minimal"] body :is(button, .btn-sys, a[class*="btn"], .btn-guardar, .btn-pdf, .btn-limpiar):not(
+  .usermenu-item, .tema-opcion, .fondo-opcion, .btn-menu, .otpinput-slot, .chk-sys, .archivos-cat, .seg-tab, .asis-flecha,
+  .historial-mostrar-btn, .config-fila, .delbtn-trigger, .delbtn-circle, th *, [role="tab"],
+  [style*="background: none"], [style*="background: transparent"], [style*="background-color: transparent"], :disabled
+) {
+  transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease, filter .2s ease, background-color .2s ease !important;
+}
+html:root[data-tema="minimal"] body :is(button, .btn-sys, a[class*="btn"], .btn-guardar, .btn-pdf, .btn-limpiar):not(
+  .usermenu-item, .tema-opcion, .fondo-opcion, .btn-menu, .otpinput-slot, .chk-sys, .archivos-cat, .seg-tab, .asis-flecha,
+  .historial-mostrar-btn, .config-fila, .delbtn-trigger, .delbtn-circle, th *, [role="tab"],
+  [style*="background: none"], [style*="background: transparent"], [style*="background-color: transparent"], :disabled
+):hover {
+  transform: translateY(-2px) !important;
+  filter: brightness(1.05);
+}
+html:root[data-tema="minimal"] body :is(button, .btn-sys, a[class*="btn"], .btn-guardar, .btn-pdf, .btn-limpiar):not(
+  .usermenu-item, .tema-opcion, .fondo-opcion, .btn-menu, .otpinput-slot, .chk-sys, .archivos-cat, .seg-tab, .asis-flecha,
+  .historial-mostrar-btn, .config-fila, .delbtn-trigger, .delbtn-circle, th *, [role="tab"],
+  [style*="background: none"], [style*="background: transparent"], [style*="background-color: transparent"], :disabled
+):active {
+  transform: translateY(0) scale(.97) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root[data-tema="minimal"] body :is(button, .btn-sys, a[class*="btn"]):hover { transform: none !important; }
+}
