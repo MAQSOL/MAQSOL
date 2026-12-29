@@ -51,17 +51,6 @@ const S = {
   statK:{fontSize:12,color:'#777',fontWeight:700,letterSpacing:0.3}
 }
 
-function IconoFlete({size=26,color=VINO}){
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="1" y="7" width="13" height="9" rx="1"/>
-      <path d="M14 10h4l3 3v3h-7z"/>
-      <circle cx="6" cy="18.5" r="1.6"/>
-      <circle cx="17.5" cy="18.5" r="1.6"/>
-      <path d="M1 11h9"/>
-    </svg>
-  )
-}
 
 function uid(){return 'x'+Date.now()+Math.random().toString(36).slice(2,6)}
 function fFecha(f){return f?new Date(f+'T00:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'}):'—'}
@@ -240,7 +229,7 @@ export default function BitacoraFleteros(){
   return(
     <div style={{display:'flex',minHeight:'100vh'}}><Sidebar/><div style={S.page}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
-        <div><h1 style={{...S.h1,display:'flex',alignItems:'center',gap:10}}><IconoFlete/> Bitácora Fleteros</h1><p style={S.sub}>Fletes de equipo entre origen y destino · {fletes.length} registrados</p></div>
+        <div><h1 style={S.h1}>Bitácora Fleteros</h1><p style={S.sub}>Fletes de equipo entre origen y destino · {fletes.length} registrados</p></div>
         <div style={{display:'flex',gap:10}}><button className="btn-sys btn-excel" style={S.btnGris} onClick={exportarLista}>Descargar Excel</button><button className="btn-sys btn-pdf" style={S.btnVerde} onClick={()=>pdfFletes(filtrados,periodoTxt())}>PDF de la lista ({filtrados.length})</button><button className="btn-sys" style={S.btn} onClick={abrirNuevo}><IconoMas />Agregar flete</button></div>
       </div>
 

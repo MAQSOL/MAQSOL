@@ -313,7 +313,12 @@ export default function Archivos() {
                 onDragLeave={onDragLeave}
                 onDrop={onDrop}
               >
-                <div style={{ fontSize: 44, marginBottom: 12 }}>📂</div>
+                <div className="archivos-vacio-icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2.5h8.5A1.5 1.5 0 0 1 21 10v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" />
+                    <path d="M12 12v5" /><path d="M9.5 14.5 12 12l2.5 2.5" />
+                  </svg>
+                </div>
                 <p style={{ margin: 0, fontWeight: 700, color: "#999" }}>
                   {busqueda ? "Sin resultados" : "No hay archivos aquí"}
                 </p>

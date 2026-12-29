@@ -58,7 +58,7 @@ function Campo({ etiqueta, children }) {
 function Vista({ bloques }) {
   const pagina = { background: "#fff", fontSize: 12, lineHeight: 1.5, color: "#222", position: "relative" };
   return (
-    <div style={pagina}>
+    <div className="hoja-papel" style={pagina}>
       <img
         src={LOGO_MAQSOL_TRANSPARENTE}
         alt="MAQSOL"

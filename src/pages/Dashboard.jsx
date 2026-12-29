@@ -618,6 +618,7 @@ function Dashboard() {
                     {p.dias.map((estado, i) => (
                       <span
                         key={i}
+                        className={"dia-cuadro" + (estado === "A" ? " a" : estado === "F" ? " f" : "") + (i === diaHoy ? " hoy" : "")}
                         title={estado === "A" ? "Asistió" : estado === "F" ? "Faltó" : "Sin captura"}
                         style={{
                           width: "22px",
@@ -627,7 +628,7 @@ function Dashboard() {
                           outline: i === diaHoy ? "2px solid var(--acento)" : "none",
                           outlineOffset: "1px"
                         }}
-                      />
+                      >{estado === "A" ? "✓" : estado === "F" ? "✕" : ""}</span>
                     ))}
                   </div>
 
@@ -793,7 +794,6 @@ function Dashboard() {
         >
           <div className="dash-titulo">
             <h1>Inicio</h1>
-            <p>Sistema Integral de Administración de Maquinaria</p>
           </div>
           <div className="header-derecha">
             <div className="acciones-rapidas">

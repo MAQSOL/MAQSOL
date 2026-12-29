@@ -1184,7 +1184,7 @@ html.con-fondo.vidrio-transparente body :is(
   .contenido:not(.dash) .panel:not(.ventas-container > .panel):not(.sin-tarjeta),
   [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]:not([style*="background: var(--acento)"]),
   [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
-) {
+):not([style*="position: fixed"] *):not(.sidebar *) {
   background:
     radial-gradient(120% 80% at 0% 0%, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 55%),
     linear-gradient(160deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.04) 60%, rgba(255,255,255,.07) 100%) !important;
@@ -1204,7 +1204,7 @@ html.con-fondo.vidrio-transparente body :is(
   .contenido:not(.dash) .panel:not(.ventas-container > .panel):not(.sin-tarjeta),
   [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]:not([style*="background: var(--acento)"]),
   [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
-):is(:hover, :focus-within) {
+):is(:hover, :focus-within):not([style*="position: fixed"] *):not(.sidebar *) {
   background:
     radial-gradient(120% 80% at 0% 0%, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 55%),
     linear-gradient(160deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.07) 100%) !important;
@@ -1212,39 +1212,39 @@ html.con-fondo.vidrio-transparente body :is(
   box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 24px 60px rgba(0,0,0,.42) !important;
 }
 /* letras blancas (menos dentro de botones, campos y etiquetas de color) */
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, [style*="min-height: 100vh"]) :is(
   .card, .panel, .aviso-migrar, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"], [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
 ) :is(h1, h2, h3, h4, h5, p, span, strong, b, small, label, div, td, th, li, a:not([class*="btn"])):not(
   button, button *, input, select, textarea, option, .delbtn *, .accion-icono, .accion-icono *,
   [style*="background"], [style*="background"] *, [class*="badge"], [class*="badge"] *, [class*="pill"]
-):not([style^="color:"]):not([style*="; color:"]) {
+):not([style^="color:"]):not([style*="; color:"]):not([style*="position: fixed"] *):not(.sidebar *) {
   color: #fff !important;
   text-shadow: 0 1px 2px rgba(0,0,0,.25);
 }
 /* textos grises (notas, subtítulos) → blanco suave */
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(.card, .panel, .aviso-migrar, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]) :is(
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, [style*="min-height: 100vh"]) :is(.card, .panel, .aviso-migrar, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]) :is(
   [style*="color: rgb(153, 153, 153)"], [style*="color: rgb(136, 136, 136)"], [style*="color: rgb(119, 119, 119)"],
   [style*="color: rgb(102, 102, 102)"], [style*="color: rgb(85, 85, 85)"], [style*="color: rgb(51, 51, 51)"], [style*="color: rgb(17, 17, 17)"]
-):not([style*="background"]) {
+):not([style*="background"]):not([style*="position: fixed"] *):not(.sidebar *) {
   color: rgba(255,255,255,.68) !important;
 }
 html.con-fondo.vidrio-transparente body .dash :is(.card, .panel) :is(p, small, .card-sub, [class*="sub"]) { color: rgba(255,255,255,.72) !important; }
 /* colores de estado (Vencido, Faltan…) un poco más vivos sobre el cristal */
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(.card, .panel) span[style^="color: rgb"]:not([style*="background"]) {
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, [style*="min-height: 100vh"]) :is(.card, .panel) span[style^="color: rgb"]:not([style*="background"]):not([style*="position: fixed"] *):not(.sidebar *) {
   filter: brightness(1.45) saturate(1.2);
   text-shadow: 0 1px 2px rgba(0,0,0,.3);
 }
 /* líneas divisorias claras */
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(.card, .panel) :is(a, div, li, tr, td, hr, .widget-titulo, h3, h4) {
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, [style*="min-height: 100vh"]) :is(.card, .panel) :is(a, div, li, tr, td, hr, .widget-titulo, h3, h4):not([style*="position: fixed"] *):not(.sidebar *) {
   border-color: rgba(255,255,255,.14) !important;
 }
 /* encabezados de tabla en cristal */
-html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body table thead tr:not([style*="var(--acento)"]) > th:not([style*="var(--acento)"]) {
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body table thead tr:not([style*="var(--acento)"]) > th:not([style*="var(--acento)"]):not([style*="position: fixed"] *):not(.sidebar *) {
   background: rgba(255,255,255,.08) !important;
   color: rgba(255,255,255,.8) !important;
   border-bottom: 1px solid rgba(255,255,255,.18) !important;
 }
-html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body tbody tr:hover > td:not([style*="background"]) { background-color: rgba(255,255,255,.08) !important; }
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body tbody tr:hover > td:not([style*="background"]):not([style*="position: fixed"] *):not(.sidebar *) { background-color: rgba(255,255,255,.08) !important; }
 /* ícono del aviso de migrar */
 html.con-fondo.vidrio-transparente body .dash .aviso-migrar-icono { background: rgba(255,255,255,.16) !important; color: #fff !important; border-color: rgba(255,255,255,.25) !important; }
 
@@ -1347,18 +1347,18 @@ html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(button, .btn-
   box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 2px 4px rgba(0,0,0,.25), 0 14px 30px -8px rgba(0,0,0,.7) !important;
 }
 /* botones blancos/grises → cristal claro con letras blancas */
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido) :is(button, .btn-sys, a[class*="btn"]):is(
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, [style*="min-height: 100vh"]) :is(button, .btn-sys, a[class*="btn"]):is(
   [style*="background: rgb(255, 255, 255)"], [style*="background: rgb(246, 246, 246)"], [style*="background: rgb(250, 250, 250)"], [style*="background: rgb(240, 240, 240)"]
-):not([aria-label^="Color "]),
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido) .delbtn,
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido) .asis-flecha.asis-flecha {
+):not([aria-label^="Color "]):not([style*="position: fixed"] *):not(.sidebar *),
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, [style*="min-height: 100vh"]) .delbtn:not([style*="position: fixed"] *):not(.sidebar *),
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, [style*="min-height: 100vh"]) .asis-flecha.asis-flecha:not([style*="position: fixed"] *):not(.sidebar *) {
   background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.08)) !important;
   border: 1px solid rgba(255,255,255,.25) !important;
   color: #fff !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 4px 14px rgba(0,0,0,.3) !important;
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido) .delbtn * { color: #fff !important; }
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, [style*="min-height: 100vh"]) .delbtn *:not([style*="position: fixed"] *):not(.sidebar *) { color: #fff !important; }
 /* el ✕ Quitar del tablero sigue rojo */
 html.con-fondo.vidrio-transparente body .dash button[title^="Quitar este widget"] {
   color: #fff !important;
@@ -1366,7 +1366,7 @@ html.con-fondo.vidrio-transparente body .dash button[title^="Quitar este widget"
   border-color: rgba(255,160,170,.55) !important;
 }
 /* campos: cristal con letras blancas */
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido, .ventas-container) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, .ventas-container, [style*="min-height: 100vh"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):not([style*="position: fixed"] *):not(.sidebar *) {
   background-color: rgba(255,255,255,.10) !important;
   background-image: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0)) !important;
   border: 1px solid rgba(255,255,255,.22) !important;
@@ -1374,14 +1374,14 @@ html.con-fondo.vidrio-transparente body :is(.dash, .contenido, .ventas-container
   box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 2px 6px rgba(0,0,0,.2) !important;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido, .ventas-container) :is(input, textarea)::placeholder { color: rgba(255,255,255,.55) !important; }
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido, .ventas-container) :is(input, select, textarea):focus {
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, .ventas-container, [style*="min-height: 100vh"]) :is(input, textarea):not([style*="position: fixed"] *):not(.sidebar *)::placeholder { color: rgba(255,255,255,.55) !important; }
+html.con-fondo.vidrio-transparente body :is(.dash, .contenido, .ventas-container, [style*="min-height: 100vh"]) :is(input, select, textarea):focus:not([style*="position: fixed"] *):not(.sidebar *) {
   border-color: rgba(255,255,255,.5) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 0 0 3px color-mix(in srgb, var(--acento) 40%, transparent) !important;
   outline: none;
 }
-html.con-fondo.vidrio-transparente body select option { background: #1e1e1c; color: #fff; }
-html.con-fondo.vidrio-transparente body :is(.dash, .contenido) select { color-scheme: dark; }
+/* la lista que se despliega: blanca con letras oscuras, para leerse bien */
+html.con-fondo.vidrio-transparente body select option:not([style*="position: fixed"] *):not(.sidebar *), html.con-fondo.vidrio-transparente body select optgroup:not([style*="position: fixed"] *):not(.sidebar *) { background: #fff !important; color: #1c1c1a !important; }
 /* barra de "Editar tablero" encima de cada widget */
 html.con-fondo.vidrio-transparente body .dash [style*="background: rgb(246, 246, 246)"][style*="dashed"] {
   background: rgba(255,255,255,.10) !important;
@@ -1450,18 +1450,18 @@ html.con-fondo body .sidebar .sidebar-pie .sb-salir:hover{background:#b3261e !im
 /* ==========================================================================
    TABLAS con el vidrio al mínimo (Lista de Precios y demás): renglones de cristal
    ========================================================================== */
-html.con-fondo.vidrio-transparente body :is(.contenido, .dash) tbody tr > td:not([style*="background: rgb"]):not([style*="background-color: rgb"]) {
+html.con-fondo.vidrio-transparente body :is(.contenido, .dash, [style*="min-height: 100vh"]) tbody tr > td:not([style*="background: rgb"]):not([style*="background-color: rgb"]):not([style*="position: fixed"] *):not(.sidebar *) {
   background-color: transparent !important;
   border-bottom: 1px solid rgba(255,255,255,.08) !important;
 }
-html.con-fondo.vidrio-transparente body :is(.contenido, .dash) tbody tr:nth-child(even) > td:not([style*="background: rgb"]):not([style*="background-color: rgb"]) {
+html.con-fondo.vidrio-transparente body :is(.contenido, .dash, [style*="min-height: 100vh"]) tbody tr:nth-child(even) > td:not([style*="background: rgb"]):not([style*="background-color: rgb"]):not([style*="position: fixed"] *):not(.sidebar *) {
   background-color: rgba(255,255,255,.035) !important;
 }
-html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body :is(.contenido, .dash) tbody tr:hover > td:not([style*="background: rgb"]) {
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body :is(.contenido, .dash, [style*="min-height: 100vh"]) tbody tr:hover > td:not([style*="background: rgb"]):not([style*="position: fixed"] *):not(.sidebar *) {
   background-color: rgba(255,255,255,.09) !important;
 }
 /* encabezados en el color del sistema: cristal teñido en lugar de bloque sólido */
-html.con-fondo.vidrio-transparente body :is(.contenido, .dash) thead th[style*="var(--acento)"] {
+html.con-fondo.vidrio-transparente body :is(.contenido, .dash, [style*="min-height: 100vh"]) thead th[style*="var(--acento)"]:not([style*="position: fixed"] *):not(.sidebar *) {
   background: color-mix(in srgb, var(--acento) 42%, rgba(10,10,12,.35)) !important;
   border-right: 1px solid rgba(255,255,255,.08) !important;
   border-bottom: 1px solid rgba(255,255,255,.18) !important;
@@ -1469,13 +1469,122 @@ html.con-fondo.vidrio-transparente body :is(.contenido, .dash) thead th[style*="
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 /* la barra del grupo (▼ PLATAFORMAS…): cristal del color del sistema */
-html.con-fondo.vidrio-transparente body .contenido [style*="overflow-x: auto"] > div[style*="background: var(--acento)"] {
+html.con-fondo.vidrio-transparente body .contenido [style*="overflow-x: auto"] > div[style*="background: var(--acento)"]:not([style*="position: fixed"] *):not(.sidebar *) {
   background: linear-gradient(180deg, color-mix(in srgb, var(--acento) 70%, rgba(255,255,255,.12)), color-mix(in srgb, var(--acento) 55%, transparent)) !important;
   border-bottom: 1px solid rgba(255,255,255,.18);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
 }
 /* textos grises de las celdas (N/A) que se leían mal */
-html.con-fondo.vidrio-transparente body .contenido tbody td :is([style*="color: rgb(187, 187, 187)"], [style*="color: rgb(170, 170, 170)"], [style*="color: rgb(204, 204, 204)"]),
-html.con-fondo.vidrio-transparente body .contenido tbody td:is([style*="color: rgb(187, 187, 187)"], [style*="color: rgb(170, 170, 170)"], [style*="color: rgb(204, 204, 204)"]) {
+html.con-fondo.vidrio-transparente body .contenido tbody td :is([style*="color: rgb(187, 187, 187)"], [style*="color: rgb(170, 170, 170)"], [style*="color: rgb(204, 204, 204)"]):not([style*="position: fixed"] *):not(.sidebar *),
+html.con-fondo.vidrio-transparente body .contenido tbody td:is([style*="color: rgb(187, 187, 187)"], [style*="color: rgb(170, 170, 170)"], [style*="color: rgb(204, 204, 204)"]):not([style*="position: fixed"] *):not(.sidebar *) {
   color: rgba(255,255,255,.4) !important;
 }
+
+/* ==========================================================================
+   ASISTENCIAS con el vidrio al mínimo: renglones de cristal, nombres legibles
+   ========================================================================== */
+/* renglones y celdas claras → cristal */
+html.con-fondo.vidrio-transparente body .contenido tbody tr:is([style*="background: rgb(255, 255, 255)"], [style*="background: rgb(25"], [style*="background: rgb(24"]):not([style*="position: fixed"] *):not(.sidebar *) {
+  background: transparent !important;
+}
+html.con-fondo.vidrio-transparente body .contenido tbody td:is([style*="background: rgb(25"], [style*="background: rgb(24"], [style*="background: rgb(23"]):not([style*="position: fixed"] *):not(.sidebar *) {
+  background: rgba(255,255,255,.05) !important;
+}
+/* columna de hoy (rosita) → un toque del color del sistema */
+html.con-fondo.vidrio-transparente body .contenido tbody td[style*="background: rgb(255, 248, 249)"]:not([style*="position: fixed"] *):not(.sidebar *) {
+  background: color-mix(in srgb, var(--acento) 16%, transparent) !important;
+}
+html.con-fondo.vidrio-transparente body .contenido tbody td:not([style*="position: fixed"] *):not(.sidebar *) { border-bottom-color: rgba(255,255,255,.08) !important; }
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body .fila-asis:hover > td:not([style*="position: fixed"] *):not(.sidebar *),
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body .fila-asis.sel > td:not([style*="position: fixed"] *):not(.sidebar *) { background-color: rgba(255,255,255,.08) !important; }
+/* nombre y puesto */
+html.con-fondo.vidrio-transparente body .fila-asis > td:first-child strong:not([style*="position: fixed"] *):not(.sidebar *) { color: #fff !important; }
+html.con-fondo.vidrio-transparente body .fila-asis > td:first-child :is(small, [style*="color: rgb(136, 136, 136)"], [style*="color: rgb(153, 153, 153)"]):not([style*="position: fixed"] *):not(.sidebar *) { color: rgba(255,255,255,.6) !important; }
+/* casillas del día vacías → cristal; las marcadas (A, F, INH) conservan su color */
+html.con-fondo.vidrio-transparente body .fila-asis button:is([style*="background: rgb(240, 240, 240)"], [style*="background: rgb(228, 228, 228)"]):not([style*="position: fixed"] *):not(.sidebar *) {
+  background: rgba(255,255,255,.08) !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  color: rgba(255,255,255,.35) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15) !important;
+}
+html.con-fondo.vidrio-transparente body .fila-asis button[style*="background: rgb(228, 228, 228)"]:not([style*="position: fixed"] *):not(.sidebar *) { background: rgba(255,255,255,.03) !important; }
+/* botones grises chicos (Usuario, Observaciones…) */
+html.con-fondo.vidrio-transparente body .fila-asis button[style*="background: rgb(241, 241, 241)"]:not([style*="position: fixed"] *):not(.sidebar *) {
+  background: rgba(255,255,255,.1) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.2) !important;
+}
+/* título de la semana y aviso del QR */
+html.con-fondo.vidrio-transparente body .asis-semana h3 { color: #fff !important; }
+html.con-fondo.vidrio-transparente body .asis-semana small { background: rgba(255,255,255,.1) !important; color: rgba(255,255,255,.8) !important; }
+html.con-fondo.vidrio-transparente body .contenido div[style*="border-left: 5px solid"]:is([style*="background: rgb(232, 241, 251)"], [style*="background: rgb(255, 248, 225)"]):not([style*="position: fixed"] *):not(.sidebar *) {
+  background: rgba(255,255,255,.08) !important;
+  border-radius: 12px;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+html.con-fondo.vidrio-transparente body .contenido div[style*="border-left: 5px solid"]:is([style*="background: rgb(232, 241, 251)"], [style*="background: rgb(255, 248, 225)"]) > span:not([style*="position: fixed"] *):not(.sidebar *) { color: rgba(255,255,255,.88) !important; }
+
+/* ==========================================================================
+   VIDRIO AL MÍNIMO: textos oscuros/grises con color fijo → blancos; cajitas grises → cristal
+   (no aplica dentro de ventanas ni en el menú)
+   ========================================================================== */
+html.con-fondo.vidrio-transparente body :is(.card, .panel, .aviso-migrar, .acciones-panel, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"], [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]) :is([style*="color: rgb(0, 0, 0)"], [style*="color: rgb(17, 17, 17)"], [style*="color: rgb(26, 26, 26)"], [style*="color: rgb(34, 34, 34)"], [style*="color: rgb(42, 42, 42)"], [style*="color: rgb(51, 51, 51)"], [style*="color: rgb(58, 58, 58)"], [style*="color: rgb(68, 68, 68)"]):not([style*="border-radius: 20px"]):not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel):not(.hoja-papel *) { color: #fff !important; }
+html.con-fondo.vidrio-transparente body :is(.card, .panel, .aviso-migrar, .acciones-panel, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"], [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]) :is([style*="color: rgb(85, 85, 85)"], [style*="color: rgb(96, 96, 96)"], [style*="color: rgb(102, 102, 102)"], [style*="color: rgb(110, 110, 110)"], [style*="color: rgb(119, 119, 119)"], [style*="color: rgb(128, 128, 128)"], [style*="color: rgb(136, 136, 136)"]):not([style*="border-radius: 20px"]):not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel):not(.hoja-papel *) { color: rgba(255,255,255,.72) !important; }
+html.con-fondo.vidrio-transparente body :is(.card, .panel, .aviso-migrar, .acciones-panel, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"], [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]) :is([style*="color: rgb(153, 153, 153)"], [style*="color: rgb(160, 160, 160)"], [style*="color: rgb(170, 170, 170)"], [style*="color: rgb(176, 176, 176)"], [style*="color: rgb(187, 187, 187)"], [style*="color: rgb(204, 204, 204)"]):not([style*="border-radius: 20px"]):not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel):not(.hoja-papel *) { color: rgba(255,255,255,.5) !important; }
+/* botones sin fondo (listas de nombres, ligas) → letras blancas */
+html.con-fondo.vidrio-transparente body :is(.card, .panel, .aviso-migrar, .acciones-panel, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"], [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]) button:is([style*="background: transparent"], [style*="background: none"]):not([style^="color: rgb(2"]):not([style*="; color: rgb(2"]):not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel):not(.hoja-papel *) { color: #fff !important; }
+html.con-fondo.vidrio-transparente body :is(.card, .panel, .aviso-migrar, .acciones-panel, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"], [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]) button:is([style*="background: transparent"], [style*="background: none"]) :is(strong, b, span:not([style*="background"])):not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel):not(.hoja-papel *) { color: inherit !important; }
+/* cajas y cuadritos claros (vacíos, resúmenes, casillas) → cristal */
+html.con-fondo.vidrio-transparente body :is(.card, .panel, .aviso-migrar, .acciones-panel, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"], [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]) :is(div, span, p, li, section):is([style*="background: rgb(255, 255, 255)"], [style*="background: rgb(250, 250, 250)"], [style*="background: rgb(252, 252, 252)"], [style*="background: rgb(249, 249, 249)"], [style*="background: rgb(248, 248, 248)"], [style*="background: rgb(247, 247, 247)"], [style*="background: rgb(246, 246, 246)"], [style*="background: rgb(245, 245, 245)"], [style*="background: rgb(244, 244, 244)"], [style*="background: rgb(242, 242, 242)"], [style*="background: rgb(241, 241, 241)"], [style*="background: rgb(240, 240, 240)"], [style*="background: rgb(238, 238, 238)"], [style*="background: rgb(236, 236, 236)"], [style*="background: rgb(234, 234, 234)"], [style*="background: rgb(232, 232, 232)"], [style*="background: rgb(230, 230, 230)"], [style*="background: rgb(224, 224, 224)"], [style*="background: rgb(228, 228, 228)"]):not([style*="border-radius: 20px"]):not(.cmaq-loader):not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel):not(.hoja-papel *) {
+  background: rgba(255,255,255,.07) !important;
+  border-color: rgba(255,255,255,.18) !important;
+  color: rgba(255,255,255,.85) !important;
+}
+html.con-fondo.vidrio-transparente body :is(.card, .panel, .aviso-migrar, .acciones-panel, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"], [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]) :is(div, span, p, li, section):is([style*="background: rgb(255, 255, 255)"], [style*="background: rgb(250, 250, 250)"], [style*="background: rgb(252, 252, 252)"], [style*="background: rgb(249, 249, 249)"], [style*="background: rgb(248, 248, 248)"], [style*="background: rgb(247, 247, 247)"], [style*="background: rgb(246, 246, 246)"], [style*="background: rgb(245, 245, 245)"], [style*="background: rgb(244, 244, 244)"], [style*="background: rgb(242, 242, 242)"], [style*="background: rgb(241, 241, 241)"], [style*="background: rgb(240, 240, 240)"], [style*="background: rgb(238, 238, 238)"], [style*="background: rgb(236, 236, 236)"], [style*="background: rgb(234, 234, 234)"], [style*="background: rgb(232, 232, 232)"], [style*="background: rgb(230, 230, 230)"], [style*="background: rgb(224, 224, 224)"], [style*="background: rgb(228, 228, 228)"]):not([style*="border-radius: 20px"]) :is(strong, b):not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel):not(.hoja-papel *) { color: #fff !important; }
+
+/* títulos en el color del sistema → versión clara para leerse sobre el cristal */
+html.con-fondo.vidrio-transparente body :is(.card, .panel, [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]) :is(h2, h3, h4, div, span, strong, label)[style*="color: var(--acento)"]:not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel *) { color: color-mix(in srgb, var(--acento) 35%, #fff) !important; }
+/* la hoja del contrato sigue siendo papel blanco con letras oscuras */
+html.con-fondo.vidrio-transparente body .hoja-papel { background: #fff !important; color: #222 !important; border-radius: 6px; }
+/* botones blancos del sistema (Anterior, Siguiente, Esta semana…) → cristal */
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body .btn-sys.btn-sys.btn-sys.btn-sys:not(.btn-pdf):not(.btn-excel):not(.btn-word):not(.btn-qr):not(.btn-azul-claro):not(.btn-activo):not(.btn-verde):not(.ab-btn):not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel *) {
+  background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.07)) !important;
+  border: 1px solid rgba(255,255,255,.22) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 14px rgba(0,0,0,.3) !important;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body .btn-sys.btn-sys.btn-sys.btn-sys:not(.btn-pdf):not(.btn-excel):not(.btn-word):not(.btn-qr):not(.btn-azul-claro):not(.btn-activo):not(.btn-verde):not(.ab-btn):not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel *):hover { background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.12)) !important; }
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body .btn-sys.btn-sys.btn-sys.btn-sys:not(.btn-pdf):not(.btn-excel):not(.btn-word):not(.btn-qr):not(.btn-azul-claro):not(.btn-activo):not(.btn-verde):not(.ab-btn):not([style*="position: fixed"] *):not(.sidebar *):not(.hoja-papel *) * { color: inherit !important; }
+
+/* Inicio → Asistencias de la semana: cuadritos de cada día */
+html body .dia-cuadro{
+  display:inline-flex !important;align-items:center;justify-content:center;
+  width:24px !important;height:24px !important;border-radius:7px !important;
+  font-size:12px;font-weight:800;color:#fff;line-height:1;
+  background:#f1f1ef !important;border:1px solid rgba(0,0,0,.06);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  outline:none !important;
+  transition:transform .15s;
+}
+html body .dia-cuadro.a{background:linear-gradient(180deg,#27a35c,#1c8048) !important;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 6px rgba(31,139,76,.35)}
+html body .dia-cuadro.f{background:linear-gradient(180deg,#e0453b,#b8231c) !important;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 6px rgba(198,40,40,.35)}
+/* el día de hoy: anillo suave del color del sistema */
+html body .dia-cuadro.hoy{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--acento) !important}
+html body .dia-cuadro:hover{transform:scale(1.12)}
+/* sobre el cristal */
+html.con-fondo.vidrio-transparente body .dia-cuadro:not(.a):not(.f){background:rgba(255,255,255,.08) !important;border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12) !important}
+html.con-fondo.vidrio-transparente body .dia-cuadro.hoy{box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 0 4px color-mix(in srgb,var(--acento) 70%,#fff),0 0 12px color-mix(in srgb,var(--acento) 60%,transparent) !important}
+
+/* Accesos Directos sobre el cristal: letras blancas; al pasar el cursor el renglón se pone blanco y las letras negras */
+html.con-fondo.vidrio-transparente body .dash .panel a[style*="background: transparent"] { color: #fff !important; }
+html.con-fondo.vidrio-transparente body .dash .panel a[style*="background: rgb(247, 247, 247)"] {
+  background: rgba(255,255,255,.92) !important;
+  color: #111 !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,.3);
+}
+html.con-fondo.vidrio-transparente body .dash .panel a[style*="background: rgb(247, 247, 247)"] span:not([style*="background"]) { color: #111 !important; text-shadow: none !important; }
+
+/* Archivos vacío: ícono de línea dentro de un cuadro suave */
+.archivos-vacio-icono{width:64px;height:64px;margin:0 auto 14px;border-radius:18px;display:flex;align-items:center;justify-content:center;
+  color:var(--acento);background:color-mix(in srgb,var(--acento) 10%,#fff);border:1px solid color-mix(in srgb,var(--acento) 18%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 6px 18px color-mix(in srgb,var(--acento) 18%,transparent)}
+html.con-fondo.vidrio-transparente .archivos-vacio-icono{color:#fff;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 22px rgba(0,0,0,.3)}
