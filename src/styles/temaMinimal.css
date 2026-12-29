@@ -620,3 +620,85 @@ html[data-tema="minimal"] body .historial-mostrar-btn:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   html[data-tema="minimal"] body .historial-mostrar-btn:hover { transform: none !important; }
 }
+
+/* ---------- todos los botones: una ligera sombra abajo para que se distingan ---------- */
+html:root[data-tema="minimal"] body :is(button, .btn-sys, a[class*="btn"], .btn-guardar, .btn-pdf, .btn-limpiar, .sb-rapida):not(
+  .usermenu-item, .tema-opcion, .fondo-opcion, .btn-menu, .otpinput-slot, .chk-sys,
+  [style*="background: none"], [style*="background: transparent"], [style*="background-color: transparent"], :disabled
+) {
+  box-shadow: 0 1px 1px rgba(20, 20, 15, .06), 0 3px 8px rgba(20, 20, 15, .14) !important;
+}
+html:root[data-tema="minimal"] body :is(button, .btn-sys, a[class*="btn"], .btn-guardar, .btn-pdf, .btn-limpiar, .sb-rapida):not(
+  .usermenu-item, .tema-opcion, .fondo-opcion, .btn-menu, .otpinput-slot, .chk-sys,
+  [style*="background: none"], [style*="background: transparent"], [style*="background-color: transparent"], :disabled
+):hover {
+  box-shadow: 0 2px 2px rgba(20, 20, 15, .06), 0 7px 16px rgba(20, 20, 15, .18) !important;
+}
+html:root[data-tema="minimal"] body :is(button, .btn-sys, a[class*="btn"], .btn-guardar, .btn-pdf, .btn-limpiar, .sb-rapida):not(
+  .usermenu-item, .tema-opcion, .fondo-opcion, .btn-menu, .otpinput-slot, .chk-sys,
+  [style*="background: none"], [style*="background: transparent"], [style*="background-color: transparent"], :disabled
+):active {
+  box-shadow: 0 1px 2px rgba(20, 20, 15, .14) !important;
+}
+
+/* ---------- contadores de Bitácora de fleteros: tarjetas como las de Inicio ---------- */
+html[data-tema="minimal"] body [style*="border-left: 8px solid var(--acento)"][style*="min-width: 130px"] {
+  position: relative;
+  border: 1px solid var(--m-linea) !important;
+  border-radius: 18px !important;
+  padding: 18px 20px !important;
+  background: #fff !important;
+  box-shadow: var(--m-sombra) !important;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  overflow: hidden;
+  transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease;
+}
+/* rayita de color arriba, en vez del borde grueso de la izquierda */
+html[data-tema="minimal"] body [style*="border-left: 8px solid var(--acento)"][style*="min-width: 130px"]::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: 0;
+  width: 28px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--acento);
+}
+html[data-tema="minimal"] body [style*="border-left: 8px solid var(--acento)"][style*="min-width: 130px"] > div:first-child {
+  font-size: 34px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #111 !important;
+  transition: color .2s, transform .2s;
+  transform-origin: left bottom;
+}
+html[data-tema="minimal"] body [style*="border-left: 8px solid var(--acento)"][style*="min-width: 130px"] > div:last-child {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: lowercase;
+  color: #55554f !important;
+}
+html[data-tema="minimal"] body [style*="border-left: 8px solid var(--acento)"][style*="min-width: 130px"] > div:last-child::first-letter { text-transform: uppercase; }
+html[data-tema="minimal"] body [style*="border-left: 8px solid var(--acento)"][style*="min-width: 130px"]:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .2) !important;
+}
+html[data-tema="minimal"] body [style*="border-left: 8px solid var(--acento)"][style*="min-width: 130px"]:hover > div:first-child {
+  color: var(--acento) !important;
+  transform: scale(1.08);
+}
+/* sobre el fondo: vidrio */
+html.con-fondo[data-tema="minimal"] body [style*="border-left: 8px solid var(--acento)"][style*="min-width: 130px"] {
+  background: linear-gradient(155deg, rgba(255,255,255,calc(var(--vidrio-alfa,.6) + .22)) 0%, rgba(255,255,255,var(--vidrio-alfa,.6)) 100%) !important;
+  -webkit-backdrop-filter: blur(var(--vidrio-blur,20px)) saturate(160%) brightness(1.14);
+  backdrop-filter: blur(var(--vidrio-blur,20px)) saturate(160%) brightness(1.14);
+  border: 1px solid rgba(255,255,255,.6) !important;
+  box-shadow: var(--vidrio-sombra) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-tema="minimal"] body [style*="border-left: 8px solid var(--acento)"][style*="min-width: 130px"]:hover { transform: none; }
+}

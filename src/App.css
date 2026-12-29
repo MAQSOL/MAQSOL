@@ -1123,3 +1123,10 @@ html.con-fondo .sidebar-cabeza .usermenu-boton{background:rgba(255,255,255,.78) 
 .sidebar-pie{display:flex;gap:8px;padding:14px 16px 20px;margin-top:8px;border-top:1px solid rgba(0,0,0,.07)}
 html.con-fondo .sidebar-pie{border-top-color:rgba(255,255,255,.45)}
 .sidebar-pie .sb-rapida{height:42px}
+
+/* sin la ✕ del menú lateral: se cierra al sacar el cursor (o tocando fuera en el celular) */
+html body .btn-menu.abierto{display:none !important}
+@media (max-width:1000px){ html body .sidebar-cabeza{padding-top:18px} }
+/* INDECO centrado (las reglas de los enlaces del menú lo ponían como bloque) */
+html body .sidebar .sidebar-pie a.sb-rapida{display:flex !important;align-items:center;justify-content:center;padding:0 10px !important}
+html body .sidebar .sidebar-pie .sb-indeco img{display:block;margin:0 auto;max-height:22px}
