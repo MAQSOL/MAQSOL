@@ -55,7 +55,7 @@ export function ControlesFondo({ fondo }) {
       <div className="fondo-opciones">
         {Object.entries(FONDOS).map(([id, p]) => (
           <button key={id} type="button" className={"fondo-opcion" + (a.preset === id ? " sel" : "")}
-            style={{ backgroundImage: p.css }} onClick={() => cambiar({ preset: id, encendido: true }, true)}
+            style={{ backgroundImage: p.mini ? `url("${p.mini}")` : p.css }} onClick={() => cambiar({ preset: id, encendido: true }, true)}
             title={p.nombre} aria-label={p.nombre} aria-pressed={a.preset === id} />
         ))}
         <button type="button" className={"fondo-opcion foto" + (a.preset === "foto" ? " sel" : "")}

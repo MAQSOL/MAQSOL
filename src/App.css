@@ -957,3 +957,7 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 .accion-rapida.sin-icono{padding:0 16px !important}
 .solo-celular{display:none !important}
 @media (max-width:768px){ .solo-celular{display:inline-flex !important} .header-derecha .accion-rapida.sin-icono{padding:0 !important} }
+
+/* selector de fondos: 5 por fila y se desplaza si no caben */
+.fondo-opciones{grid-template-columns:repeat(5,1fr) !important;gap:7px !important;max-height:232px;overflow-y:auto;padding:2px;margin:0 -2px;scrollbar-width:thin}
+.fondo-opcion{aspect-ratio:1 !important}
