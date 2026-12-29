@@ -1880,3 +1880,31 @@ html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body .ventas-contai
 /* recuadro de firma: "Sin firma" gris sobre el papel blanco */
 html.con-fondo.vidrio-transparente:root body div[style*="background: rgb(250, 251, 252)"][style*="dashed"] span:not(#_):not(#_) { color: #9a9a95 !important; }
 html.con-fondo.vidrio-transparente body [style*="background: rgb(255, 248, 225)"]:not(.hoja-papel *):not([style*="position: fixed"] *) { color: rgba(255,255,255,.88) !important; }
+
+/* ==========================================================================
+   TELÉFONO (≤ 600px): que todo quepa y se pueda tocar
+   ========================================================================== */
+/* cotizaciones: las columnas pueden encogerse (antes empujaban el panel 30px fuera de la pantalla) */
+.ventas-layout > *, .ventas-container, .ventas-container .panel { min-width: 0; max-width: 100%; }
+@media (max-width: 600px) {
+  .ventas-container .panel :is(input, select, textarea) { max-width: 100%; min-width: 0; }
+  .ventas-container .panel [style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@media (max-width: 600px) {
+  /* pestañas segmentadas: si no caben, se deslizan de lado (sin salirse de la pantalla) */
+  html[data-tema="minimal"] body .seg-tabs { display: flex !important; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  html[data-tema="minimal"] body .seg-tabs::-webkit-scrollbar { display: none; }
+  html[data-tema="minimal"] body .seg-tabs > .seg-tab.seg-tab { flex: 0 0 auto; white-space: nowrap; padding: 9px 16px !important; }
+  /* botones con un tamaño cómodo para el dedo (los redondos de ícono se quedan como están) */
+  html[data-tema="minimal"] body :is(.contenido, .dash, [style*="min-height: 100vh"], [style*="position: fixed"]) button:not([style*="border-radius: 50%"]):not(.cf-boton):not(.historial-cerrar):not([aria-label="Cerrar"]):not(.seg-tab) { min-height: 34px; }
+  /* el "detalle" debajo de cada día de Asistencias: área de toque más grande */
+  html[data-tema="minimal"] body .fila-asis button:not([style*="border-radius: 50%"]) { min-height: 30px; }
+}
+@media (max-width: 1000px) {
+  /* con una ventana abierta, el botón ☰ se esconde para no tapar el título */
+  html body:has([style*="position: fixed"][style*="inset: 0"] > div) .btn-menu:not(.abierto) { opacity: 0 !important; pointer-events: none !important; }
+}
+@media (max-width: 600px) {
+  /* ventanas en teléfono: un respiro arriba y abajo */
+  html[data-tema="minimal"] body [style*="position: fixed"][style*="inset: 0"]:has(> div) { padding-top: 14px !important; padding-bottom: 24px !important; }
+}

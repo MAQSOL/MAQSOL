@@ -1384,3 +1384,11 @@ html:root[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):
   min-height: 0 !important; max-height: 20px !important; height: 20px !important; width: 20px !important; min-width: 20px !important;
   aspect-ratio: 1; align-self: flex-start;
 }
+
+/* Asistencias en teléfono: flechas a los lados del título de la semana (no arriba y abajo) */
+@media (max-width: 600px) {
+  html:root[data-tema="minimal"] body div:has(> .asis-flecha) { flex-wrap: nowrap !important; gap: 10px !important; }
+  html:root[data-tema="minimal"] body .asis-semana.asis-semana { min-width: 0 !important; flex: 1 1 auto; }
+  html:root[data-tema="minimal"] body .asis-semana.asis-semana.asis-semana h3.no-counter.no-counter { font-size: 21px !important; white-space: nowrap; }
+  html:root[data-tema="minimal"] body .asis-flecha.asis-flecha { flex: 0 0 auto; }
+}
