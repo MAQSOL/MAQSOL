@@ -1838,3 +1838,16 @@ html[data-tema="minimal"] body td.celda-editable{transition:background-color .15
 html[data-tema="minimal"] body td.celda-editable:hover{background-color:color-mix(in srgb,var(--acento) 7%,transparent) !important}
 html.con-fondo.vidrio-transparente[data-tema="minimal"] body td.celda-editable:hover{background-color:rgba(255,255,255,.1) !important}
 html[data-tema="minimal"] body td.celda-editable:focus-visible{outline:2px solid color-mix(in srgb,var(--acento) 55%,transparent);outline-offset:-3px}
+
+/* botón del calendario dentro de los campos de fecha: ícono de línea, sin cuadro */
+html:root body button.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton{
+  display:inline-grid !important;place-items:center;
+  background:transparent !important;background-image:none !important;border:none !important;box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+  border-radius:8px !important;color:#77776f !important;transform:none !important;
+  transition:color .15s,background-color .15s !important;
+}
+html:root body button.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton:hover:not(:disabled){color:var(--acento) !important;background:color-mix(in srgb,var(--acento) 10%,transparent) !important}
+html.con-fondo.vidrio-transparente:root body button.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton{color:rgba(255,255,255,.7) !important}
+html.con-fondo.vidrio-transparente:root body button.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton:hover:not(:disabled){color:#fff !important;background:rgba(255,255,255,.12) !important}
+html:root body [style*="position: fixed"] button.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton.cf-boton{transform:none !important}

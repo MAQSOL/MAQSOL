@@ -160,6 +160,7 @@ export default function CampoFecha({ value, onChange, style, className, disabled
       />
       <button
         type="button"
+        className="cf-boton"
         tabIndex={-1}
         // Se abre al presionar (no al soltar): el estilo global button:active mueve el botón
         // y el clic se soltaba encima del campo, así que el calendario nunca abría.
@@ -175,7 +176,11 @@ export default function CampoFecha({ value, onChange, style, className, disabled
           border: "none", background: "transparent", cursor: disabled ? "default" : "pointer", fontSize: 17, lineHeight: 1, padding: 0
         }}
       >
-        📅
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+          <path d="M3.5 10h17M8 3v4M16 3v4" />
+          <path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" strokeWidth="2.4" />
+        </svg>
       </button>
       {abierto && (
         <Calendario
