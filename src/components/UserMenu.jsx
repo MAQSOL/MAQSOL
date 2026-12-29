@@ -92,6 +92,13 @@ function IconoMenu({ tipo }) {
   );
 }
 
+// flechita de las filas que abren otra pantalla
+function FlechaFila() {
+  return (
+    <svg className="config-flecha" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+  );
+}
+
 // dibujito de cada tema para elegirlo
 function MiniaturaTema({ id }) {
   const min = id === "minimal";
@@ -279,17 +286,6 @@ export default function UserMenu() {
           <button className="usermenu-item" style={estiloItem} onClick={abrirApodo}>
             <IconoMenu tipo="apodo" />Editar apodo
           </button>
-          <button className="usermenu-item" style={estiloItem} onClick={() => setVista("tema")}>
-            <IconoMenu tipo="tema" />Tema
-          </button>
-          <button className="usermenu-item" style={estiloItem} onClick={() => setVista("fondo")}>
-            <IconoMenu tipo="fondo" />Fondo de Inicio
-          </button>
-          {enInicio && (
-            <button className="usermenu-item" style={estiloItem} onClick={() => { setAbierto(false); window.dispatchEvent(new Event("maqsol:editar-tablero")); }}>
-              <IconoMenu tipo="tablero" />Editar tablero
-            </button>
-          )}
           <button className="usermenu-item" style={estiloItem} onClick={() => setVista("config")}>
             <IconoMenu tipo="config" />Configuración
           </button>
@@ -410,7 +406,7 @@ export default function UserMenu() {
 
       {abierto && vista === "tema" && (
         <div className="usermenu-panel" style={estiloDropdown}>
-          <button style={{ ...estiloItem, fontWeight: 400, color: "#999", padding: "0 0 10px" }} onClick={() => setVista(null)}>
+          <button style={{ ...estiloItem, fontWeight: 400, color: "#999", padding: "0 0 10px" }} onClick={() => setVista("config")}>
             ← Volver
           </button>
           <h4 style={{ margin: "0 0 12px" }}>Tema</h4>
@@ -441,7 +437,7 @@ export default function UserMenu() {
 
       {abierto && vista === "fondo" && (
         <div className="usermenu-panel" style={estiloDropdown}>
-          <button style={{ ...estiloItem, fontWeight: 400, color: "#999", padding: "0 0 10px" }} onClick={() => setVista(null)}>
+          <button style={{ ...estiloItem, fontWeight: 400, color: "#999", padding: "0 0 10px" }} onClick={() => setVista("config")}>
             ← Volver
           </button>
           <div className="fondo-cuerpo"><ControlesFondo fondo={fondo} /></div>
@@ -454,6 +450,21 @@ export default function UserMenu() {
             ← Volver
           </button>
           <h4 style={{ margin: "0 0 4px" }}>Configuración</h4>
+
+          <div style={{ fontSize: "12px", color: "#999", marginTop: "10px" }}>APARIENCIA</div>
+          <div className="config-grupo">
+            <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => setVista("tema")}>
+              <IconoMenu tipo="tema" /><span>Tema</span><small>{TEMAS.find((x) => x.id === tema)?.nombre}</small><FlechaFila />
+            </button>
+            <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => setVista("fondo")}>
+              <IconoMenu tipo="fondo" /><span>Fondo de Inicio</span><small>{fondo.activo ? "Encendido" : "Apagado"}</small><FlechaFila />
+            </button>
+            {enInicio && (
+              <button type="button" className="usermenu-item config-fila" style={estiloItem} onClick={() => { setAbierto(false); window.dispatchEvent(new Event("maqsol:editar-tablero")); }}>
+                <IconoMenu tipo="tablero" /><span>Editar tablero</span><FlechaFila />
+              </button>
+            )}
+          </div>
 
           <div style={{ fontSize: "12px", color: "#999", marginTop: "10px" }}>CORREO</div>
           <div style={{ fontSize: "13.5px", marginBottom: "12px", wordBreak: "break-all" }}>

@@ -866,7 +866,7 @@ function Dashboard() {
 
         {/* solo mientras se edita el tablero (se abre desde el menú de perfil → Editar tablero) */}
         {editando && <div className="barra-tablero" style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "10px", flexWrap: "wrap", margin: "0 0 14px" }}>
-          {editando && <span style={{ fontSize: "13px", color: "#666", marginRight: "auto" }}>Mueve, cambia el color o quita tus widgets. Solo cambia <b>tu</b> tablero.</span>}
+          {editando && <span className="barra-tablero-aviso" style={{ fontSize: "13px", color: "#666", marginRight: "auto" }}>Mueve, cambia el color o quita tus widgets. Solo cambia <b>tu</b> tablero.</span>}
           {editando && (
             <button type="button" className="btn-sys" onClick={restablecerTablero} style={{ background: "#fff", color: "#111", border: "2px solid #111", borderRadius: 0, padding: "9px 16px", fontWeight: 800, fontSize: "13px", cursor: "pointer", fontFamily: "'Montserrat',sans-serif" }}>
               Restablecer
