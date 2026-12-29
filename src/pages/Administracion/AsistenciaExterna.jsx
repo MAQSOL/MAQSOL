@@ -1,6 +1,7 @@
 ﻿import { IconoMas } from "../../components/Icons";
 import { useEffect, useRef, useState } from "react";
 import DeleteButton from "../../components/DeleteButton";
+import { IconoNotaLinea } from "../../components/IconosLinea";
 import { supabase } from "../../supabaseClient";
 import { useListaCompartida } from "../../hooks/useSharedTable";
 import { descargarExcelBonito } from "../../utils/exportExcel";
@@ -355,11 +356,11 @@ export default function AsistenciaExterna() {
                         <br />
                         <small style={{ color: "#999" }}>{p.puesto}</small>
                         <br />
-                        <button onClick={() => alternarBaja(p.id)} style={{ marginTop: "3px", background: "transparent", border: "none", color: p.baja ? VERDE : "#999", fontSize: "11px", fontWeight: "600", cursor: "pointer", textDecoration: "underline", padding: 0 }}>
+                        <button className={"btn-baja" + (p.baja ? " reactivar" : "")} onClick={() => alternarBaja(p.id)} style={{ marginTop: "3px", background: "transparent", border: "none", color: p.baja ? VERDE : "#999", fontSize: "11px", fontWeight: "600", cursor: "pointer", textDecoration: "underline", padding: 0 }}>
                           {p.baja ? "Reactivar" : "Dar de baja"}
                         </button>
                         <br />
-                        <button
+                        <button className={"btn-obs" + (tieneObs ? " con" : "")}
                           onClick={() => {
                             setObsTexto(obsDePersona(p.id));
                             setObsDe(p);
@@ -376,7 +377,7 @@ export default function AsistenciaExterna() {
                             padding: "4px 10px"
                           }}
                         >
-                          📝 Observaciones{tieneObs ? " ●" : ""}
+                          <IconoNotaLinea size={15} style={{ marginRight: 6 }} />Observaciones{tieneObs ? " ●" : ""}
                         </button>
                       </td>
                       {dias.map((f) => {

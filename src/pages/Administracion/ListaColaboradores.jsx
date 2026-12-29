@@ -148,16 +148,16 @@ export default function ListaColaboradores({ colaboradores = [], guardarColabora
           <span style={{ fontWeight: 600, flex: "1 1 200px", textDecoration: c.baja ? "line-through" : "none", color: c.baja ? "#999" : "#111" }}>{c.nombre}</span>
           {c.baja && <span style={{ fontSize: 12, color: "#999" }}>{bonito(c.puesto)}</span>}
           {!c.baja && esDeOperador(c) && (maquinaDe(c)
-            ? <span title={"Máquina asignada: " + maquinaDe(c, true) + (c.asignacionQR?.obra ? "\nObra: " + c.asignacionQR.obra : "")} style={{ fontSize: 11.5, fontWeight: 700, padding: "1px 7px", border: "1.5px solid #1d4f91", color: "#1d4f91", background: "#eef4fc", display: "inline-flex", alignItems: "center", gap: 5 }}><IconoManipulador size={15} /> {maquinaDe(c)}</span>
+            ? <span title={"Máquina asignada: " + maquinaDe(c, true) + (c.asignacionQR?.obra ? "\nObra: " + c.asignacionQR.obra : "")} className="cl-chip cl-maq" style={{ fontSize: 11.5, fontWeight: 700, padding: "1px 7px", border: "1.5px solid #1d4f91", color: "#1d4f91", background: "#eef4fc", display: "inline-flex", alignItems: "center", gap: 5 }}><IconoManipulador size={15} /> {maquinaDe(c)}</span>
             : Object.keys(equipos).length > 0 && <span title="Asígnale su máquina en su ficha" style={{ fontSize: 11.5, fontWeight: 700, color: "#c62828" }}>Sin máquina</span>)}
-          <span style={{ fontSize: 11, fontWeight: 800, padding: "1px 7px", border: "1.5px solid #111", background: tipoDe(c) === "oficina" ? "#e3f2fd" : "#f3f3f3" }}>
+          <span className={"cl-chip " + (tipoDe(c) === "oficina" ? "cl-oficina" : "cl-operativo")} style={{ fontSize: 11, fontWeight: 800, padding: "1px 7px", border: "1.5px solid #111", background: tipoDe(c) === "oficina" ? "#e3f2fd" : "#f3f3f3" }}>
             {tipoDe(c) === "oficina" ? "OFICINA" : "OPERATIVO"}
           </span>
           {c.esOperador && (c.usuarioQR || "").trim() && (
-            <span title="Su usuario para marcar asistencia (app, bot o QR)" style={{ fontSize: 11, fontWeight: 800, border: "1.5px solid #111", padding: "1px 7px", background: "#fff7d6" }}>Usuario · {c.usuarioQR}</span>
+            <span className="cl-chip cl-usuario" title="Su usuario para marcar asistencia (app, bot o QR)" style={{ fontSize: 11, fontWeight: 800, border: "1.5px solid #111", padding: "1px 7px", background: "#fff7d6" }}>Usuario · {c.usuarioQR}</span>
           )}
           {isAdmin && (
-            <span style={{ fontSize: 11.5, fontWeight: 700, color: !e ? "#aaa" : e.faltan.length ? "#c62828" : "#1f8b4c" }}>
+            <span className={"cl-exp " + (!e ? "no" : e.faltan.length ? "falta" : "ok")} style={{ fontSize: 11.5, fontWeight: 700, color: !e ? "#aaa" : e.faltan.length ? "#c62828" : "#1f8b4c" }}>
               {!e ? "Sin expediente" : e.faltan.length ? `Exp. ${e.completos}/${e.total}` : "✓ Expediente"}
             </span>
           )}

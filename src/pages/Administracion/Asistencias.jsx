@@ -1245,6 +1245,7 @@ function Asistencias() {
                                 )}
                                 <br />
                                 <button
+                                  className={"btn-baja" + (c.baja ? " reactivar" : "")}
                                   onClick={() => toggleBaja(c.id)}
                                   style={{
                                     marginTop: "4px",
@@ -1262,6 +1263,7 @@ function Asistencias() {
                                 </button>
                                 <br />
                                 <button
+                                  className={"btn-obs" + (tieneObs(c.id) ? " con" : "")}
                                   onClick={() => abrirObs(c)}
                                   style={{
                                     marginTop: "6px",
