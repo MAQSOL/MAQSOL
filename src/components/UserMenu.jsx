@@ -56,16 +56,35 @@ const estiloDropdown = {
 
 const estiloItem = {
   width: "100%",
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
   textAlign: "left",
   background: "transparent",
   border: "none",
-  borderRadius: 0,
+  borderRadius: "8px",
   padding: "10px 8px",
   cursor: "pointer",
   fontSize: "14px",
   fontWeight: "600",
   color: "#333"
 };
+
+// íconos de línea del menú (mismo grosor y tamaño, color gris; heredan el color del renglón)
+function IconoMenu({ tipo }) {
+  const trazos = {
+    foto: (<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></>),
+    apodo: (<><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></>),
+    tema: (<><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" /></>),
+    config: (<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>),
+    salir: (<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></>),
+  };
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "0 0 auto", opacity: 0.75 }}>
+      {trazos[tipo]}
+    </svg>
+  );
+}
 
 // dibujito de cada tema para elegirlo
 function MiniaturaTema({ id }) {
@@ -250,24 +269,25 @@ export default function UserMenu() {
           >
             {user.email}
           </div>
-          <button style={estiloItem} onClick={() => setVista("foto")}>
-            🖼 Foto de perfil
+          <button className="usermenu-item" style={estiloItem} onClick={() => setVista("foto")}>
+            <IconoMenu tipo="foto" />Foto de perfil
           </button>
-          <button style={estiloItem} onClick={abrirApodo}>
-            ✎ Editar apodo
+          <button className="usermenu-item" style={estiloItem} onClick={abrirApodo}>
+            <IconoMenu tipo="apodo" />Editar apodo
           </button>
-          <button style={estiloItem} onClick={() => setVista("tema")}>
-            🎨 Tema
+          <button className="usermenu-item" style={estiloItem} onClick={() => setVista("tema")}>
+            <IconoMenu tipo="tema" />Tema
           </button>
-          <button style={estiloItem} onClick={() => setVista("config")}>
-            ⚙ Configuración
+          <button className="usermenu-item" style={estiloItem} onClick={() => setVista("config")}>
+            <IconoMenu tipo="config" />Configuración
           </button>
           <hr style={{ margin: "8px 0", border: "none", borderTop: "1px solid #eee" }} />
           <button
+            className="usermenu-item"
             style={{ ...estiloItem, color: "#b00020" }}
             onClick={cerrarSesion}
           >
-            Cerrar sesión
+            <IconoMenu tipo="salir" />Cerrar sesión
           </button>
         </div>
       )}

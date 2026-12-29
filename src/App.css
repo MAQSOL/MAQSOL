@@ -734,3 +734,7 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 .accion-rapida svg{width:17px;height:17px;flex:0 0 auto}
 .accion-rapida.principal{background:var(--acento);color:#fff;border-color:transparent}
 .accion-rapida.principal:hover{filter:brightness(1.08);border-color:transparent}
+
+/* menú de perfil: renglón bajo el cursor */
+.usermenu-item{transition:background-color .15s}
+.usermenu-item:hover,.usermenu-item:focus-visible{background:#f4f4f2 !important}
