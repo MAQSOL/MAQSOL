@@ -65,8 +65,8 @@ export default function ListaPrecios() {
       <Layout>
         <div style={{ width: "100%" }}>
           <div className="seg-tabs" role="tablist" style={{ marginBottom: 16 }}>
-            <button type="button" role="tab" aria-selected={pestana === "equipos"} className={"seg-tab" + (pestana === "equipos" ? " activa" : "")} onClick={() => setPestana("equipos")}>Equipos en renta <span className="seg-num">{equipos.filter((e) => !e.oculto).length}</span></button>
-            <button type="button" role="tab" aria-selected={pestana === "otros"} className={"seg-tab" + (pestana === "otros" ? " activa" : "")} onClick={() => setPestana("otros")}>Otros conceptos <span className="seg-num">{otros.length}</span></button>
+            <button type="button" role="tab" aria-selected={pestana === "equipos"} className={"seg-tab" + (pestana === "equipos" ? " activa" : "")} onClick={() => setPestana("equipos")}>Equipos en renta</button>
+            <button type="button" role="tab" aria-selected={pestana === "otros"} className={"seg-tab" + (pestana === "otros" ? " activa" : "")} onClick={() => setPestana("otros")}>Otros conceptos</button>
           </div>
           {pestana === "equipos"
             ? <EquiposRenta equipos={equipos} guardar={guardarEquipos} actualizado={actualizado} listo={listo} />
