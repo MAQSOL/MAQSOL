@@ -2,7 +2,7 @@
 // Cada usuario elige el suyo (un fondo prediseñado o su propia foto) y cuánto vidrio/desenfoque quiere.
 // Se guarda en su cuenta (user_metadata.fondo) para verlo igual en cualquier equipo.
 // La foto se sube al almacenamiento (bucket chat-adjuntos, en la carpeta del usuario).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { comprimirImagen } from "../utils/imagenes";
@@ -20,13 +20,29 @@ export const FONDOS = {
   vino: { nombre: "Vino", css: "radial-gradient(60% 55% at 20% 20%, #c2334d 0%, transparent 60%), radial-gradient(55% 55% at 85% 25%, #e0915b 0%, transparent 55%), radial-gradient(60% 60% at 55% 95%, #7a1f3d 0%, transparent 60%), linear-gradient(135deg, #2a0f17, #45131f)" },
   grafito: { nombre: "Grafito", css: "radial-gradient(60% 55% at 20% 20%, #6b7280 0%, transparent 60%), radial-gradient(55% 55% at 85% 25%, #9ca3af 0%, transparent 55%), radial-gradient(60% 60% at 55% 95%, #374151 0%, transparent 60%), linear-gradient(135deg, #111317, #1f2329)" },
 };
-export const VIDRIO_INICIAL = { alfa: 62, blur: 20 };
+// lo que se cambió en esta pestaña, compartido entre el botón de Inicio y el menú de perfil
+let compartido = { uid: null, cambios: null, vista: "" };
+const avisos = new Set();
+const suscribir = (fn) => { avisos.add(fn); return () => avisos.delete(fn); };
+const leer = () => compartido;
+const poner = (uid, cambio) => {
+  const base = compartido.uid === uid ? compartido : { uid, cambios: null, vista: "" };
+  compartido = { ...base, ...cambio(base) };
+  avisos.forEach((fn) => fn());
+};
+
+export const VIDRIO_INICIAL = { alfa: 58, blur: 20 };
 
 export function useFondoInicio() {
   const { user } = useAuth();
   const guardado = user?.user_metadata?.fondo || null;
-  const [cambios, setCambios] = useState(null); // lo que se movió aquí y falta (o ya se mandó) guardar
-  const [vista, setVista] = useState(""); // foto recién elegida (se ve antes de terminar de subir)
+  const uid = user?.id || null;
+  const memoria = useSyncExternalStore(suscribir, leer);
+  const propio = memoria.uid === uid ? memoria : { cambios: null, vista: "" };
+  const cambios = propio.cambios; // lo que se movió y falta (o ya se mandó) guardar
+  const vista = propio.vista; // foto recién elegida (se ve antes de terminar de subir)
+  const setCambios = (fn) => poner(uid, (b) => ({ cambios: fn(b.cambios) }));
+  const setVista = (v) => poner(uid, () => ({ vista: v }));
   const [firmada, setFirmada] = useState({ ruta: "", url: "" });
   const [subiendo, setSubiendo] = useState(false);
   const timer = useRef(null);

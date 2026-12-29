@@ -10,8 +10,6 @@ export function CapaFondo({ fondo }) {
 export function BotonFondo({ fondo }) {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef(null);
-  const input = useRef(null);
-  const { ajustes: a, cambiar } = fondo;
 
   useEffect(() => {
     if (!abierto) return;
@@ -33,43 +31,54 @@ export function BotonFondo({ fondo }) {
 
       {abierto && (
         <div className="fondo-panel" role="dialog" aria-label="Fondo de Inicio">
-          <div className="fondo-fila">
-            <strong>Fondo de Inicio</strong>
-            <label className="fondo-switch">
-              <input type="checkbox" checked={fondo.activo} onChange={(e) => cambiar({ encendido: e.target.checked }, true)} />
-              <span>{fondo.activo ? "Encendido" : "Apagado"}</span>
-            </label>
-          </div>
-
-          <div className="fondo-opciones">
-            {Object.entries(FONDOS).map(([id, p]) => (
-              <button key={id} type="button" className={"fondo-opcion" + (a.preset === id ? " sel" : "")}
-                style={{ backgroundImage: p.css }} onClick={() => cambiar({ preset: id, encendido: true }, true)}
-                title={p.nombre} aria-label={p.nombre} aria-pressed={a.preset === id} />
-            ))}
-            <button type="button" className={"fondo-opcion foto" + (a.preset === "foto" ? " sel" : "")}
-              style={fondo.urlFoto ? { backgroundImage: `url("${fondo.urlFoto}")` } : undefined}
-              onClick={() => (fondo.urlFoto ? cambiar({ preset: "foto", encendido: true }, true) : input.current?.click())}
-              title="Tu foto" aria-label="Tu foto" aria-pressed={a.preset === "foto"}>
-              {!fondo.urlFoto && <span>+</span>}
-            </button>
-          </div>
-          <button type="button" className="fondo-subir" onClick={() => input.current?.click()} disabled={fondo.subiendo}>
-            {fondo.subiendo ? "Subiendo…" : fondo.urlFoto ? "Cambiar mi foto" : "Subir mi foto"}
-          </button>
-          <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; fondo.subirFoto(x); }} />
-
-          <label className="fondo-rango">
-            <span>Vidrio <small>{a.alfa < 35 ? "transparente" : a.alfa > 70 ? "sólido" : "medio"}</small></span>
-            <input type="range" min="15" max="90" value={a.alfa} onChange={(e) => cambiar({ alfa: Number(e.target.value) })} />
-          </label>
-          <label className="fondo-rango">
-            <span>Desenfoque <small>{a.blur} px</small></span>
-            <input type="range" min="0" max="40" value={a.blur} onChange={(e) => cambiar({ blur: Number(e.target.value) })} />
-          </label>
-          <button type="button" className="fondo-reset" onClick={() => cambiar({ ...VIDRIO_INICIAL }, true)}>Restablecer vidrio</button>
+          <ControlesFondo fondo={fondo} />
         </div>
       )}
     </div>
+  );
+}
+
+// fondo prediseñado o foto, prender/apagar, vidrio y desenfoque
+export function ControlesFondo({ fondo }) {
+  const input = useRef(null);
+  const { ajustes: a, cambiar } = fondo;
+  return (
+    <>
+      <div className="fondo-fila">
+        <strong>Fondo de Inicio</strong>
+        <label className="fondo-switch">
+          <input type="checkbox" checked={fondo.activo} onChange={(e) => cambiar({ encendido: e.target.checked }, true)} />
+          <span>{fondo.activo ? "Encendido" : "Apagado"}</span>
+        </label>
+      </div>
+
+      <div className="fondo-opciones">
+        {Object.entries(FONDOS).map(([id, p]) => (
+          <button key={id} type="button" className={"fondo-opcion" + (a.preset === id ? " sel" : "")}
+            style={{ backgroundImage: p.css }} onClick={() => cambiar({ preset: id, encendido: true }, true)}
+            title={p.nombre} aria-label={p.nombre} aria-pressed={a.preset === id} />
+        ))}
+        <button type="button" className={"fondo-opcion foto" + (a.preset === "foto" ? " sel" : "")}
+          style={fondo.urlFoto ? { backgroundImage: `url("${fondo.urlFoto}")` } : undefined}
+          onClick={() => (fondo.urlFoto ? cambiar({ preset: "foto", encendido: true }, true) : input.current?.click())}
+          title="Tu foto" aria-label="Tu foto" aria-pressed={a.preset === "foto"}>
+          {!fondo.urlFoto && <span>+</span>}
+        </button>
+      </div>
+      <button type="button" className="fondo-subir" onClick={() => input.current?.click()} disabled={fondo.subiendo}>
+        {fondo.subiendo ? "Subiendo…" : fondo.urlFoto ? "Cambiar mi foto" : "Subir mi foto"}
+      </button>
+      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; fondo.subirFoto(x); }} />
+
+      <label className="fondo-rango">
+        <span>Vidrio <small>{a.alfa < 35 ? "transparente" : a.alfa > 70 ? "sólido" : "medio"}</small></span>
+        <input type="range" min="15" max="90" value={a.alfa} onChange={(e) => cambiar({ alfa: Number(e.target.value) })} />
+      </label>
+      <label className="fondo-rango">
+        <span>Desenfoque <small>{a.blur} px</small></span>
+        <input type="range" min="0" max="40" value={a.blur} onChange={(e) => cambiar({ blur: Number(e.target.value) })} />
+      </label>
+      <button type="button" className="fondo-reset" onClick={() => cambiar({ ...VIDRIO_INICIAL }, true)}>Restablecer vidrio</button>
+    </>
   );
 }

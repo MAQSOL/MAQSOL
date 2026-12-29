@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import logo from "../assets/logo.png";
 import RailNav from "./RailNav";
@@ -9,11 +9,24 @@ function Sidebar() {
 
   const cerrar = () => setAbierto(false);
 
+  // con mouse: si el menú está abierto y el cursor sale de él, se cierra solo (con una pausa corta
+  // para que no se cierre por un roce; si el cursor regresa antes, se queda abierto)
+  const salida = useRef(null);
+  const alSalir = (e) => {
+    if (!abierto || e.pointerType !== "mouse") return;
+    clearTimeout(salida.current);
+    salida.current = setTimeout(cerrar, 350);
+  };
+  const alEntrar = () => clearTimeout(salida.current);
+  useEffect(() => () => clearTimeout(salida.current), []);
+
   return (
     <>
       <button
         className="btn-menu"
         onClick={() => setAbierto(!abierto)}
+        onPointerEnter={alEntrar}
+        onPointerLeave={alSalir}
         title="Menú"
       >
         {abierto ? "✕" : "☰"}
@@ -24,7 +37,7 @@ function Sidebar() {
         onClick={cerrar}
       ></div>
 
-      <aside className={abierto ? "sidebar abierta" : "sidebar"}>
+      <aside className={abierto ? "sidebar abierta" : "sidebar"} onPointerLeave={alSalir} onPointerEnter={alEntrar}>
 
         <Link
           to="/"
@@ -39,7 +52,6 @@ function Sidebar() {
           />
 
           <h2>MAQSISTEM</h2>
-          <p className="logo-sub">Administración de maquinaria</p>
         </Link>
 
         <div className="menu-section">
