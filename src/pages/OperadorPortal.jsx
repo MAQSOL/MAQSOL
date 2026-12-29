@@ -784,7 +784,7 @@ export default function OperadorPortal() {
         </div>
         {contenido}
         {!token && (
-          <button type="button" onClick={() => navigate("/login")} style={{ marginTop: 18, background: "none", border: "none", color: "#888", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: 12.5, padding: 0 }}>
+          <button type="button" onClick={() => navigate("/login")} style={{ marginTop: 22, width: "100%", minHeight: 54, background: "#fff", border: "2px solid #111", boxShadow: "3px 3px 0 #111", borderRadius: 0, color: "#111", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: 16, padding: "12px 14px" }}>
             ← Soy de oficina (entrar con correo)
           </button>
         )}
