@@ -1247,3 +1247,17 @@ html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body table thead tr
 html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body tbody tr:hover > td:not([style*="background"]) { background-color: rgba(255,255,255,.08) !important; }
 /* ícono del aviso de migrar */
 html.con-fondo.vidrio-transparente body .dash .aviso-migrar-icono { background: rgba(255,255,255,.16) !important; color: #fff !important; border-color: rgba(255,255,255,.25) !important; }
+
+/* Inicio: los widgets (Alertas, Pendientes, Rentas, Asistencias…) se levantan igual que las tarjetas de números */
+html[data-tema="minimal"] body .dash .paneles .panel{
+  transition:transform .28s cubic-bezier(.22,1,.36,1), box-shadow .28s ease, background .28s ease, border-color .28s ease !important;
+}
+html[data-tema="minimal"] body .dash .paneles .panel:is(:hover, :focus-within){
+  transform:translateY(-6px) scale(1.012) !important;z-index:2;
+  border-left-color:inherit;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.95), 0 18px 44px rgba(0,0,0,.16) !important;
+}
+html[data-tema="minimal"] body .dash .paneles .panel:is(:hover, :focus-within){border-color:var(--m-linea) !important}
+html.con-fondo[data-tema="minimal"] body .dash .paneles .panel:is(:hover, :focus-within){border-color:rgba(255,255,255,.9) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.95), 0 18px 44px rgba(0,0,0,.22) !important}
+html.con-fondo[data-tema="minimal"]:not(.vidrio-transparente) body .dash .paneles .panel:is(:hover, :focus-within){background:rgba(255,255,255,.9) !important}
+@media (prefers-reduced-motion:reduce){ html[data-tema="minimal"] body .dash .paneles .panel:hover{transform:none !important} }
