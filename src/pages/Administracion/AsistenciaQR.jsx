@@ -86,7 +86,7 @@ export function CeldaQR({ r, esAdmin, onAbrir, onConfirmar, onIncorrecto, onBorr
   if (!pendienteQR(r)) {
     return (
       <button onClick={onAbrir} title="Marcó por QR · ya confirmado (clic para ver)"
-        style={{ display: "inline-flex", alignItems: "center", gap: 5, margin: "6px auto 0", border: "1px solid #cfe8d5", background: "#f1f9f3", borderRadius: 20, cursor: "pointer", fontSize: 10.5, fontWeight: 800, color: VERDE, padding: "3px 9px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+        style={{ display: "inline-flex", alignItems: "center", gap: 5, margin: "6px auto 0", border: "1px solid #cfe8d5", background: "#f1f9f3", borderRadius: 20, cursor: "pointer", fontSize: 11, fontWeight: 800, color: VERDE, padding: "7px 12px", minHeight: 30, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
         <span style={{ fontSize: 8.5, letterSpacing: 0.6, opacity: 0.8 }}>QR ✓</span>
         {r.entrada ? hora12(r.entrada) : "—"} – {r.salida ? hora12(r.salida) : "—"}
         {(r.marcas || []).some((m) => m.sinSenal) && <span title="Marcó sin señal (hora del celular)">📴</span>}
