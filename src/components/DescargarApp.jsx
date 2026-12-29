@@ -8,7 +8,8 @@ const paso = { display: "flex", gap: 10, alignItems: "flex-start", margin: "0 0 
 const num = { flex: "0 0 26px", height: 26, background: "var(--acento)", color: "#fff", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" };
 
 // paraOperador: el botón grande del QR de las máquinas y de "Soy operador"; instala la app que abre en /operador
-export default function DescargarApp({ paraOperador = false }) {
+// compacto: botón chico de los accesos rápidos de Inicio (estilo .accion-rapida de App.css)
+export default function DescargarApp({ paraOperador = false, compacto = false }) {
   const [, setVersion] = useState(0);
   const [ayuda, setAyuda] = useState(false);
   useEffect(() => escucharInstalar(() => setVersion((n) => n + 1)), []);
@@ -38,8 +39,8 @@ export default function DescargarApp({ paraOperador = false }) {
 
   return (
     <>
-      <button type="button" className="btn-sys btn-azul-claro" onClick={tocar} title={`Instalar ${nombreApp} como app`}
-        style={paraOperador
+      <button type="button" className={compacto ? "accion-rapida" : "btn-sys btn-azul-claro"} onClick={tocar} title={`Instalar ${nombreApp} como app`}
+        style={compacto ? undefined : paraOperador
           ? { display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "14px 16px", fontSize: 16, fontWeight: 800 }
           : { display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 14px", fontSize: 13.5, whiteSpace: "nowrap" }}>
         <svg viewBox="0 0 24 24" width={paraOperador ? 22 : 17} height={paraOperador ? 22 : 17} aria-hidden="true">

@@ -236,16 +236,6 @@ html[data-tema="minimal"] tbody tr:focus-within > td { box-shadow: none; }
 html[data-tema="minimal"] tbody tr:hover > td:first-child,
 html[data-tema="minimal"] tbody tr:focus-within > td:first-child { box-shadow: inset 3px 0 0 var(--acento); }
 
-/* ---------- panel ejecutivo: accesos de la derecha ---------- */
-html[data-tema="minimal"] .acceso-checklist,
-html[data-tema="minimal"] a.acceso-indeco {
-  border-radius: 16px !important;
-  box-shadow: var(--m-sombra) !important;
-  border-width: 1px !important;
-}
-html[data-tema="minimal"] .acceso-checklist:hover,
-html[data-tema="minimal"] a.acceso-indeco:hover { transform: translateY(-2px); }
-
 /* ---------- barra de desplazamiento ---------- */
 html[data-tema="minimal"] ::-webkit-scrollbar { width: 10px; height: 10px; }
 html[data-tema="minimal"] ::-webkit-scrollbar-thumb { background: #d9d9d4; border-radius: 10px; border: 2px solid var(--m-fondo); }
@@ -281,10 +271,6 @@ html[data-tema="minimal"] select {
   border: 1px solid var(--m-linea-fuerte) !important;
   background-color: #fff !important;
 }
-html[data-tema="minimal"] .acceso-checklist { border: 1px solid transparent !important; }
-html[data-tema="minimal"] .acceso-checklist:hover,
-html[data-tema="minimal"] .acceso-checklist:active { box-shadow: 0 2px 4px rgba(20,20,15,.06), 0 12px 28px rgba(20,20,15,.12) !important; }
-html[data-tema="minimal"] a.acceso-indeco { border: 1px solid var(--m-linea) !important; border-left: 4px solid #f9b800 !important; }
 /* ventanas en celular (movil.css les pone sombra dura) */
 html[data-tema="minimal"] [style*="position: fixed"][style*="inset: 0"] > div { box-shadow: var(--m-sombra-alta) !important; border-radius: 18px !important; }
 @media (max-width: 1000px) { html[data-tema="minimal"] .sidebar { box-shadow: var(--m-sombra-alta); } }

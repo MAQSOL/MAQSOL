@@ -770,29 +770,27 @@ function Dashboard() {
             <p>Sistema Integral de Administración de Maquinaria</p>
           </div>
 
-          <div className="header-derecha" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "14px" }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-              <UserMenu />
-              {/* portal de inventarios INDECO (discreto) */}
-              <Link to="/indeco" className="acceso-indeco" title="Portal INDECO · Inventarios">
+          <div className="header-derecha" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "12px" }}>
+            <UserMenu />
+            {/* accesos rápidos: una sola fila, mismo alto, sin adornos */}
+            <div className="acciones-rapidas">
+              {/* portal de inventarios INDECO */}
+              <Link to="/indeco" className="accion-rapida" title="Portal INDECO · Inventarios">
                 <img src={logoIndeco} alt="INDECO" />
               </Link>
               {/* instalar MAQSISTEM en el celular (no sale si ya se abrió como app) */}
-              <DescargarApp />
+              <DescargarApp compacto />
+              {/* acceso directo: abre Recepción con el formulario de checklist nuevo */}
+              <button
+                type="button"
+                className="accion-rapida principal"
+                onClick={() => navigate("/recepcion?nuevo=1")}
+                title="Abrir un checklist nuevo de entrega o salida de equipo"
+              >
+                <IconoPortapapeles aria-hidden="true" />
+                Nuevo checklist
+              </button>
             </div>
-            {/* acceso directo: abre Recepción con el formulario de checklist nuevo */}
-            <button
-              type="button"
-              className="acceso-checklist"
-              onClick={() => navigate("/recepcion?nuevo=1")}
-              title="Abrir un checklist nuevo de entrega o salida de equipo"
-            >
-              <IconoPortapapeles style={{ width: 34, height: 34, flex: "0 0 auto" }} />
-              <span style={{ textAlign: "left" }}>
-                <span style={{ display: "block", fontSize: 21, fontWeight: 800, lineHeight: 1.15 }}>¿Harás un checklist?</span>
-                <span style={{ display: "block", fontSize: 13, fontWeight: 500, opacity: 0.85, marginTop: 3 }}>Entrega o salida de equipo →</span>
-              </span>
-            </button>
           </div>
         </header>
 
