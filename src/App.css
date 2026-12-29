@@ -1744,3 +1744,6 @@ html.con-fondo.vidrio-transparente body :is(div, section):is([style*="background
   html[data-tema="minimal"] body .btn-menu:not(.abierto)::after{content:"";position:absolute;inset:-26px -40px -26px -26px;border-radius:24px}
   html[data-tema="minimal"] body .btn-menu:not(.abierto):is(:hover, :focus-visible){opacity:1;transform:scale(1)}
 }
+
+/* menú lateral más ancho (tema minimalista) */
+html[data-tema="minimal"] body .sidebar{width:310px !important;min-width:310px !important;max-width:calc(100vw - 40px)}
