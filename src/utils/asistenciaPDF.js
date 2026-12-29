@@ -95,6 +95,7 @@ export function descargarAsistenciaPDF({ titulo = "Lista de Asistencia", subtitu
       if (dom) { bg = DOM_BG; tx = DOM_TX; txt = "Descanso"; }
       else if (d.estado === "A") { bg = VERDE_BG; tx = VERDE_TX; txt = "A"; }
       else if (d.estado === "F") { bg = ROJO_BG; tx = ROJO_TX; txt = "FALTA"; }
+      else if (d.estado === "I") { bg = [233, 237, 242]; tx = [74, 88, 102]; txt = "INHÁBIL"; }
       else { bg = [244, 244, 244]; tx = [154, 154, 154]; txt = "SIN ASISTENCIA"; }
       celda(cx, yy, cw[3], H_DIA, bg);
       textoCentro(txt, cx, yy, cw[3], H_DIA, { color: tx, bold: true, sz: txt === "A" ? 8 : txt === "SIN ASISTENCIA" ? 5.6 : 7 });

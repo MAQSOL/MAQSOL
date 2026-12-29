@@ -115,7 +115,7 @@ export default function HistorialAsistencias({ colaboradores, registros, onAbrir
         rangoTexto(f.semana.lunes),
         f.persona.nombre,
         f.persona.puesto || "",
-        ...f.estados.map((e) => (e === "A" ? "A" : e === "F" ? "F" : "")),
+        ...f.estados.map((e) => (e === "A" ? "A" : e === "F" ? "F" : e === "I" ? "Inhábil" : "")),
         f.asistencias,
         f.faltas,
         pct(f.asistencias, f.faltas) === null ? "" : pct(f.asistencias, f.faltas) + "%",
@@ -132,7 +132,7 @@ export default function HistorialAsistencias({ colaboradores, registros, onAbrir
   const td = { padding: "10px", borderBottom: "1px solid #eee", textAlign: "center", fontSize: "13.5px" };
   const cuadro = (e, i) => ({
     width: "18px", height: "18px", borderRadius: "4px", display: "inline-block",
-    background: e === "A" ? VERDE : e === "F" ? ROJO : i === DIA_DESCANSO ? "#e4e4e4" : "#f0f0f0"
+    background: e === "A" ? VERDE : e === "F" ? ROJO : e === "I" ? "#9aa6b2" : i === DIA_DESCANSO ? "#e4e4e4" : "#f0f0f0"
   });
   const dato = (titulo, valor, color = "#222") => (
     <div style={{ textAlign: "center", minWidth: "120px" }}>
@@ -304,7 +304,7 @@ export default function HistorialAsistencias({ colaboradores, registros, onAbrir
                       <td style={td}>
                         <div style={{ display: "flex", gap: "4px", justifyContent: "center" }}>
                           {f.estados.map((e, i) => (
-                            <span key={i} style={cuadro(e, i)} title={`${DIAS[i]}: ${e === "A" ? "Asistió" : e === "F" ? "Faltó" : "Sin captura"}`} />
+                            <span key={i} style={cuadro(e, i)} title={`${DIAS[i]}: ${e === "A" ? "Asistió" : e === "F" ? "Faltó" : e === "I" ? "Día inhábil" : "Sin captura"}`} />
                           ))}
                         </div>
                       </td>

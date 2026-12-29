@@ -34,6 +34,7 @@ const VERDE = "#2e7d32";
 // botones de acción de arriba (Agregar colaborador, Colaboradores, Reportes de operador): estilo btn-sys
 const BOTON_ACCION = { display: "inline-flex", alignItems: "center", gap: "8px", minHeight: "42px", padding: "0 18px", fontSize: "14px", whiteSpace: "nowrap" };
 const ROJO = "#b00020";
+const INHABIL = "#5f6b7a"; // día inhábil (festivo / no laborable)
 
 const esMismoDia = (a, b) =>
   a.getDate() === b.getDate() &&
@@ -595,7 +596,7 @@ function Asistencias() {
       DIAS.forEach((nombreDia, i) => {
         const dia = obtenerDia(c.id, i);
         const estadoTexto =
-          dia.estado === "A" ? "Asistió" : dia.estado === "F" ? "Falta" : "";
+          dia.estado === "A" ? "Asistió" : dia.estado === "F" ? "Falta" : dia.estado === "I" ? "Día inhábil" : "";
         const extras = extrasDelDia(dia, i);
         filas.push([
           c.nombre, c.puesto, nombreDia, formatoCorto(fechasSemana[i]),
@@ -677,6 +678,9 @@ function Asistencias() {
         } else if (dia.estado === "F") {
           clase = "falta";
           texto = "FALTA";
+        } else if (dia.estado === "I") {
+          clase = "inhabil";
+          texto = "DÍA INHÁBIL";
         } else {
           clase = "sin";
           texto = "SIN ASISTENCIA";
@@ -742,6 +746,7 @@ function Asistencias() {
         .estado{text-align:center;font-weight:800;width:22%;}
         table.tarjeta td.estado.asistio{background:#dff0d8;color:#1a7f37;}
         table.tarjeta td.estado.falta{background:#fde8e8;color:#c62828;font-size:9.5px;letter-spacing:.3px;}
+        table.tarjeta td.estado.inhabil{background:#e9edf2;color:#4a5866;font-size:8px;letter-spacing:.2px;}
         table.tarjeta td.estado.sin{background:#f4f4f4;color:#9a9a9a;font-weight:700;font-size:8px;letter-spacing:.2px;}
         table.tarjeta tr.fila-domingo td{background:#eef2f7;color:#4a6fa5;}
         table.tarjeta tr.fila-domingo td.estado{background:#eef2f7;font-weight:700;color:#4a6fa5;}
@@ -787,6 +792,8 @@ function Asistencias() {
         ? VERDE
         : estado === "F"
         ? ROJO
+        : estado === "I"
+        ? INHABIL
         : descanso
         ? "#e4e4e4"
         : "#f0f0f0",
@@ -1311,7 +1318,9 @@ function Asistencias() {
                                       style={botonEstado(dia.estado, descanso)}
                                       onClick={() => ciclarEstado(c.id, i)}
                                       title={
-                                        descanso
+                                        dia.estado === "I"
+                                          ? "Día inhábil (no cuenta como falta) · clic para quitarlo"
+                                          : descanso
                                           ? "Domingo de descanso · marcar solo si trabajó"
                                           : "Clic para cambiar"
                                       }
@@ -1320,6 +1329,8 @@ function Asistencias() {
                                         ? "✓"
                                         : dia.estado === "F"
                                         ? "✕"
+                                        : dia.estado === "I"
+                                        ? <span style={{ fontSize: "10px", letterSpacing: ".5px" }}>INH</span>
                                         : descanso
                                         ? "D"
                                         : "—"}
@@ -1846,8 +1857,8 @@ function Asistencias() {
                   >
                     {d.slice(0, 3)}
                     <br />
-                    <span style={{ fontSize: "12px", color: sel ? "#fff" : est === "A" ? VERDE : est === "F" ? ROJO : "#bbb" }}>
-                      {est === "A" ? "✓" : est === "F" ? "✕" : "—"}
+                    <span style={{ fontSize: "12px", color: sel ? "#fff" : est === "A" ? VERDE : est === "F" ? ROJO : est === "I" ? INHABIL : "#bbb" }}>
+                      {est === "A" ? "✓" : est === "F" ? "✕" : est === "I" ? "INH" : "—"}
                     </span>
                   </button>
                 );
@@ -1861,10 +1872,11 @@ function Asistencias() {
 
               return (
                 <>
-                  <div style={{ display: "flex", gap: "8px", marginBottom: "22px" }}>
+                  <div style={{ display: "flex", gap: "8px", marginBottom: dia.estado === "I" ? "10px" : "22px", flexWrap: "wrap" }}>
                     {[
                       { valor: "A", texto: descanso ? "Trabajó" : "Asistió", color: VERDE },
                       { valor: "F", texto: "Falta", color: ROJO },
+                      { valor: "I", texto: "Día inhábil", color: INHABIL },
                       { valor: "", texto: "Sin asistencia", color: "#aaa" }
                     ].map((op) => (
                       <button
@@ -1890,6 +1902,29 @@ function Asistencias() {
                       </button>
                     ))}
                   </div>
+                  {dia.estado === "I" && (
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap", background: "#eef1f5", padding: "10px 12px", marginBottom: "22px", fontSize: "12.5px", color: "#4a5866" }}>
+                      <span>Día inhábil (festivo o no laborable): no cuenta como falta ni como asistencia.</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const i = detalle.indiceDia;
+                          const quienes = semanales.filter((c) => !c.baja);
+                          if (!window.confirm(`¿Marcar el ${DIAS[i].toLowerCase()} ${formatoCorto(fechasSemana[i])} como día inhábil para los ${quienes.length} colaboradores de la semana? A quien ya tenga algo capturado ese día se le cambia.`)) return;
+                          escribirSemana((semana) => {
+                            quienes.forEach((c) => {
+                              if (!semana[c.id]) semana[c.id] = {};
+                              semana[c.id][i] = { ...DIA_VACIO, ...(semana[c.id][i] || {}), estado: "I", editado: true, auto: false };
+                            });
+                            return semana;
+                          });
+                        }}
+                        style={{ border: "1px solid " + INHABIL, background: "#fff", color: INHABIL, fontWeight: "700", fontSize: "12.5px", padding: "7px 12px", cursor: "pointer", fontFamily: "inherit", borderRadius: 0 }}
+                      >
+                        Marcarlo inhábil a todos
+                      </button>
+                    </div>
+                  )}
 
                   <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
                     <div style={{ flex: 1 }}>
