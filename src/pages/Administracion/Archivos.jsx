@@ -211,12 +211,14 @@ export default function Archivos() {
         <div style={{ display: "flex", gap: 20, alignItems: "flex-start" }}>
 
           {/* ─── Category sidebar ─── */}
-          <div style={{ width: 220, flexShrink: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+          <div className="archivos-cats" style={{ width: 220, flexShrink: 0, display: "flex", flexDirection: "column", gap: 3 }}>
             {CATEGORIAS.map(cat => {
               const activa = catActiva === cat.key;
               return (
                 <button
                   key={cat.key}
+                  className={"archivos-cat" + (activa ? " activa" : "")}
+                  aria-pressed={activa}
                   onClick={() => { setCatActiva(cat.key); setBusqueda(""); }}
                   style={{
                     display: "flex",

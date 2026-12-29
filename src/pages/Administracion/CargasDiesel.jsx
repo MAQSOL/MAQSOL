@@ -279,9 +279,9 @@ export default function CargasDiesel() {
         </div>
 
         {/* Tabs */}
-        <div style={{ display: "flex", borderBottom: "3px solid #111", marginBottom: 28 }}>
+        <div className="seg-tabs" style={{ display: "flex", borderBottom: "3px solid #111", marginBottom: 28 }}>
           {[["diesel","Cargas de Diesel"],["magna","Cargas de Magna"]].map(([t, label]) => (
-            <button key={t} onClick={() => setTab(t)} style={{ padding: "12px 28px", fontWeight: 800, fontFamily: "'Montserrat',sans-serif", fontSize: 14, border: "none", borderBottom: tab===t ? "3px solid var(--acento)" : "3px solid transparent", borderRadius: 0, marginBottom: -3, background: "transparent", color: tab===t ? "var(--acento)" : "#777", cursor: "pointer" }}>{label}</button>
+            <button key={t} className={"seg-tab" + (tab === t ? " activa" : "")} onClick={() => setTab(t)} style={{ padding: "12px 28px", fontWeight: 800, fontFamily: "'Montserrat',sans-serif", fontSize: 14, border: "none", borderBottom: tab===t ? "3px solid var(--acento)" : "3px solid transparent", borderRadius: 0, marginBottom: -3, background: "transparent", color: tab===t ? "var(--acento)" : "#777", cursor: "pointer" }}>{label}</button>
           ))}
         </div>
 

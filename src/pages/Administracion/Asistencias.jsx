@@ -895,7 +895,7 @@ function Asistencias() {
           </div>
 
           {/* BOTONES DE ACCIÓN */}
-          <div className="panel" style={{ minHeight: 0, padding: "0 20px 12px", marginTop: "-16px", marginBottom: "-6px" }}>
+          <div className="panel sin-tarjeta asis-acciones" style={{ minHeight: 0, padding: "0 20px 12px", marginTop: "-16px", marginBottom: "-6px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             {/* en la esquina: dar de alta un colaborador y los Reportes de Operación que llenan los operadores desde el QR */}
             <div style={{ marginLeft: "auto", display: "flex", gap: "10px", flexWrap: "wrap" }}>
@@ -905,7 +905,7 @@ function Asistencias() {
               <button className="btn-sys" style={BOTON_ACCION} onClick={() => setListaAbierta(true)}>
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" /></svg>
                 Colaboradores
-                <span style={{ background: "#111", color: "#fff", fontSize: "12px", lineHeight: 1, padding: "4px 7px", marginLeft: "2px" }}>
+                <span className="asis-contador" style={{ background: "#111", color: "#fff", fontSize: "12px", lineHeight: 1, padding: "4px 7px", marginLeft: "2px" }}>
                   {colaboradores.filter((c) => !c.baja).length}
                 </span>
               </button>
@@ -972,9 +972,9 @@ function Asistencias() {
                     marginBottom: "18px"
                   }}
                 >
-                  <button style={flecha} onClick={() => cambiarSemana(-1)}>←</button>
+                  <button className="asis-flecha" style={flecha} onClick={() => cambiarSemana(-1)} aria-label="Semana anterior">←</button>
 
-                  <div style={{ textAlign: "center", minWidth: "210px" }}>
+                  <div className="asis-semana" style={{ textAlign: "center", minWidth: "210px" }}>
                     <h3 className="no-counter" style={{ margin: 0, color: VINO, fontSize: "26px", textAlign: "center" }}>
                       Semana {numeroDeSemana(lunes)} · {lunes.getFullYear()}
                     </h3>
@@ -983,7 +983,7 @@ function Asistencias() {
                     </small>
                   </div>
 
-                  <button style={flecha} onClick={() => cambiarSemana(1)}>→</button>
+                  <button className="asis-flecha" style={flecha} onClick={() => cambiarSemana(1)} aria-label="Semana siguiente">→</button>
                 </div>
 
                 <div

@@ -1013,8 +1013,8 @@ html.con-fondo .sidebar a[aria-current="page"] .rail-icono{background:var(--acen
 html.con-fondo body :is(
   .ventas-container > .panel:not(:first-child):not(:has(> .acciones-panel)),
   .ventas-container .acciones-panel,
-  .contenido:not(.dash) .panel:not(.ventas-container > .panel),
-  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"],
+  .contenido:not(.dash) .panel:not(.ventas-container > .panel):not(.sin-tarjeta),
+  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]:not([style*="background: var(--acento)"]),
   [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
 ) {
   background: linear-gradient(155deg, rgba(255,255,255,calc(var(--vidrio-alfa,.6) + .22)) 0%, rgba(255,255,255,calc(var(--vidrio-alfa,.6) + .08)) 45%, rgba(255,255,255,var(--vidrio-alfa,.6)) 100%) !important;
@@ -1085,16 +1085,16 @@ html.con-fondo .sb-rapida:not(.principal){background:rgba(255,255,255,.62) !impo
 /* al pasar el cursor por las tarjetas de cualquier pantalla: se elevan y se aclaran (como en Inicio) */
 html.con-fondo body :is(
   .ventas-container > .panel:not(:first-child):not(:has(> .acciones-panel)),
-  .contenido:not(.dash) .panel:not(.ventas-container > .panel),
-  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"],
+  .contenido:not(.dash) .panel:not(.ventas-container > .panel):not(.sin-tarjeta),
+  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]:not([style*="background: var(--acento)"]),
   [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
 ) {
   transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, background-color .28s ease, border-color .28s ease;
 }
 html.con-fondo body :is(
   .ventas-container > .panel:not(:first-child):not(:has(> .acciones-panel)),
-  .contenido:not(.dash) .panel:not(.ventas-container > .panel),
-  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"],
+  .contenido:not(.dash) .panel:not(.ventas-container > .panel):not(.sin-tarjeta),
+  [style*="box-shadow: rgb(17, 17, 17) 6px 6px"]:not([style*="background: var(--acento)"]),
   [style*="box-shadow: rgb(17, 17, 17) 4px 4px"]
 ):is(:hover, :focus-within) {
   transform: translateY(-4px);
@@ -1130,3 +1130,20 @@ html body .btn-menu.abierto{display:none !important}
 /* INDECO centrado (las reglas de los enlaces del menú lo ponían como bloque) */
 html body .sidebar .sidebar-pie a.sb-rapida{display:flex !important;align-items:center;justify-content:center;padding:0 10px !important}
 html body .sidebar .sidebar-pie .sb-indeco img{display:block;margin:0 auto;max-height:22px}
+/* todas las líneas de texto bajo un título que está sobre la imagen (fecha, subtítulos…): blancas y legibles */
+html.con-fondo body :is(h1, h2):not(:is(.panel, .card, [style*="box-shadow: rgb(17, 17, 17)"], [role="dialog"], [style*="position: fixed"], .sidebar, .usermenu-panel, table) *) ~ p,
+html.con-fondo body :is(h1, h2):not(:is(.panel, .card, [style*="box-shadow: rgb(17, 17, 17)"], [role="dialog"], [style*="position: fixed"], .sidebar, .usermenu-panel, table) *) ~ p * {
+  color: rgba(255,255,255,.9) !important;
+  text-shadow: 0 1px 10px rgba(0,0,0,.45);
+}
+/* lo que va resaltado dentro (p. ej. la fecha): blanco puro y en negritas */
+html.con-fondo body :is(h1, h2):not(:is(.panel, .card, [style*="box-shadow: rgb(17, 17, 17)"], [role="dialog"], [style*="position: fixed"], .sidebar, .usermenu-panel, table) *) ~ p span {
+  color: #fff !important;
+  font-weight: 800;
+}
+/* notas sueltas de la página (fuera de tarjetas), p. ej. la nota al pie de Lista de Precios */
+html.con-fondo body .contenido:not(.dash) > div > p,
+html.con-fondo body .contenido:not(.dash) > p {
+  color: rgba(255,255,255,.85) !important;
+  text-shadow: 0 1px 8px rgba(0,0,0,.45);
+}
