@@ -716,7 +716,8 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
   .header-derecha .accion-texto, .header-derecha .usermenu-texto{display:none}
   .header-derecha .accion-rapida{width:42px;height:42px;padding:0}
   .header-derecha .accion-rapida img{height:auto;width:30px}
-  .header-derecha > div:last-child > button{padding:3px !important;gap:0 !important}
+  .header-derecha .usermenu-boton{width:42px;height:42px;padding:0;justify-content:center}
+  .header-derecha .usermenu-flecha{display:none}
 }
 
 /* Inicio: accesos rápidos (INDECO, Descargar app, Nuevo checklist) en una fila, mismo alto, sin sombras duras */
@@ -734,6 +735,19 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 .accion-rapida svg{width:17px;height:17px;flex:0 0 auto}
 .accion-rapida.principal{background:var(--acento);color:#fff;border-color:transparent}
 .accion-rapida.principal:hover{filter:brightness(1.08);border-color:transparent}
+
+/* botón del perfil (arriba a la derecha): mismo alto y estilo que los accesos rápidos */
+.usermenu-boton{
+  display:flex;align-items:center;gap:9px;height:40px;padding:0 10px 0 6px;box-sizing:border-box;
+  background:#fff;color:#222;border:1px solid #dcdcd8;border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.05);
+  font-family:inherit;cursor:pointer;transition:border-color .15s, box-shadow .15s;
+}
+.usermenu-boton:hover{border-color:#bdbdb6;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.usermenu-boton:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.usermenu-texto{display:flex;flex-direction:column;text-align:left;line-height:1.15;max-width:170px}
+.usermenu-texto strong{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.usermenu-texto small{font-size:11.5px;color:#8a8a85;white-space:nowrap}
+.usermenu-flecha{color:#9a9a94;flex:0 0 auto;transition:transform .15s}
 
 /* menú de perfil: renglón bajo el cursor */
 .usermenu-item{transition:background-color .15s}

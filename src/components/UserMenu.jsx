@@ -208,34 +208,29 @@ export default function UserMenu() {
     <div style={{ position: "relative", flexShrink: 0 }}>
       <button
         onClick={toggleMenu}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "10px",
-          background: "#fff",
-          border: "1px solid #eee",
-          borderRadius: "40px",
-          padding: "6px 16px 6px 6px",
-          cursor: "pointer",
-          boxShadow: "0 2px 8px rgba(0,0,0,.06)"
-        }}
+        className="usermenu-boton"
+        aria-haspopup="menu"
+        aria-expanded={abierto}
+        title="Tu perfil"
       >
         {profile?.foto_url ? (
           <img
             src={profile.foto_url}
             alt=""
             style={{
-              width: "34px",
-              height: "34px",
+              width: "28px",
+              height: "28px",
               borderRadius: "50%",
-              objectFit: "cover"
+              objectFit: "cover",
+              flex: "0 0 auto"
             }}
           />
         ) : (
           <span
             style={{
-              width: "34px",
-              height: "34px",
+              width: "28px",
+              height: "28px",
+              flex: "0 0 auto",
               borderRadius: "50%",
               background: "var(--acento)",
               color: "#fff",
@@ -243,18 +238,19 @@ export default function UserMenu() {
               alignItems: "center",
               justifyContent: "center",
               fontWeight: "700",
-              fontSize: "15px"
+              fontSize: "13px"
             }}
           >
             {(nombreMostrado || "?").charAt(0).toUpperCase()}
           </span>
         )}
-        <span className="usermenu-texto" style={{ textAlign: "left" }}>
-          <strong style={{ display: "block", fontSize: "14px" }}>
-            ¡Hola, {nombreMostrado}!
-          </strong>
-          <small style={{ color: modoDev ? "#c98a00" : "#999" }}>{modoDev ? "Modo desarrollador" : isAdmin ? "Administrador" : "Usuario"}</small>
+        <span className="usermenu-texto">
+          <strong>{nombreMostrado}</strong>
+          <small style={modoDev ? { color: "#c98a00" } : undefined}>{modoDev ? "Modo desarrollador" : isAdmin ? "Administrador" : "Usuario"}</small>
         </span>
+        <svg className="usermenu-flecha" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: abierto ? "rotate(180deg)" : "none" }}>
+          <path d="M6 9l6 6 6-6" />
+        </svg>
       </button>
 
       {abierto && vista === null && (
