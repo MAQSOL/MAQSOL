@@ -1179,10 +1179,25 @@ function Asistencias() {
                               }}
                             >
                               <td
+                                className="celda-editable"
+                                title="Clic para editar nombre y puesto"
+                                tabIndex={0}
+                                aria-label={"Editar " + c.nombre}
+                                onClick={(e) => {
+                                  // los botones de adentro (dar de baja, observaciones, usuario) hacen lo suyo
+                                  if (e.target.closest("button, a, input, select, textarea")) return;
+                                  setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: c.esOperador === true, usuarioQR: c.usuarioQR || "", auto: !!c.asistenciaAuto });
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                                  e.preventDefault();
+                                  setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: c.esOperador === true, usuarioQR: c.usuarioQR || "", auto: !!c.asistenciaAuto });
+                                }}
                                 style={{
                                   ...celda,
                                   textAlign: "left",
-                                  paddingLeft: "20px"
+                                  paddingLeft: "20px",
+                                  cursor: "pointer"
                                 }}
                               >
                                 <strong
@@ -1193,23 +1208,6 @@ function Asistencias() {
                                 >
                                   {c.nombre}
                                 </strong>
-                                <button
-                                  onClick={() => setEditando({ id: c.id, nombre: c.nombre, puesto: c.puesto || "", esOperador: c.esOperador === true, usuarioQR: c.usuarioQR || "", auto: !!c.asistenciaAuto })}
-                                  title="Editar nombre y puesto"
-                                  aria-label={"Editar " + c.nombre}
-                                  style={{
-                                    marginLeft: "6px",
-                                    background: "transparent",
-                                    border: "none",
-                                    padding: "2px",
-                                    cursor: "pointer",
-                                    color: "#888",
-                                    verticalAlign: "middle",
-                                    display: "inline-flex"
-                                  }}
-                                >
-                                  <IconoLapiz width={15} height={15} />
-                                </button>
                                 {c.baja && (
                                   <span
                                     style={{

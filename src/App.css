@@ -1832,3 +1832,9 @@ html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body button.btn-obs
 }
 html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body button.btn-obs.btn-obs.btn-obs.btn-obs.btn-obs.btn-obs.btn-obs.con{background:rgba(255,200,60,.14) !important;border-color:rgba(255,214,107,.4) !important;color:#ffd66b !important}
 html:root[data-tema="minimal"] body button.btn-obs * {color:inherit !important}
+
+/* Asistencias: la celda del nombre se puede picar para editar (se ilumina un poco al pasar el cursor) */
+html[data-tema="minimal"] body td.celda-editable{transition:background-color .15s}
+html[data-tema="minimal"] body td.celda-editable:hover{background-color:color-mix(in srgb,var(--acento) 7%,transparent) !important}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body td.celda-editable:hover{background-color:rgba(255,255,255,.1) !important}
+html[data-tema="minimal"] body td.celda-editable:focus-visible{outline:2px solid color-mix(in srgb,var(--acento) 55%,transparent);outline-offset:-3px}

@@ -1378,3 +1378,9 @@ html[data-tema="minimal"] body tr:nth-child(3n+3) span[style*="border-radius: 20
 @media (prefers-reduced-motion: reduce) {
   html[data-tema="minimal"] body span[style*="border-radius: 20px"][style*="padding: 3px 10px"]::before { animation: none; }
 }
+
+/* casillas siempre cuadradas (otra regla les ponía 40px de alto mínimo) */
+html:root[data-tema="minimal"] body input:is([type="checkbox"], [type="radio"]):is([type="checkbox"], [type="radio"]) {
+  min-height: 0 !important; max-height: 20px !important; height: 20px !important; width: 20px !important; min-width: 20px !important;
+  aspect-ratio: 1; align-self: flex-start;
+}
