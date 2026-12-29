@@ -1855,3 +1855,28 @@ html:root body [style*="position: fixed"] button.cf-boton.cf-boton.cf-boton.cf-b
 @media (min-width:1001px) and (hover:hover){
   html[data-tema="minimal"]:has(.dash) body .btn-menu:not(.abierto){opacity:1;transform:none}
 }
+
+/* ==========================================================================
+   REVISIÓN FINAL — vidrio al mínimo: colores oscuros que no se leían sobre el cristal
+   ========================================================================== */
+/* rojos, verdes y cafés/amarillos de texto (sin fondo propio) → versiones claras */
+html.con-fondo.vidrio-transparente body :is(span, b, strong, div, small, p, td, label):is([style*="color: rgb(198, 40, 40)"], [style*="color: rgb(163, 32, 32)"], [style*="color: rgb(176, 0, 32)"], [style*="color: rgb(183, 28, 28)"], [style*="color: rgb(211, 47, 47)"], [style*="color: rgb(143, 29, 44)"]):not([style*="background"]):not(.hoja-papel *):not([style*="position: fixed"] *):not(.sidebar *) { color: #ff8a80 !important; }
+html.con-fondo.vidrio-transparente body :is(span, b, strong, div, small, p, td, label):is([style*="color: rgb(27, 122, 63)"], [style*="color: rgb(31, 139, 76)"], [style*="color: rgb(46, 125, 50)"], [style*="color: rgb(23, 102, 58)"], [style*="color: rgb(27, 94, 32)"]):not([style*="background"]):not(.hoja-papel *):not([style*="position: fixed"] *):not(.sidebar *) { color: #7ee2a8 !important; }
+html.con-fondo.vidrio-transparente body :is(span, b, strong, div, small, p, td, label):is([style*="color: rgb(107, 78, 0)"], [style*="color: rgb(94, 69, 0)"], [style*="color: rgb(74, 54, 0)"], [style*="color: rgb(138, 109, 0)"], [style*="color: rgb(122, 90, 0)"], [style*="color: rgb(201, 138, 0)"], [style*="color: rgb(138, 75, 0)"], [style*="color: rgb(179, 134, 0)"]):not([style*="background"]):not(.hoja-papel *):not([style*="position: fixed"] *):not(.sidebar *) { color: #ffd66b !important; }
+/* avisos amarillos sobre el cristal: sus letras (que traen color café fijo) también claras */
+html.con-fondo.vidrio-transparente body [style*="background: rgb(255, 248, 225)"]:not(.hoja-papel *):not([style*="position: fixed"] *) :is(div, span, strong, b, p) { color: rgba(255,255,255,.88) !important; }
+html.con-fondo.vidrio-transparente body [style*="background: rgb(255, 248, 225)"]:not(.hoja-papel *):not([style*="position: fixed"] *) :is(strong, b) { color: #ffd66b !important; }
+/* títulos principales siempre blancos sobre el cristal */
+html.con-fondo.vidrio-transparente body h1:not(.hoja-papel *):not([style*="position: fixed"] *) { color: #fff !important; }
+/* etiquetas amarillas claras (Programado, No ha pagado, No lleva checklist): letra más oscura para leerse */
+html[data-tema="minimal"] body span[style*="background: rgb(255, 243, 224)"][style*="color: rgb(201, 138, 0)"] { color: #8a5a00 !important; }
+/* botones gris claro (Editar, Fotos e INE…) → cristal */
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body button:is([style*="background: rgb(233, 233, 233)"], [style*="background: rgb(238, 238, 238)"], [style*="background: rgb(224, 224, 224)"]):not(.hoja-papel *):not([style*="position: fixed"] *) {
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06)) !important;
+  border: 1px solid rgba(255,255,255,.22) !important; color: #fff !important;
+}
+/* casilla grande "Es renovación" de Rentas → cristal */
+html.con-fondo.vidrio-transparente:root[data-tema="minimal"] body .ventas-container .chk-sys.chk-sys { background: rgba(255,255,255,.08) !important; border-color: rgba(255,255,255,.22) !important; color: #fff !important; }
+/* recuadro de firma: "Sin firma" gris sobre el papel blanco */
+html.con-fondo.vidrio-transparente:root body div[style*="background: rgb(250, 251, 252)"][style*="dashed"] span:not(#_):not(#_) { color: #9a9a95 !important; }
+html.con-fondo.vidrio-transparente body [style*="background: rgb(255, 248, 225)"]:not(.hoja-papel *):not([style*="position: fixed"] *) { color: rgba(255,255,255,.88) !important; }
