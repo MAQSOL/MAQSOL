@@ -4,6 +4,8 @@ import Sidebar from "../components/Sidebar";
 import DeleteButton from "../components/DeleteButton";
 import UserMenu from "../components/UserMenu";
 import DescargarApp from "../components/DescargarApp";
+import { CapaFondo, BotonFondo } from "../components/FondoInicio";
+import { useFondoInicio } from "../hooks/useFondoInicio";
 import logoIndeco from "../assets/indeco-logo.png";
 import Contador from "../components/Contador";
 import { useSharedTable } from "../hooks/useSharedTable";
@@ -50,6 +52,7 @@ function numeroDeSemana(fecha) {
 
 function Dashboard() {
   const { isAdmin, user } = useAuth();
+  const fondo = useFondoInicio(); // imagen de fondo y tarjetas de vidrio
   const navigate = useNavigate();
   const { registros: pendientes, loading, guardar, eliminar } = useSharedTable("pendientes");
   const { registros: equiposInternos } = useSharedTable("equipos_internos");
@@ -759,13 +762,14 @@ function Dashboard() {
 
       <Sidebar />
 
-      <main className="contenido dash" ref={refDash} style={{ "--acento-sistema": "var(--acento)" }}>
+      <main className={"contenido dash" + (fondo.activo ? " con-fondo" : "")} ref={refDash} style={{ "--acento-sistema": "var(--acento)", ...fondo.vars }}>
+        <CapaFondo fondo={fondo} />
 
         <header
           className="header"
           style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "20px" }}
         >
-          <div>
+          <div className="dash-titulo">
             <h1>Inicio</h1>
             <p>Sistema Integral de Administración de Maquinaria</p>
           </div>
@@ -787,7 +791,7 @@ function Dashboard() {
                 title="Abrir un checklist nuevo de entrega o salida de equipo"
                 aria-label="Nuevo checklist"
               >
-                <IconoPortapapeles aria-hidden="true" />
+                <span className="accion-icono"><IconoPortapapeles aria-hidden="true" /></span>
                 <span className="accion-texto">Nuevo checklist</span>
               </button>
             </div>
@@ -797,39 +801,19 @@ function Dashboard() {
 
         {isAdmin && (
           <div
-            style={{
-              background: "#fff",
-              border: "1px dashed #ccc",
-              borderRadius: 0,
-              padding: "16px 20px",
-              marginBottom: "25px",
-              display: "flex",
-              alignItems: "center",
-              gap: "14px",
-              flexWrap: "wrap"
-            }}
+            className="aviso-migrar"
           >
-            <div style={{ flex: 1, minWidth: "220px" }}>
+            <span className="aviso-migrar-icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5" />
+                <path d="M12 12v8" /><path d="M8.5 15.5 12 12l3.5 3.5" />
+              </svg>
+            </span>
+            <div className="aviso-migrar-texto">
               <strong>Migrar datos de este navegador</strong>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#777" }}>
-                Solo se hace una vez: sube lo que ya capturaste aquí a la base
-                de datos compartida, para que todos lo vean.
-              </p>
+              <p>Solo se hace una vez: sube lo que ya capturaste aquí a la base de datos compartida, para que todos lo vean.</p>
             </div>
-            <button
-              onClick={correrMigracion}
-              disabled={migrando}
-              style={{
-                background: "var(--acento)",
-                color: "#fff",
-                border: "none",
-                borderRadius: 0,
-                padding: "10px 18px",
-                fontWeight: "700",
-                cursor: migrando ? "default" : "pointer",
-                opacity: migrando ? 0.6 : 1
-              }}
-            >
+            <button type="button" className="aviso-migrar-boton" onClick={correrMigracion} disabled={migrando}>
               {migrando ? "Migrando…" : "Migrar ahora"}
             </button>
             {resultadoMigracion && (
@@ -878,6 +862,7 @@ function Dashboard() {
               Restablecer
             </button>
           )}
+          <BotonFondo fondo={fondo} />
           <button type="button" className="btn-sys" onClick={() => setEditando((v) => !v)}
             style={{ background: editando ? "#2e7d32" : "#111", color: "#fff", border: "2px solid #111", borderRadius: 0, padding: "9px 18px", fontWeight: 800, fontSize: "13px", cursor: "pointer", fontFamily: "'Montserrat',sans-serif" }}>
             {editando ? "✓ Listo" : "✎ Editar tablero"}

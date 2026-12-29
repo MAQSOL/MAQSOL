@@ -37,15 +37,19 @@ export default function DescargarApp({ paraOperador = false, compacto = false })
         <>Toca <b>Instalar</b>. Aparece el ícono de {nombreApp} junto a tus apps.</>,
       ];
 
+  const icono = (
+    <svg viewBox="0 0 24 24" width={paraOperador ? 22 : 17} height={paraOperador ? 22 : 17} aria-hidden="true">
+      <path d="M17 1H7C5.9 1 5 1.9 5 3v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 18H7V5h10v14zm-5-2l4-4h-3V7h-2v6H8l4 4z" fill="currentColor" />
+    </svg>
+  );
+
   return (
     <>
       <button type="button" className={compacto ? "accion-rapida" : "btn-sys btn-azul-claro"} onClick={tocar} title={`Instalar ${nombreApp} como app`}
         style={compacto ? undefined : paraOperador
           ? { display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "14px 16px", fontSize: 16, fontWeight: 800 }
           : { display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 14px", fontSize: 13.5, whiteSpace: "nowrap" }}>
-        <svg viewBox="0 0 24 24" width={paraOperador ? 22 : 17} height={paraOperador ? 22 : 17} aria-hidden="true">
-          <path d="M17 1H7C5.9 1 5 1.9 5 3v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 18H7V5h10v14zm-5-2l4-4h-3V7h-2v6H8l4 4z" fill="currentColor" />
-        </svg>
+        {compacto ? <span className="accion-icono">{icono}</span> : icono}
         {compacto ? <span className="accion-texto">Descargar app</span> : paraOperador ? "Descargar la app" : "Descargar app"}
       </button>
 

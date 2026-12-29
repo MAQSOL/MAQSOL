@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import logo from "../assets/logo.png";
 import RailNav from "./RailNav";
+import IconoMenu from "./IconosMenu";
 
 function Sidebar() {
   const [abierto, setAbierto] = useState(false);
@@ -30,7 +31,6 @@ function Sidebar() {
           onClick={cerrar}
           className="logo-container"
           style={{ display: "block", textDecoration: "none", color: "inherit", cursor: "pointer" }}
-          title="Ir al Dashboard"
         >
           <img
             src={logo}
@@ -39,6 +39,7 @@ function Sidebar() {
           />
 
           <h2>MAQSISTEM</h2>
+          <p className="logo-sub">Administración de maquinaria</p>
         </Link>
 
         <div className="menu-section">
@@ -46,9 +47,9 @@ function Sidebar() {
           <RailNav
             onNavigate={cerrar}
             items={[
-              { label: "Cotización Venta", href: "/ventas" },
-              { label: "Cotización Renta", href: "/rentas" },
-              { label: "Cotización Refacciones", href: "/refacciones" }
+              { label: "Cotización Venta", href: "/ventas", icono: <IconoMenu nombre="venta" /> },
+              { label: "Cotización Renta", href: "/rentas", icono: <IconoMenu nombre="renta" /> },
+              { label: "Cotización Refacciones", href: "/refacciones", icono: <IconoMenu nombre="refacciones" /> }
             ]}
           />
         </div>
@@ -58,10 +59,10 @@ function Sidebar() {
           <RailNav
             onNavigate={cerrar}
             items={[
-              { label: "Equipos Internos", href: "/internos" },
-              { label: "Equipos Externos", href: "/externos" },
-              { label: "Rentas Activas", href: "/alquileres" },
-              { label: "Recepción Equipos", href: "/recepcion" }
+              { label: "Equipos Internos", href: "/internos", icono: <IconoMenu nombre="internos" /> },
+              { label: "Equipos Externos", href: "/externos", icono: <IconoMenu nombre="externos" /> },
+              { label: "Rentas Activas", href: "/alquileres", icono: <IconoMenu nombre="rentasActivas" /> },
+              { label: "Recepción Equipos", href: "/recepcion", icono: <IconoMenu nombre="recepcion" /> }
             ]}
           />
         </div>
@@ -71,10 +72,10 @@ function Sidebar() {
           <RailNav
             onNavigate={cerrar}
             items={[
-              { label: "Tareas", href: "/tareas" },
-              { label: "Bitácora Fleteros", href: "/bitacora" },
-              { label: "Cargas de Combustible", href: "/diesel" },
-              { label: "Generador de Contratos", href: "/contratos" }
+              { label: "Tareas", href: "/tareas", icono: <IconoMenu nombre="tareas" /> },
+              { label: "Bitácora Fleteros", href: "/bitacora", icono: <IconoMenu nombre="bitacora" /> },
+              { label: "Cargas de Combustible", href: "/diesel", icono: <IconoMenu nombre="combustible" /> },
+              { label: "Generador de Contratos", href: "/contratos", icono: <IconoMenu nombre="contratos" /> }
             ]}
           />
         </div>
@@ -84,11 +85,11 @@ function Sidebar() {
           <RailNav
             onNavigate={cerrar}
             items={[
-              { label: "Asistencias", href: "/asistencias" },
-              { label: "Gestión de Clientes", href: "/clientes" },
-              { label: "Archivos y Documentos", href: "/archivos" },
-              { label: "Lista de Precios", href: "/precios" },
-              { label: "Órdenes de Compra", href: "/ordenes" }
+              { label: "Asistencias", href: "/asistencias", icono: <IconoMenu nombre="asistencias" /> },
+              { label: "Gestión de Clientes", href: "/clientes", icono: <IconoMenu nombre="clientes" /> },
+              { label: "Archivos y Documentos", href: "/archivos", icono: <IconoMenu nombre="archivos" /> },
+              { label: "Lista de Precios", href: "/precios", icono: <IconoMenu nombre="precios" /> },
+              { label: "Órdenes de Compra", href: "/ordenes", icono: <IconoMenu nombre="ordenes" /> }
             ]}
           />
         </div>

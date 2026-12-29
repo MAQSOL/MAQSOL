@@ -100,7 +100,8 @@ export default function RailNav({ items, color = "var(--acento)", dashed = true,
                   transform: enHover ? "translateX(4px)" : "none"
                 }}
               >
-                {item.label}
+                {item.icono && <span className="rail-icono">{item.icono}</span>}
+                <span className="rail-texto">{item.label}</span>
               </Link>
             </li>
           );

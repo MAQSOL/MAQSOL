@@ -136,7 +136,8 @@ function EquiposRenta({ equipos, guardar, actualizado }) {
     const t = precioTxt(v);
     return t ? <span style={{ fontWeight: 700 }}>{t}</span> : <span style={{ color: "#bbb" }}>N/A</span>;
   };
-  const th = { ...S.th, fontSize: 11, whiteSpace: "normal", lineHeight: 1.25, textAlign: "center", verticalAlign: "middle" };
+  // encabezados con el color del sistema (el que cada quien eligió: rojo, azul, etc.), un tono más oscuro que el del grupo
+  const th = { ...S.th, fontSize: 11, whiteSpace: "normal", lineHeight: 1.25, textAlign: "center", verticalAlign: "middle", background: "color-mix(in srgb, var(--acento) 72%, #000)", borderRight: "1px solid rgba(255,255,255,.12)" };
   const td = { ...S.td, fontSize: 13, padding: "9px 8px", textAlign: "center" };
 
   return (
@@ -192,7 +193,7 @@ function EquiposRenta({ equipos, guardar, actualizado }) {
           <div
             onClick={() => setCerrados((c) => ({ ...c, [grupo]: !c[grupo] }))}
             title={cerrados[grupo] ? "Expandir" : "Minimizar"}
-            style={{ background: "#3a3a3a", color: "#fff", padding: "10px 14px", fontWeight: 800, letterSpacing: 0.6, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 10, userSelect: "none" }}
+            style={{ background: "var(--acento)", color: "#fff", padding: "10px 14px", fontWeight: 800, letterSpacing: 0.6, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 10, userSelect: "none" }}
           >
             <span style={{ display: "inline-block", width: 14, transition: "transform .15s", transform: cerrados[grupo] ? "rotate(-90deg)" : "none" }}>▾</span>
             <span>{grupo} <span style={{ opacity: 0.7, fontWeight: 600 }}>· {filas.length}</span></span>
