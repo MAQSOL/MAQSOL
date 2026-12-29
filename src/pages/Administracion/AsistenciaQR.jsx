@@ -364,7 +364,7 @@ export function RegistroManualQR({ r, esHoy, onRegistrar }) {
     try { await onRegistrar(tipo, hora, horo.trim()); } finally { setGuardando(false); }
   };
   return (
-    <div style={{ border: "2px dashed #1d4f91", background: "#f5f9ff", padding: "12px 14px", marginBottom: 16, textAlign: "left" }}>
+    <div className="registro-mano" style={{ border: "2px dashed #1d4f91", background: "#f5f9ff", padding: "12px 14px", marginBottom: 16, textAlign: "left" }}>
       <div style={{ fontWeight: 800, color: "#1d4f91", fontSize: 13.5 }}>Registrar su {tipo} a mano</div>
       <div style={{ fontSize: 12, color: "#555", margin: "3px 0 8px", lineHeight: 1.45 }}>
         {tipo === "entrada"

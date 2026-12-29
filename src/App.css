@@ -1747,3 +1747,26 @@ html.con-fondo.vidrio-transparente body :is(div, section):is([style*="background
 
 /* menú lateral más ancho (tema minimalista) */
 html[data-tema="minimal"] body .sidebar{width:310px !important;min-width:310px !important;max-width:calc(100vw - 40px)}
+
+/* "Registrar su entrada/salida a mano" */
+html[data-tema="minimal"] body .registro-mano.registro-mano{
+  border:1px dashed color-mix(in srgb,var(--acento) 45%,transparent) !important;
+  background:color-mix(in srgb,var(--acento) 6%,#fff) !important;
+  border-radius:14px !important;padding:16px 18px !important;
+}
+html[data-tema="minimal"] body .registro-mano.registro-mano > div:first-child{color:var(--acento) !important;font-size:14px !important}
+html[data-tema="minimal"] body .registro-mano.registro-mano input{border:1px solid rgba(0,0,0,.14) !important;border-radius:10px !important;background:#fff !important}
+html[data-tema="minimal"] body .registro-mano.registro-mano > button{border:none !important;border-radius:12px !important;background:var(--acento) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px color-mix(in srgb,var(--acento) 35%,transparent) !important}
+html[data-tema="minimal"] body .registro-mano.registro-mano > button:disabled{opacity:.5;box-shadow:none !important}
+/* dentro del cristal oscuro */
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body .registro-mano.registro-mano{
+  background:color-mix(in srgb,var(--acento) 14%,rgba(255,255,255,.04)) !important;
+  border-color:color-mix(in srgb,var(--acento) 40%,rgba(255,255,255,.35)) !important;
+}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body .registro-mano.registro-mano > div:first-child{color:color-mix(in srgb,var(--acento) 30%,#8cc4ff) !important}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body .registro-mano.registro-mano > div:nth-child(2){color:rgba(255,255,255,.72) !important}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body .registro-mano.registro-mano label{color:rgba(255,255,255,.72) !important}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body .registro-mano.registro-mano input{
+  background:rgba(255,255,255,.08) !important;border:1px solid rgba(255,255,255,.22) !important;color:#fff !important;color-scheme:dark}
+html.con-fondo.vidrio-transparente[data-tema="minimal"] body .registro-mano.registro-mano input::placeholder{color:rgba(255,255,255,.4) !important}
