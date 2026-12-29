@@ -770,12 +770,11 @@ function Dashboard() {
             <p>Sistema Integral de Administración de Maquinaria</p>
           </div>
 
-          <div className="header-derecha" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "12px" }}>
-            <UserMenu />
-            {/* accesos rápidos: una sola fila, mismo alto, sin adornos */}
+          {/* barra de arriba en una sola línea: accesos rápidos y el saludo (en tablet/celular, junto al botón ☰) */}
+          <div className="header-derecha">
             <div className="acciones-rapidas">
               {/* portal de inventarios INDECO */}
-              <Link to="/indeco" className="accion-rapida" title="Portal INDECO · Inventarios">
+              <Link to="/indeco" className="accion-rapida" title="Portal INDECO · Inventarios" aria-label="Portal INDECO">
                 <img src={logoIndeco} alt="INDECO" />
               </Link>
               {/* instalar MAQSISTEM en el celular (no sale si ya se abrió como app) */}
@@ -786,11 +785,13 @@ function Dashboard() {
                 className="accion-rapida principal"
                 onClick={() => navigate("/recepcion?nuevo=1")}
                 title="Abrir un checklist nuevo de entrega o salida de equipo"
+                aria-label="Nuevo checklist"
               >
                 <IconoPortapapeles aria-hidden="true" />
-                Nuevo checklist
+                <span className="accion-texto">Nuevo checklist</span>
               </button>
             </div>
+            <UserMenu />
           </div>
         </header>
 

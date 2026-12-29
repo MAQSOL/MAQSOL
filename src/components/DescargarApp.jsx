@@ -46,7 +46,7 @@ export default function DescargarApp({ paraOperador = false, compacto = false })
         <svg viewBox="0 0 24 24" width={paraOperador ? 22 : 17} height={paraOperador ? 22 : 17} aria-hidden="true">
           <path d="M17 1H7C5.9 1 5 1.9 5 3v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 18H7V5h10v14zm-5-2l4-4h-3V7h-2v6H8l4 4z" fill="currentColor" />
         </svg>
-        {paraOperador ? "Descargar la app" : "Descargar app"}
+        {compacto ? <span className="accion-texto">Descargar app</span> : paraOperador ? "Descargar la app" : "Descargar app"}
       </button>
 
       {ayuda && (

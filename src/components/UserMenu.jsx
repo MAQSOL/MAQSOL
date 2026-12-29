@@ -230,7 +230,7 @@ export default function UserMenu() {
             {(nombreMostrado || "?").charAt(0).toUpperCase()}
           </span>
         )}
-        <span style={{ textAlign: "left" }}>
+        <span className="usermenu-texto" style={{ textAlign: "left" }}>
           <strong style={{ display: "block", fontSize: "14px" }}>
             ¡Hola, {nombreMostrado}!
           </strong>

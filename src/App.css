@@ -701,10 +701,22 @@ button:active { transform:translate(3px,3px) !important; box-shadow:0 0 0 transp
 .acciones-pendiente .delbtn.delbtn-open{width:96px}
 
 
-/* Panel: saludo y "¿Harás un checklist?" pegados a la derecha (también en celular, donde el encabezado se apila) */
-.header-derecha{margin-left:auto}
+/* Inicio: accesos rápidos y saludo en UNA línea, pegados a la derecha.
+   En tablet/celular (cuando aparece el botón ☰) suben a la misma línea que el ☰. */
+.header-derecha{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.header-derecha .acciones-rapidas{flex-wrap:nowrap}
+@media (max-width: 1000px){
+  .dash{position:relative}
+  .dash .header-derecha{position:absolute;top:20px;right:25px;left:80px;height:44px;justify-content:flex-end;margin:0}
+}
 @media (max-width: 768px){
-.header-derecha{width:100%;margin-left:0;align-items:flex-end !important}
+  .dash .header-derecha{top:12px;right:14px;left:64px;height:42px;gap:6px}
+  .dash .header-derecha .acciones-rapidas{gap:6px}
+  /* en celular: solo íconos y la foto del saludo, para que quepa en la línea */
+  .header-derecha .accion-texto, .header-derecha .usermenu-texto{display:none}
+  .header-derecha .accion-rapida{width:42px;height:42px;padding:0}
+  .header-derecha .accion-rapida img{height:auto;width:30px}
+  .header-derecha > div:last-child > button{padding:3px !important;gap:0 !important}
 }
 
 /* Inicio: accesos rápidos (INDECO, Descargar app, Nuevo checklist) en una fila, mismo alto, sin sombras duras */
