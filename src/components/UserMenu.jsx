@@ -95,8 +95,8 @@ function IconoMenu({ tipo }) {
 // dibujito de cada tema para elegirlo
 function MiniaturaTema({ id }) {
   const min = id === "minimal";
-  const caja = { width: 58, height: 42, flex: "0 0 auto", display: "flex", gap: 3, padding: 4, boxSizing: "border-box", background: min ? "#f6f6f4" : "#fff", border: min ? "1px solid #e6e6e2" : "2px solid #111", borderRadius: min ? 8 : 0 };
-  const barra = { width: 12, background: min ? "#fff" : "#fafafa", borderRight: min ? "1px solid #e6e6e2" : "2px solid #111", borderRadius: min ? 4 : 0 };
+  const caja = { width: "100%", height: 70, flex: "0 0 auto", display: "flex", gap: 5, padding: 7, boxSizing: "border-box", background: min ? "#f6f6f4" : "#fff", border: min ? "1px solid #e6e6e2" : "2px solid #111", borderRadius: min ? 8 : 0 };
+  const barra = { width: 18, background: min ? "#fff" : "#fafafa", borderRight: min ? "1px solid #e6e6e2" : "2px solid #111", borderRadius: min ? 4 : 0 };
   const tarjeta = (c) => ({ flex: 1, background: "#fff", borderRadius: min ? 4 : 0, border: min ? "1px solid #e6e6e2" : "none", borderLeft: min ? "1px solid #e6e6e2" : "3px solid " + c, boxShadow: min ? "0 1px 2px rgba(0,0,0,.06)" : "none" });
   return (
     <span aria-hidden="true" style={caja}>
@@ -413,8 +413,8 @@ export default function UserMenu() {
           <button style={{ ...estiloItem, fontWeight: 400, color: "#999", padding: "0 0 10px" }} onClick={() => setVista(null)}>
             ← Volver
           </button>
-          <h4 style={{ margin: "0 0 10px" }}>Tema</h4>
-          <div role="radiogroup" aria-label="Tema" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <h4 style={{ margin: "0 0 12px" }}>Tema</h4>
+          <div role="radiogroup" aria-label="Tema" className="temas-opciones">
             {TEMAS.map((t) => {
               const sel = tema === t.id;
               return (
@@ -424,18 +424,18 @@ export default function UserMenu() {
                   role="radio"
                   aria-checked={sel}
                   onClick={() => { guardarTema(t.id); setTema(t.id); }}
-                  style={{ display: "flex", alignItems: "center", gap: "12px", width: "100%", textAlign: "left", padding: "10px", cursor: "pointer", background: sel ? "#faf3f4" : "#fff", border: "1.5px solid " + (sel ? "var(--acento)" : "#e6e6e2"), borderRadius: "12px", fontFamily: "inherit" }}
+                  className={"tema-opcion" + (sel ? " sel" : "")}
                 >
                   <MiniaturaTema id={t.id} />
-                  <span style={{ flex: 1 }}>
-                    <strong style={{ display: "block", fontSize: "14px", color: "#222" }}>{t.nombre}{sel ? " ✓" : ""}</strong>
-                    <small style={{ color: "#888", fontSize: "12px", lineHeight: 1.35 }}>{t.desc}</small>
+                  <span className="tema-pie">
+                    <span className="tema-punto" aria-hidden="true" />
+                    <strong>{t.nombre}</strong>
                   </span>
+                  <small>{t.desc}</small>
                 </button>
               );
             })}
           </div>
-          <p style={{ fontSize: "11.5px", color: "#999", margin: "10px 0 0" }}>Se guarda en este navegador.</p>
         </div>
       )}
 

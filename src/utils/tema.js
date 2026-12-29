@@ -3,8 +3,8 @@
 // Los estilos del Minimalista están en src/styles/temaMinimal.css.
 const CLAVE = "maqsol_tema";
 export const TEMAS = [
-  { id: "clasico", nombre: "Clásico", desc: "El de siempre: bordes negros y letras grandes." },
-  { id: "minimal", nombre: "Minimalista", desc: "Limpio y suave: esquinas redondas, sombras ligeras." },
+  { id: "clasico", nombre: "Clásico", desc: "Bordes negros" },
+  { id: "minimal", nombre: "Minimalista", desc: "Suave y redondeado" },
 ];
 
 export function temaActual() {
