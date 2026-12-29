@@ -1733,3 +1733,14 @@ html.con-fondo.vidrio-transparente body :is(div, section):is([style*="background
 }
 html.con-fondo.vidrio-transparente body :is(div, section):is([style*="background: rgb(246, 249, 252)"], [style*="background: rgb(248, 250, 252)"], [style*="background: rgb(245, 247, 250)"], [style*="background: rgb(243, 246, 249)"], [style*="background: rgb(247, 249, 251)"], [style*="background: rgb(240, 244, 248)"]):not(.hoja-papel *) :is(span, strong, b, div):not([style*="background"]) { color: inherit !important; }
 html.con-fondo.vidrio-transparente body :is(div, section):is([style*="background: rgb(246, 249, 252)"], [style*="background: rgb(248, 250, 252)"]):not(.hoja-papel *) [style*="color: rgb(17, 17, 17)"] { color: #fff !important; }
+
+/* monitor: el botón ☰ se esconde y aparece sólo al acercar el cursor a esa esquina (así no tapa los títulos) */
+@media (min-width:1001px) and (hover:hover){
+  html[data-tema="minimal"] body .btn-menu:not(.abierto){
+    opacity:0;transform:scale(.88);
+    transition:opacity .22s ease, transform .22s cubic-bezier(.22,1,.36,1) !important;
+  }
+  /* zona invisible más grande alrededor del botón para "despertarlo" */
+  html[data-tema="minimal"] body .btn-menu:not(.abierto)::after{content:"";position:absolute;inset:-26px -40px -26px -26px;border-radius:24px}
+  html[data-tema="minimal"] body .btn-menu:not(.abierto):is(:hover, :focus-visible){opacity:1;transform:scale(1)}
+}
