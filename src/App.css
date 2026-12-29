@@ -1147,3 +1147,17 @@ html.con-fondo body .contenido:not(.dash) > p {
   color: rgba(255,255,255,.85) !important;
   text-shadow: 0 1px 8px rgba(0,0,0,.45);
 }
+
+/* tablet/celular: el botón ☰ ya no tapa el título (el contenido baja un poco) y es de vidrio */
+@media (max-width:1000px){
+  html body .contenido:not(.dash),
+  html body [style*="flex: 1"][style*="overflow-y: auto"]{padding-top:78px !important}
+  html body .btn-menu:not(.abierto){
+    border-radius:14px !important;
+    background:rgba(255,255,255,.72) !important;
+    color:#1c1c1a !important;
+    border:1px solid rgba(255,255,255,.8) !important;
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 4px 14px rgba(0,0,0,.18) !important;
+  }
+}
