@@ -215,7 +215,16 @@ function Login() {
                 cursor: "pointer", letterSpacing: 0.5, boxShadow: "4px 4px 0 #111", fontFamily: "inherit"
               }}
             >
-              👷 Soy operador
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 9 }}>
+                <svg className="icono-casco" width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <path d="M5 21.5C5 14.6 9.6 9.2 16 9.2s11 5.4 11 12.3z" fill="#ffcd11" stroke="#111" strokeWidth="1.8" strokeLinejoin="round" />
+                  <path d="M13 9.6V7.4c0-.8.6-1.4 1.4-1.4h3.2c.8 0 1.4.6 1.4 1.4v2.2" fill="#ffcd11" stroke="#111" strokeWidth="1.8" strokeLinejoin="round" />
+                  <path d="M16 6.2v15.3" stroke="#111" strokeWidth="1.6" strokeLinecap="round" />
+                  <path d="M9.4 14.5c-.9 1.6-1.3 3.6-1.3 5.6" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" opacity=".7" />
+                  <rect x="2.6" y="21.5" width="26.8" height="4.2" rx="2.1" fill="#ffcd11" stroke="#111" strokeWidth="1.8" />
+                </svg>
+                Soy operador
+              </span>
             </button>
             <p style={{ fontSize: 11.5, color: "#999", margin: "8px 0 0" }}>
               Entra con tu usuario y NIP para marcar tu asistencia
