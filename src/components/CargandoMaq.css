@@ -1,4 +1,4 @@
-/* From Uiverse.io by mobinkakei — adaptado: color del sistema (--acento) */
+/* From Uiverse.io by mobinkakei — adaptado: bolitas y balancín en negro; barra, máquina y texto con el color del sistema (--acento) */
 .cmaq-loader {
   display: flex;
   flex-direction: column;
@@ -19,7 +19,7 @@
   height: 20px;
   position: absolute;
   border-radius: 50%;
-  background-color: var(--acento, #8F1D2C);
+  background-color: #111;
   box-shadow: inset -3px -4px 6px rgba(0, 0, 0, .18), inset 3px 3px 5px rgba(255, 255, 255, .25);
   left: 15%;
   transform-origin: 50%;
@@ -99,7 +99,7 @@
 .cmaq-tabla {
   width: 200px;
   height: 12.5px;
-  background: color-mix(in srgb, var(--acento, #8F1D2C) 30%, #fff);
+  background: #b8b8b4;
   border-radius: 30px;
   transform: rotate(-15deg);
   animation: cmaq-tabla 3s ease-in-out 1s infinite alternate;
@@ -110,7 +110,7 @@
   left: calc(100% - 20px);
   width: 50px;
   height: 50px;
-  background: var(--acento, #8F1D2C);
+  background: #111;
   border-radius: 50%;
   box-shadow: inset -6px -8px 12px rgba(0, 0, 0, .2), inset 6px 6px 10px rgba(255, 255, 255, .22);
   animation: cmaq-pelota 3s ease-in-out 1s infinite alternate;
