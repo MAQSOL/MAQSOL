@@ -46,6 +46,15 @@ function numeroDeSemana(fecha) {
   return 1 + Math.round((d - primerJueves) / (7 * 24 * 60 * 60 * 1000));
 }
 
+// "hace 5 min", "hace 2 h" o la fecha
+function haceCuanto(iso, ahora) {
+  const s = Math.max(0, Math.round((ahora - (Date.parse(iso || "") || 0)) / 1000));
+  if (s < 60) return "ahora";
+  if (s < 3600) return "hace " + Math.floor(s / 60) + " min";
+  if (s < 86400) return "hace " + Math.floor(s / 3600) + " h";
+  return new Date(iso).toLocaleDateString("es-MX", { day: "2-digit", month: "short" });
+}
+
 function Dashboard() {
   const { isAdmin, user } = useAuth();
   const fondo = useFondoInicio(); // imagen de fondo y tarjetas de vidrio
@@ -64,10 +73,21 @@ function Dashboard() {
   const tareasAbiertas = tareas.filter((t) => t.estado !== "hecho");
   const misTareas = tareasAbiertas.filter((t) => t.asignadoId === user?.id);
 
-  const actividadReciente = tareas
-    .flatMap((t) => (t.comentarios || []).map((c) => ({ ...c, tarea: t.titulo })))
-    .sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
-    .slice(0, 6);
+  // actividad del sistema: "Damián modificó la bitácora", "Alex registró asistencias"… (en vivo)
+  const [movimientos, setMovimientos] = useState([]);
+  const [ahoraAct, setAhoraAct] = useState(() => Date.now());
+  useEffect(() => {
+    let vivo = true;
+    supabase.from("actividad").select("*").order("creado", { ascending: false }).limit(8)
+      .then(({ data }) => { if (vivo && data) setMovimientos(data); });
+    const canal = supabase
+      .channel("inicio-actividad-" + Math.random().toString(36).slice(2))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "actividad" }, (p) =>
+        setMovimientos((lista) => (lista.some((a) => a.id === p.new.id) ? lista : [p.new, ...lista].slice(0, 8))))
+      .subscribe();
+    const reloj = setInterval(() => setAhoraAct(Date.now()), 30000);
+    return () => { vivo = false; supabase.removeChannel(canal); clearInterval(reloj); };
+  }, []);
 
   const equiposConMantto = [
     ...equiposInternos.map((e) => ({ ...e, origen: "Interno", href: "/internos" })),
@@ -693,27 +713,25 @@ function Dashboard() {
           <IconoTareas style={{ color: "var(--acento-sistema, var(--acento))" }} /> Actividad Reciente
         </h3>
 
-        {actividadReciente.length === 0 ? (
-          <p>Aún no hay avances registrados en Tareas.</p>
+        {movimientos.length === 0 ? (
+          <p>Todavía no hay movimientos registrados.</p>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            {actividadReciente.map((c) => (
-              <div key={c.id} style={{ paddingBottom: "10px", borderBottom: "1px solid #f0f0f0" }}>
-                <div style={{ fontSize: "13.5px" }}>
-                  <strong>{c.autor}</strong> avanzó en <strong>{c.tarea}</strong>
+          <div className="actividad-lista">
+            {movimientos.map((a) => {
+              const nombre = a.autor_nombre || "Alguien";
+              const resto = (a.descripcion || "").startsWith(nombre) ? a.descripcion.slice(nombre.length) : " " + (a.descripcion || "");
+              return (
+                <div key={a.id} className="actividad-fila">
+                  <span className="actividad-inicial" aria-hidden="true">{nombre.trim().charAt(0).toUpperCase()}</span>
+                  <div className="actividad-texto">
+                    <div><strong>{nombre}</strong>{resto}</div>
+                    <small>{haceCuanto(a.creado, ahoraAct)}</small>
+                  </div>
                 </div>
-                <div style={{ fontSize: "12.5px", color: "#777", margin: "3px 0" }}>{c.texto}</div>
-                <div style={{ fontSize: "11px", color: "#aaa" }}>
-                  {new Date(c.fecha).toLocaleString("es-MX", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
-
-        <Link to="/tareas" className="btn-panel" onClick={e => e.stopPropagation()}>
-          Ir a Tareas
-        </Link>
       </>
     ),
     misTareas: (

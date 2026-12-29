@@ -9,7 +9,7 @@ export const WIDGETS = {
   rentas: { nombre: "Rentas por Mes", descripcion: "Cotizaciones de renta de los últimos 6 meses", ruta: "/alquileres" },
   asistencias: { nombre: "Asistencias de la Semana", descripcion: "Quién vino esta semana y registro rápido", ruta: "/asistencias" },
   accesos: { nombre: "Accesos Directos", descripcion: "OneDrive, WhatsApp Web y Outlook", ruta: null },
-  actividad: { nombre: "Actividad Reciente", descripcion: "Últimos avances en Tareas", ruta: "/tareas" },
+  actividad: { nombre: "Actividad Reciente", descripcion: "Quién hizo qué en el sistema", ruta: null },
   notas: { nombre: "Mis notas", descripcion: "Notas que solo ves tú", ruta: null }
 };
 
