@@ -64,6 +64,11 @@ function Sidebar() {
           <UserMenu enMenu />
         </div>
 
+        {/* pestaña para regresar a Inicio */}
+        <div className="menu-section menu-inicio">
+          <RailNav onNavigate={cerrar} items={[{ label: "Inicio", href: "/", icono: <IconoMenu nombre="inicio" /> }]} />
+        </div>
+
         <div className="menu-section">
           <h4>Clientes</h4>
           <RailNav
