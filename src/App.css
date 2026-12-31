@@ -1924,3 +1924,88 @@ html body button.btn-oficina.btn-oficina:active { transform: scale(.98); box-sha
 .btn-oficina-txt small { font-size: 12.5px; color: #77776f; font-weight: 500; margin-top: 2px; }
 .btn-oficina-flecha { color: #9a9a92; transition: transform .18s ease, color .18s ease; }
 button.btn-oficina:hover .btn-oficina-flecha { transform: translateX(3px); color: #1c1c1a; }
+
+/* ==========================================================================
+   RECORDATORIOS (Registrar asistencias, Actualizar bitácoras…) — tema minimalista
+   ========================================================================== */
+html[data-tema="minimal"] .rec-pila { top: 18px !important; right: 18px !important; width: 360px !important; gap: 12px !important; }
+html[data-tema="minimal"] body .rec-tarjeta.rec-tarjeta {
+  position: relative; align-items: center !important; gap: 14px !important;
+  padding: 14px 40px 14px 14px !important; border-radius: 16px !important;
+  background: rgba(255,255,255,.88) !important; border: 1px solid rgba(255,255,255,.7) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: 0 18px 40px -12px rgba(15,15,10,.35), 0 2px 6px rgba(15,15,10,.08), inset 0 1px 0 rgba(255,255,255,.9) !important;
+  font-family: inherit !important; overflow: hidden;
+  animation: rec-desliza .5s cubic-bezier(.22,1,.36,1) both !important;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+html[data-tema="minimal"] body .rec-tarjeta.rec-tarjeta:nth-child(2) { animation-delay: .08s !important; }
+html[data-tema="minimal"] body .rec-tarjeta.rec-tarjeta:nth-child(3) { animation-delay: .16s !important; }
+html[data-tema="minimal"] body .rec-tarjeta.rec-aviso:hover { transform: translateY(-2px); box-shadow: 0 24px 46px -12px rgba(15,15,10,.42), 0 2px 6px rgba(15,15,10,.08), inset 0 1px 0 rgba(255,255,255,.9) !important; }
+/* barrita de color a la izquierda */
+html[data-tema="minimal"] body .rec-tarjeta.rec-tarjeta::before {
+  content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--acento);
+}
+@keyframes rec-desliza { from { opacity: 0; transform: translateX(28px) scale(.97); } to { opacity: 1; transform: none; } }
+html[data-tema="minimal"] body .rec-ico.rec-ico {
+  width: 42px !important; height: 42px !important; border-radius: 12px !important;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--acento) 82%, #fff), var(--acento)) !important;
+  box-shadow: 0 6px 14px -4px color-mix(in srgb, var(--acento) 60%, transparent), inset 0 1px 0 rgba(255,255,255,.35);
+}
+html[data-tema="minimal"] body .rec-titulo.rec-titulo { font-size: 14.5px !important; font-weight: 700 !important; color: #1c1c1a !important; letter-spacing: -.1px; }
+html[data-tema="minimal"] body .rec-cuerpo.rec-cuerpo { font-size: 13px !important; color: #5f5f58 !important; margin-top: 3px !important; line-height: 1.4 !important; }
+html[data-tema="minimal"] body .rec-pie.rec-pie { display: flex; align-items: center; justify-content: space-between; margin-top: 9px !important; }
+html[data-tema="minimal"] .rec-hora { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: rgba(28,28,26,.06); color: #6b6b64; font-weight: 600; font-size: 11px; }
+html[data-tema="minimal"] .rec-hora::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--acento); }
+html[data-tema="minimal"] .rec-abrir { font-size: 11.5px; font-weight: 700; color: var(--acento); opacity: 0; transform: translateX(-4px); transition: opacity .2s ease, transform .2s ease; }
+html[data-tema="minimal"] .rec-aviso:hover .rec-abrir { opacity: 1; transform: none; }
+html[data-tema="minimal"] body button.rec-cerrar.rec-cerrar {
+  position: absolute; top: 10px; right: 10px; width: 24px !important; height: 24px !important; min-height: 0 !important; padding: 0 !important;
+  border-radius: 50% !important; display: grid; place-items: center; background: rgba(28,28,26,.06) !important; color: #6b6b64 !important;
+  border: none !important; box-shadow: none !important; transition: background .15s ease, color .15s ease;
+}
+html[data-tema="minimal"] body button.rec-cerrar.rec-cerrar:hover { background: rgba(28,28,26,.14) !important; color: #1c1c1a !important; }
+/* con el fondo y el cristal al mínimo: tarjeta de cristal oscuro */
+html[data-tema="minimal"].con-fondo.vidrio-transparente body .rec-tarjeta.rec-tarjeta {
+  background: linear-gradient(160deg, rgba(40,42,46,.72), rgba(18,19,22,.78)) !important; border-color: rgba(255,255,255,.16) !important;
+  box-shadow: 0 18px 44px -12px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+html[data-tema="minimal"].con-fondo.vidrio-transparente body .rec-titulo.rec-titulo { color: #fff !important; }
+html[data-tema="minimal"].con-fondo.vidrio-transparente body .rec-cuerpo.rec-cuerpo { color: rgba(255,255,255,.72) !important; }
+html[data-tema="minimal"].con-fondo.vidrio-transparente .rec-hora { background: rgba(255,255,255,.1); color: rgba(255,255,255,.75); }
+html[data-tema="minimal"].con-fondo.vidrio-transparente .rec-abrir { color: #8cc4ff; }
+html[data-tema="minimal"].con-fondo.vidrio-transparente body button.rec-cerrar.rec-cerrar { background: rgba(255,255,255,.1) !important; color: rgba(255,255,255,.7) !important; }
+html[data-tema="minimal"].con-fondo.vidrio-transparente body button.rec-cerrar.rec-cerrar:hover { background: rgba(255,255,255,.2) !important; color: #fff !important; }
+@media (max-width: 600px) { html[data-tema="minimal"] .rec-pila { top: 12px !important; right: 12px !important; left: 12px; width: auto !important; max-width: none !important; } }
+@media (prefers-reduced-motion: reduce) { html[data-tema="minimal"] body .rec-tarjeta.rec-tarjeta { animation: none !important; } }
+@media (max-width: 1000px) { html[data-tema="minimal"] .rec-pila { top: 72px !important; } }
+
+/* Inicio: accesos directos arriba, junto a "Nuevo checklist" (botón cuadrado con ícono; el nombre sale al pasar el cursor) */
+.acciones-rapidas { align-items: center; }
+.acciones-rapidas a.accion-rapida.acceso-directo {
+  position: relative; width: 46px; height: 46px; padding: 0 !important; display: inline-grid; place-items: center;
+  border-radius: 13px; text-decoration: none; color: var(--ad-color, var(--acento));
+}
+.acceso-directo .acceso-nombre {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translate(-50%, -4px); white-space: nowrap;
+  padding: 5px 10px; border-radius: 8px; background: #1c1c1a; color: #fff; font-size: 12px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: opacity .15s ease, transform .15s ease; z-index: 5;
+}
+.acceso-directo:hover .acceso-nombre, .acceso-directo:focus-visible .acceso-nombre { opacity: 1; transform: translate(-50%, 0); }
+.accesos-separador { width: 1px; height: 28px; background: currentColor; opacity: .18; margin: 0 4px; }
+html[data-tema="minimal"].con-fondo body .acciones-rapidas a.accion-rapida.acceso-directo {
+  background: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07)) !important;
+  border: 1px solid rgba(255,255,255,.28) !important; -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 20px rgba(0,0,0,.25) !important;
+}
+html[data-tema="minimal"].con-fondo body .acciones-rapidas a.accion-rapida.acceso-directo svg { filter: brightness(1.35) saturate(1.2); }
+html.con-fondo .accesos-separador { background: #fff; opacity: .3; }
+@media (max-width: 1000px) {
+  .acciones-rapidas a.accion-rapida.acceso-directo { width: 42px; height: 42px; }
+  .accesos-separador { display: none; }
+}
+
+/* Inicio: número de cotizaciones de renta — azul oscuro intenso (no el celeste) */
+html:root[data-tema="minimal"] body strong.rentas-total.rentas-total { color: color-mix(in srgb, var(--acento) 55%, #1f6fff) !important; text-shadow: none !important; }
+strong.rentas-total { color: var(--acento); }
+html:root[data-tema="minimal"] body strong.rentas-total.rentas-total:not(#_):not(#__) { color: color-mix(in srgb, var(--acento) 55%, #1f6fff) !important; text-shadow: none !important; }

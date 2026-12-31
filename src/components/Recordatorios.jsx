@@ -68,13 +68,13 @@ export default function Recordatorios() {
   };
 
   return (
-    <div style={{ position: "fixed", top: 16, right: 16, zIndex: 960, display: "flex", flexDirection: "column", gap: 10, width: 340, maxWidth: "calc(100vw - 32px)" }}>
+    <div className="rec-pila" style={{ position: "fixed", top: 16, right: 16, zIndex: 960, display: "flex", flexDirection: "column", gap: 10, width: 340, maxWidth: "calc(100vw - 32px)" }}>
       {pedirPermiso && (
-        <div style={tarjeta}>
+        <div className="rec-tarjeta" style={tarjeta}>
           <Campana />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={titulo}>Activa los recordatorios</div>
-            <div style={cuerpo}>Recibe avisos de asistencias y bitácoras aunque estés en otra pestaña.</div>
+            <div className="rec-titulo" style={titulo}>Activa los recordatorios</div>
+            <div className="rec-cuerpo" style={cuerpo}>Recibe avisos de asistencias y bitácoras aunque estés en otra pestaña.</div>
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <button className="btn-sys btn-pdf" style={boton} onClick={activar}>Activar</button>
               <button className="btn-sys" style={boton} onClick={() => { setPedirPermiso(false); escribir("rec:permiso-no", hoyClave()); }}>Ahora no</button>
@@ -83,25 +83,38 @@ export default function Recordatorios() {
         </div>
       )}
       {avisos.map((r) => (
-        <div key={r.id} style={{ ...tarjeta, cursor: "pointer" }} onClick={() => { quitar(r.id); navigate(r.url); }} title="Abrir">
-          <Campana />
+        <div key={r.id} className="rec-tarjeta rec-aviso" style={{ ...tarjeta, cursor: "pointer" }} onClick={() => { quitar(r.id); navigate(r.url); }} title="Abrir">
+          <Campana tipo={r.url} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={titulo}>{r.titulo}</div>
-            <div style={cuerpo}>{r.cuerpo}</div>
-            <div style={{ fontSize: 11, color: "#999", marginTop: 4 }}>MAQSISTEM · {r.hora} h</div>
+            <div className="rec-titulo" style={titulo}>{r.titulo}</div>
+            <div className="rec-cuerpo" style={cuerpo}>{r.cuerpo}</div>
+            <div className="rec-pie" style={{ fontSize: 11, color: "#999", marginTop: 4 }}>
+              <span className="rec-hora">{r.hora} h</span>
+              <span className="rec-abrir">Abrir →</span>
+            </div>
           </div>
-          <button aria-label="Cerrar" onClick={(e) => { e.stopPropagation(); quitar(r.id); }} style={cerrar}>✕</button>
+          <button className="rec-cerrar" aria-label="Cerrar recordatorio" onClick={(e) => { e.stopPropagation(); quitar(r.id); }} style={cerrar}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
         </div>
       ))}
     </div>
   );
 }
 
-function Campana() {
+// ícono según a dónde lleva el recordatorio: asistencias = calendario con palomita, bitácoras = tabla con hoja, otro = campana
+function Campana({ tipo = "" }) {
+  const trazo = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
   return (
-    <div style={{ width: 36, height: 36, flexShrink: 0, background: "var(--acento)", display: "grid", placeItems: "center" }}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    <div className="rec-ico" style={{ width: 36, height: 36, flexShrink: 0, background: "var(--acento)", color: "#fff", display: "grid", placeItems: "center" }}>
+      <svg width="19" height="19" viewBox="0 0 24 24" {...trazo}>
+        {tipo.startsWith("/asistencias") ? (
+          <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="m9 15 2 2 4-4" /></>
+        ) : tipo.startsWith("/bitacora") ? (
+          <><rect x="5" y="4" width="14" height="17" rx="2.5" /><path d="M9 4V2.8h6V4" /><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4" /></>
+        ) : (
+          <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>
+        )}
       </svg>
     </div>
   );
