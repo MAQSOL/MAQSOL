@@ -17,9 +17,27 @@ function Login() {
     e.preventDefault();
     setError(""); setMensaje("");
     setCargando(true);
+    // primero por el servidor: lleva la cuenta de intentos y bloquea la cuenta al quinto error
+    try {
+      const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ correo, password }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.sesion) {
+        const { error } = await supabase.auth.setSession(j.sesion);
+        setCargando(false);
+        if (error) { setError("No se pudo iniciar sesión. Intenta de nuevo."); return; }
+        navigate("/");
+        return;
+      }
+      if (r.status === 401 || r.status === 423 || r.status === 400) { setCargando(false); setError(j.error || "Correo o contraseña incorrectos"); return; }
+    } catch { /* sin el servidor (modo local): se entra directo */ }
     const { error } = await supabase.auth.signInWithPassword({ email: correo, password });
     setCargando(false);
-    if (error) { setError("Correo o contraseña incorrectos"); return; }
+    if (error) {
+      setError(/banned/i.test(`${error.code || ""} ${error.message || ""}`)
+        ? "Tu cuenta está bloqueada por intentos fallidos. Pide al administrador que la reactive."
+        : "Correo o contraseña incorrectos");
+      return;
+    }
     navigate("/");
   };
 

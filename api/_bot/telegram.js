@@ -9,6 +9,7 @@
 
 import { procesar, textoError, hora12, soloPersonal, HORA_LIMITE } from "./flujo.js";
 import { ZONA_BASE, zonaValida, horaEn } from "./zona.js";
+import { atenderCuenta } from "./cuentas.js";
 
 const API = (metodo) => `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${metodo}`;
 
@@ -320,6 +321,8 @@ export async function atenderTelegram(update, d) {
     try { await d.tg.responderBoton(cb.id); } catch { /* ya respondido */ }
     try { await d.tg.quitarBotones(chatId, cb.message.message_id); } catch { /* mensaje viejo */ }
     if (/^perm:(ok|no):/.test(cb.data || "")) return atenderPermiso(cb.data, chatId, d);
+    // "Cuenta bloqueada": el administrador toca Reactivar
+    if (/^cta:(misma|nueva):/.test(cb.data || "")) return atenderCuenta(cb.data, chatId, d);
   }
 
   let tel = await d.db.telDeChat(chatId);
