@@ -17,8 +17,22 @@ import { WIDGETS, MAX_NOTAS, tableroInicial, normalizarTablero } from "../utils/
 const ACCESOS_DIRECTOS = [
   { nombre: "OneDrive", url: "https://onedrive.live.com/", Icono: IconoNube, color: "#0a6cf0" },
   { nombre: "WhatsApp Web", url: "https://web.whatsapp.com/", Icono: IconoChat, color: "#1f8b4c" },
-  { nombre: "Outlook", url: "https://outlook.office.com/mail/", Icono: IconoCorreo, color: "#0a6cf0" }
+  { nombre: "Outlook", url: "https://outlook.office.com/mail/", Icono: IconoCorreo, color: "#0a6cf0" },
+  { nombre: "Terex Partsbook", url: "https://partsbook.terex.com/awp/catalog/app", Icono: IconoEngrane, color: "#e3a500" }
 ];
+
+// engrane (catálogo de refacciones Terex)
+function IconoEngrane(props) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" />
+      <circle cx="12" cy="12" r="6.6" />
+    </svg>
+  );
+}
+
+const DIAS_ACTIVIDAD = 5;   // la Actividad Reciente muestra solo estos días
 
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const DIA_DESCANSO = 6;
@@ -78,7 +92,9 @@ function Dashboard() {
   const [ahoraAct, setAhoraAct] = useState(() => Date.now());
   useEffect(() => {
     let vivo = true;
-    supabase.from("actividad").select("*").order("creado", { ascending: false }).limit(8)
+    // solo lo de los últimos 5 días (lo más viejo se borra solo en Supabase)
+    const desde = new Date(Date.now() - DIAS_ACTIVIDAD * 86400000).toISOString();
+    supabase.from("actividad").select("*").gte("creado", desde).order("creado", { ascending: false }).limit(8)
       .then(({ data }) => { if (vivo && data) setMovimientos(data); });
     const canal = supabase
       .channel("inicio-actividad-" + Math.random().toString(36).slice(2))
@@ -493,7 +509,7 @@ function Dashboard() {
           return (
             <>
               <div style={{ display: "flex", gap: "8px", alignItems: "baseline", margin: "0 0 14px" }}>
-                <strong style={{ fontSize: "28px", color: "var(--acento)" }}>{total}</strong>
+                <strong className="rentas-total" style={{ fontSize: "28px" }}>{total}</strong>
                 <span style={{ color: "#777", fontSize: "14px" }}>cotizaciones de renta en los últimos 6 meses</span>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "28px 1fr", gap: "8px" }}>
@@ -714,11 +730,11 @@ function Dashboard() {
           <IconoTareas style={{ color: "var(--acento-sistema, var(--acento))" }} /> Actividad Reciente
         </h3>
 
-        {movimientos.length === 0 ? (
+        {movimientos.filter((a) => ahoraAct - new Date(a.creado).getTime() < DIAS_ACTIVIDAD * 86400000).length === 0 ? (
           <p>Todavía no hay movimientos registrados.</p>
         ) : (
           <div className="actividad-lista">
-            {movimientos.map((a) => {
+            {movimientos.filter((a) => ahoraAct - new Date(a.creado).getTime() < DIAS_ACTIVIDAD * 86400000).map((a) => {
               const nombre = a.autor_nombre || "Alguien";
               const resto = (a.descripcion || "").startsWith(nombre) ? a.descripcion.slice(nombre.length) : " " + (a.descripcion || "");
               return (
@@ -797,6 +813,14 @@ function Dashboard() {
           </div>
           <div className="header-derecha">
             <div className="acciones-rapidas">
+              {/* accesos directos (se abren en otra pestaña) */}
+              {ACCESOS_DIRECTOS.map((a) => (
+                <a key={a.nombre} className="accion-rapida acceso-directo" href={a.url} target="_blank" rel="noopener noreferrer" title={a.nombre} aria-label={a.nombre} style={{ "--ad-color": a.color }}>
+                  <a.Icono style={{ width: "20px", height: "20px" }} />
+                  <span className="acceso-nombre">{a.nombre}</span>
+                </a>
+              ))}
+              <span className="accesos-separador" aria-hidden="true" />
               {/* acceso directo: abre Recepción con el formulario de checklist nuevo */}
               <button
                 type="button"

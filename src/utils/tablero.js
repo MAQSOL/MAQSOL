@@ -8,7 +8,7 @@ export const WIDGETS = {
   misTareas: { nombre: "Mis tareas", descripcion: "Solo las tareas asignadas a ti", ruta: "/tareas" },
   rentas: { nombre: "Rentas por Mes", descripcion: "Cotizaciones de renta de los últimos 6 meses", ruta: "/alquileres" },
   asistencias: { nombre: "Asistencias de la Semana", descripcion: "Quién vino esta semana y registro rápido", ruta: "/asistencias" },
-  accesos: { nombre: "Accesos Directos", descripcion: "OneDrive, WhatsApp Web y Outlook", ruta: null },
+  // "Accesos Directos" ya no es tarjeta: están arriba, junto a "Nuevo checklist"
   actividad: { nombre: "Actividad Reciente", descripcion: "Quién hizo qué en el sistema", ruta: null },
   notas: { nombre: "Mis notas", descripcion: "Notas que solo ves tú", ruta: null }
 };
@@ -30,7 +30,7 @@ export const COLORES_WIDGET = [
 
 export const MAX_NOTAS = 2000;
 
-const ORDEN_INICIAL = ["alertas", "pendientes", "rentas", "asistencias", "accesos", "actividad"];
+const ORDEN_INICIAL = ["alertas", "pendientes", "rentas", "asistencias", "actividad"];
 export const tableroInicial = () => ({ v: 1, widgets: ORDEN_INICIAL.map((tipo) => ({ tipo, color: "" })), notas: "" });
 
 const colorValido = (c) => COLORES_WIDGET.some((x) => x.valor === c);
