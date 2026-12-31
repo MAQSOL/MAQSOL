@@ -10,27 +10,17 @@ import { usePerfiles } from "../hooks/usePerfiles";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../supabaseClient";
 import { migrarLocalStorage } from "../utils/migrarLocalStorage";
-import { IconoCampana, IconoPortapapeles, IconoBarras, IconoPersonas, IconoTareas, IconoRayo, IconoNube, IconoChat, IconoCorreo } from "../components/Icons";
+import { IconoCampana, IconoPortapapeles, IconoBarras, IconoPersonas, IconoTareas, IconoNube, IconoChat, IconoCorreo } from "../components/Icons";
 import { BarraWidget, AgregarWidget } from "../components/TableroEditor";
 import { WIDGETS, MAX_NOTAS, tableroInicial, normalizarTablero } from "../utils/tablero";
+import terexIcono from "../assets/terex-icono.png";
 
 const ACCESOS_DIRECTOS = [
   { nombre: "OneDrive", url: "https://onedrive.live.com/", Icono: IconoNube, color: "#0a6cf0" },
   { nombre: "WhatsApp Web", url: "https://web.whatsapp.com/", Icono: IconoChat, color: "#1f8b4c" },
   { nombre: "Outlook", url: "https://outlook.office.com/mail/", Icono: IconoCorreo, color: "#0a6cf0" },
-  { nombre: "Terex Partsbook", url: "https://partsbook.terex.com/awp/catalog/app", Icono: IconoEngrane, color: "#e3a500" }
+  { nombre: "Terex Partsbook", url: "https://partsbook.terex.com/awp/catalog/app", imagen: terexIcono, color: "#d71f3a" }
 ];
-
-// engrane (catálogo de refacciones Terex)
-function IconoEngrane(props) {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
-      <circle cx="12" cy="12" r="3.2" />
-      <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" />
-      <circle cx="12" cy="12" r="6.6" />
-    </svg>
-  );
-}
 
 const DIAS_ACTIVIDAD = 5;   // la Actividad Reciente muestra solo estos días
 
@@ -678,52 +668,6 @@ function Dashboard() {
 
       </>
     ),
-    accesos: (
-      <>
-        <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <IconoRayo style={{ color: "var(--acento-sistema, var(--acento))" }} /> Accesos Directos
-        </h3>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "4px" }}>
-          {ACCESOS_DIRECTOS.map((a) => (
-            <a
-              key={a.nombre}
-              href={a.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "12px",
-                padding: "10px 8px",
-                borderRadius: "10px",
-                textDecoration: "none",
-                color: "#333"
-              }}
-              onMouseOver={(e) => (e.currentTarget.style.background = "#f7f7f7")}
-              onMouseOut={(e) => (e.currentTarget.style.background = "transparent")}
-            >
-              <span
-                style={{
-                  width: "36px",
-                  height: "36px",
-                  borderRadius: "9px",
-                  background: a.color + "1a",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0
-                }}
-              >
-                <a.Icono style={{ color: a.color, width: "19px", height: "19px" }} />
-              </span>
-              <span style={{ fontWeight: 600, fontSize: "14px" }}>{a.nombre}</span>
-              <span style={{ marginLeft: "auto", color: "#bbb", fontSize: "13px" }}>↗</span>
-            </a>
-          ))}
-        </div>
-      </>
-    ),
     actividad: (
       <>
         <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -816,7 +760,7 @@ function Dashboard() {
               {/* accesos directos (se abren en otra pestaña) */}
               {ACCESOS_DIRECTOS.map((a) => (
                 <a key={a.nombre} className="accion-rapida acceso-directo" href={a.url} target="_blank" rel="noopener noreferrer" title={a.nombre} aria-label={a.nombre} style={{ "--ad-color": a.color }}>
-                  <a.Icono style={{ width: "20px", height: "20px" }} />
+                  {a.imagen ? <img className="acceso-img" src={a.imagen} alt="" /> : <a.Icono style={{ width: "21px", height: "21px" }} />}
                   <span className="acceso-nombre">{a.nombre}</span>
                 </a>
               ))}

@@ -2009,3 +2009,9 @@ html.con-fondo .accesos-separador { background: #fff; opacity: .3; }
 html:root[data-tema="minimal"] body strong.rentas-total.rentas-total { color: color-mix(in srgb, var(--acento) 55%, #1f6fff) !important; text-shadow: none !important; }
 strong.rentas-total { color: var(--acento); }
 html:root[data-tema="minimal"] body strong.rentas-total.rentas-total:not(#_):not(#__) { color: color-mix(in srgb, var(--acento) 55%, #1f6fff) !important; text-shadow: none !important; }
+/* íconos de los accesos directos: en su color (más claro sobre el cristal oscuro) */
+html body .acciones-rapidas a.accion-rapida.acceso-directo.acceso-directo:not(#_) { color: var(--ad-color) !important; }
+html body .acciones-rapidas a.accion-rapida.acceso-directo.acceso-directo:not(#_) svg { color: inherit !important; stroke: currentColor !important; display: block; }
+html.con-fondo body .acciones-rapidas a.accion-rapida.acceso-directo.acceso-directo:not(#_) { color: color-mix(in srgb, var(--ad-color) 55%, #fff) !important; }
+html.con-fondo body .acciones-rapidas a.accion-rapida.acceso-directo svg { filter: none !important; }
+.acceso-directo .acceso-img { width: 24px; height: 24px; object-fit: contain; display: block; border-radius: 4px; }
