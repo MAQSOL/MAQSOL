@@ -22,8 +22,8 @@ const hora12 = (h) => {
   return `${hh % 12 || 12}:${String(mm || 0).padStart(2, "0")} ${hh < 12 ? "a. m." : "p. m."}`;
 };
 
-// la foto del celular pesa mucho: se achica a 960 px y calidad 60% antes de mandarla (pesa ~1/3; el número del horómetro se sigue leyendo)
-function achicarFoto(file, max = 960, calidad = 0.6) {
+// la foto del celular pesa mucho: se achica a 800 px y calidad 50% antes de mandarla (~25 KB; el número del horómetro se sigue leyendo)
+function achicarFoto(file, max = 800, calidad = 0.5) {
   return new Promise((resolve, reject) => {
     const lector = new FileReader();
     lector.onerror = reject;
@@ -44,8 +44,8 @@ function achicarFoto(file, max = 960, calidad = 0.6) {
   });
 }
 
-// sin señal la foto se guarda más chica (800 px) para que quepan más en el celular; el número se sigue leyendo
-function achicarDataUrl(src, max = 800, calidad = 0.6) {
+// sin señal la foto se guarda más chica (640 px) para que quepan más en el celular; el número se sigue leyendo
+function achicarDataUrl(src, max = 640, calidad = 0.5) {
   return new Promise((ok) => {
     const img = new Image();
     img.onload = () => {
